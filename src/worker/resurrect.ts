@@ -110,6 +110,11 @@ export interface ResurrectOutcome {
   status: CryptRecord["status"];
   recordPath: string;
   trial?: TrialResult;
+  /** Coroner attempts used by the autopsy reconciliation loop (Requirement
+   *  3.5). Absent on a failure before the autopsy stage completed. */
+  coronerAttempts?: number;
+  /** Ground-truth function exports the autopsy reconciled against. */
+  groundTruthExports?: { name: string; arity: number }[];
 }
 
 /**
@@ -163,11 +168,13 @@ export async function runResurrection(
       now,
     );
 
-    const { surfaceJson, autopsyPath } = await log.run(
-      "autopsy",
-      () => autopsy(spawn, scratchDir),
-      now,
-    );
+    // The autopsy now reconciles the coroner surface against the ground-truth
+    // exports and reports how many coroner attempts it took and the final
+    // reconciliation (revenant-hardening Requirement 3.5). These are carried
+    // out of the stage so they can be recorded with the resurrection; the trial
+    // result and crypt record gain the fields in a later task.
+    const { surfaceJson, autopsyPath, attempts: coronerAttempts, groundTruth } =
+      await log.run("autopsy", () => autopsy(spawn, scratchDir), now);
 
     const { risenDir, exorcisms } = await log.run(
       "modernize",
@@ -210,6 +217,8 @@ export async function runResurrection(
       status: riseResult.record.status,
       recordPath: riseResult.recordPath,
       trial: trialResult,
+      coronerAttempts,
+      groundTruthExports: groundTruth.exports,
     };
   } catch (err) {
     if (err instanceof StageError && args.recordFailures) {
