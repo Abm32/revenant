@@ -137,3 +137,33 @@ export function resolvedPublishText(facts: DependencyFacts): string {
 export function isTombstone(verdict: VerdictResult): boolean {
   return verdict.verdict === "dead" || verdict.verdict === "dying";
 }
+
+// --- Trial report honesty (task 12.2) ---------------------------------------
+
+/**
+ * How honestly to frame a trial's coverage. The core promise
+ * (.kiro/steering/product.md) forbids presenting partial verification as full
+ * equivalence, so this is computed from the counts rather than guessed in the
+ * view: equivalence is only "full" when every function in the surface was
+ * exercised AND at least one function was actually verified. A trial that
+ * verified nothing is never "full".
+ */
+export interface TrialCoverage {
+  verified: number;
+  unverified: number;
+  /** verified + unverified: the whole discoverable surface. */
+  total: number;
+  /** True only when `unverified === 0` and `verified > 0`. */
+  fullyVerified: boolean;
+}
+
+export function trialCoverage(verified: number, unverified: number): TrialCoverage {
+  const v = Math.max(0, Math.floor(verified));
+  const u = Math.max(0, Math.floor(unverified));
+  return {
+    verified: v,
+    unverified: u,
+    total: v + u,
+    fullyVerified: u === 0 && v > 0,
+  };
+}
