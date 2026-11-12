@@ -1,0 +1,251 @@
+// resurrect CLI: wire every worker stage with the stage log (task 10.7).
+// Contract: see .kiro/specs/revenant-core/design.md ("Worker", CLI entry) and
+// Requirement 6.4, 6.6.
+//
+// Usage:
+//   npm run resurrect -- <name>@<version-or-range> [--seed N] [--publish]
+//                        [--open-pr <owner/repo>] [--record-failures]
+//
+// Pipeline order (design.md): exhume -> autopsy -> modernize -> trial -> rise.
+// Each stage runs inside `StageLog.run`, which records start/end/outcome
+// (Requirement 6.6) and rethrows on failure so the pipeline stops and leaves
+// the corpse untouched (Requirement 6.4). On a `StageError` the CLI prints the
+// failing stage and its captured output and exits non-zero; it writes a
+// `failed` crypt record only when `--record-failures` is passed (design.md
+// "Error handling").
+//
+// Every process spawn goes through an injected `Spawner`; the default is the
+// real `nodeSpawner`, but `runResurrection` takes it as an argument so tests
+// pass a fake and never run kiro-cli, npm, git, or gh.
+
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Dep, DependencyFacts } from "../lib/types";
+import { collectFacts as defaultCollectFacts } from "../lib/sources/index";
+import { trial as runTrialHarness } from "../lib/trial/index";
+import type { TrialResult } from "../lib/trial/types";
+import { autopsy } from "./autopsy";
+import { exhume, type FetchLike } from "./exhume";
+import { modernize } from "./modernize";
+import { rise, writeCryptRecord, type CryptRecord, type RiseFlags } from "./rise";
+import { kiroCliVersion } from "./run-kiro";
+import { nodeSpawner, StageLog } from "./spawn";
+import { StageError, type Spawner } from "./types";
+
+export interface ResurrectArgs {
+  name: string;
+  range: string;
+  seed: number;
+  flags: RiseFlags;
+  recordFailures: boolean;
+}
+
+/** Parse `<name>@<version> [--seed N] [--publish] [--open-pr owner/repo]
+ *  [--record-failures]`. Scoped names (`@scope/pkg@1.2.3`) are handled by
+ *  splitting on the last `@`. Throws on a missing spec. Pure. */
+export function parseArgs(argv: string[]): ResurrectArgs {
+  const positional: string[] = [];
+  const flags: RiseFlags = {};
+  let seed = 0;
+  let recordFailures = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]!;
+    if (a === "--publish") {
+      flags.publish = true;
+    } else if (a === "--open-pr") {
+      flags.openPr = argv[++i] ?? null;
+    } else if (a === "--seed") {
+      const n = Number(argv[++i]);
+      if (!Number.isFinite(n)) throw new Error("--seed requires a number");
+      seed = n;
+    } else if (a === "--record-failures") {
+      recordFailures = true;
+    } else if (a.startsWith("--")) {
+      throw new Error(`unknown flag: ${a}`);
+    } else {
+      positional.push(a);
+    }
+  }
+
+  const spec = positional[0];
+  if (!spec) {
+    throw new Error("usage: resurrect <name>@<version> [--seed N] [--publish] [--open-pr owner/repo]");
+  }
+  const at = spec.lastIndexOf("@");
+  if (at <= 0) {
+    throw new Error(`expected <name>@<version>, got: ${spec}`);
+  }
+  const name = spec.slice(0, at);
+  const range = spec.slice(at + 1);
+
+  flags.npmScope = process.env.NPM_SCOPE;
+  return { name, range, seed, flags, recordFailures };
+}
+
+export interface ResurrectDeps {
+  spawn?: Spawner;
+  fetchImpl?: FetchLike;
+  /** Repository root (where `crypt/` and `.morgue/` live). */
+  repoRoot?: string;
+  /** Inputs per function for the trial (defaults to the harness default). */
+  numRuns?: number;
+  /** Clock, injectable for deterministic stage-log timestamps in tests. */
+  now?: () => Date;
+  /** Fact collection seam. Defaults to the real `collectFacts`; tests inject a
+   *  fake so the pipeline runs without the network. */
+  collectFacts?: (dep: Dep, now: Date) => Promise<DependencyFacts>;
+}
+
+export interface ResurrectOutcome {
+  status: CryptRecord["status"];
+  recordPath: string;
+  trial?: TrialResult;
+}
+
+/**
+ * Run the full resurrection pipeline for one package. Collects the corpse facts
+ * (tarball, integrity, license), then runs each stage through the stage log,
+ * and finally writes the crypt record. Returns the outcome. Throws `StageError`
+ * when a stage fails and `--record-failures` was not requested; the caller
+ * (main) turns that into a non-zero exit.
+ */
+export async function runResurrection(
+  args: ResurrectArgs,
+  deps: ResurrectDeps = {},
+): Promise<ResurrectOutcome> {
+  const spawn = deps.spawn ?? nodeSpawner;
+  const repoRoot = deps.repoRoot ?? process.cwd();
+  const now = deps.now ?? (() => new Date());
+  const collectFacts = deps.collectFacts ?? defaultCollectFacts;
+
+  const dep: Dep = { name: args.name, range: args.range };
+  const facts = await collectFacts(dep, now());
+
+  const version = facts.resolvedVersion;
+  const scratchDir = join(repoRoot, ".morgue", `${args.name}@${version}`);
+  mkdirSync(scratchDir, { recursive: true });
+
+  const license = facts.license.known ? facts.license.value : null;
+
+  const log = new StageLog();
+  const corpse = { name: args.name, version };
+
+  try {
+    await log.run(
+      "exhume",
+      () =>
+        exhume(
+          {
+            name: args.name,
+            resolvedVersion: version,
+            tarballUrl: facts.tarballUrl,
+            integrity: facts.integrity,
+            license,
+            scratchDir,
+          },
+          deps.fetchImpl,
+        ),
+      now,
+    );
+
+    const { surfaceJson } = await log.run("autopsy", () => autopsy(spawn, scratchDir), now);
+
+    const { risenDir, exorcisms } = await log.run(
+      "modernize",
+      () => modernize(spawn, scratchDir),
+      now,
+    );
+
+    const trialResult = await log.run(
+      "trial",
+      () =>
+        runTrialHarness(
+          join(scratchDir, "corpse"),
+          risenDir,
+          surfaceJson,
+          exorcisms,
+          { seed: args.seed, numRuns: deps.numRuns },
+        ),
+      now,
+    );
+
+    const version_ = await kiroCliVersion(spawn, scratchDir);
+
+    const riseResult = await log.run(
+      "rise",
+      () =>
+        rise(spawn, {
+          corpse,
+          risenSource: risenDir,
+          trial: trialResult,
+          stages: log.toArray(),
+          kiroCliVersion: version_,
+          flags: args.flags,
+          repoRoot,
+        }),
+      now,
+    );
+
+    return {
+      status: riseResult.record.status,
+      recordPath: riseResult.recordPath,
+      trial: trialResult,
+    };
+  } catch (err) {
+    if (err instanceof StageError && args.recordFailures) {
+      const record: CryptRecord = {
+        corpse,
+        risen: { source: join(scratchDir, "risen"), publishedAs: null },
+        status: "failed",
+        stages: log.toArray(),
+        trial: emptyTrial(args.seed),
+        kiroCliVersion: "unknown",
+      };
+      const recordPath = writeCryptRecord(repoRoot, corpse, record);
+      return { status: "failed", recordPath };
+    }
+    throw err;
+  }
+}
+
+/** A placeholder trial block for a failed resurrection's crypt record. */
+function emptyTrial(seed: number): TrialResult {
+  return {
+    seed,
+    isolation: "child-process",
+    functionsVerified: 0,
+    functionsUnverified: 0,
+    inputsRun: 0,
+    possessions: [],
+    exorcisms: [],
+    unverifiedSurface: [],
+  };
+}
+
+/** CLI main: parse argv, run the pipeline, print the outcome, set exit code. */
+export async function main(argv: string[]): Promise<number> {
+  let args: ResurrectArgs;
+  try {
+    args = parseArgs(argv);
+  } catch (err) {
+    process.stderr.write(`${(err as Error).message}\n`);
+    return 2;
+  }
+
+  try {
+    const outcome = await runResurrection(args);
+    process.stdout.write(
+      `${outcome.status}: ${args.name}@${args.range} -> ${outcome.recordPath}\n`,
+    );
+    return outcome.status === "possessed" ? 1 : 0;
+  } catch (err) {
+    if (err instanceof StageError) {
+      process.stderr.write(`stage ${err.stage} failed: ${err.message}\n`);
+      if (err.output) process.stderr.write(`${err.output}\n`);
+      return 1;
+    }
+    process.stderr.write(`resurrection failed: ${(err as Error).message}\n`);
+    return 1;
+  }
+}
