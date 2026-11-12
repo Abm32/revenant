@@ -41,21 +41,21 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x]* 4.3 Property test: manifest parsing loses nothing
     - **Property 7** — _Validates: 1.1, 1.5, 1.6_
 
-- [ ] 5. Data sources
-  - [ ] 5.1 Implement `fetchJson` with timeout and the `Known` helpers
+- [x] 5. Data sources
+  - [x] 5.1 Implement `fetchJson` with timeout and the `Known` helpers
     - _Requirements: 2.3, 2.4_
-  - [ ] 5.2 Implement `npm-registry.ts` (resolve range, publish times, deprecated, license, tarball, integrity) with fixture tests
+  - [x] 5.2 Implement `npm-registry.ts` (resolve range, publish times, deprecated, license, tarball, integrity) with fixture tests
     - _Requirements: 2.1_
-  - [ ] 5.3 Implement `npm-downloads.ts` with fixture tests
+  - [x] 5.3 Implement `npm-downloads.ts` with fixture tests
     - _Requirements: 2.2_
-  - [ ] 5.4 Implement `osv.ts` with fixture tests
+  - [x] 5.4 Implement `osv.ts` with fixture tests
     - _Requirements: 2.2_
-  - [ ] 5.5 Implement `deps-dev.ts` and `github.ts` (repository link, archived flag) with fixture tests
+  - [x] 5.5 Implement `deps-dev.ts` and `github.ts` (repository link, archived flag) with fixture tests
     - _Requirements: 2.2_
-  - [ ] 5.6 Implement `collectFacts` in `index.ts` with the one-hour cache; test that a failing source yields `unknown` and the others still resolve
+  - [x] 5.6 Implement `collectFacts` in `index.ts` with the one-hour cache; test that a failing source yields `unknown` and the others still resolve
     - _Requirements: 2.3, 2.5_
 
-- [ ] 6. Checkpoint: run `npm test` and `npm run build`; fix anything failing before continuing
+- [x] 6. Checkpoint: run `npm test` and `npm run build`; fix anything failing before continuing
 
 - [ ] 7. Scan API
   - [ ] 7.1 Implement `POST /api/scan` streaming NDJSON with concurrency 8, including repo-URL manifest fetch
