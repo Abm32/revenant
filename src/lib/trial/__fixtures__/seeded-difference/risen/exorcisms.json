@@ -1,0 +1,7 @@
+[
+  {
+    "fn": "greet",
+    "when": "true",
+    "reason": "friendlier greeting copy; output string intentionally changed from 'hi' to 'hello'"
+  }
+]

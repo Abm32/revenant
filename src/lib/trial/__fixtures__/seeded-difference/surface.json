@@ -1,0 +1,8 @@
+{
+  "entry": "index.mjs",
+  "exports": [
+    { "name": "add", "arity": 2, "params": ["number", "number"] },
+    { "name": "clamp", "arity": 1, "params": ["number"] },
+    { "name": "greet", "arity": 1, "params": ["string"] }
+  ]
+}

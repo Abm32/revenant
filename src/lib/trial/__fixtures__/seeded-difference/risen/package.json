@@ -1,0 +1,7 @@
+{
+  "name": "driftly-risen",
+  "version": "2.0.0",
+  "type": "module",
+  "license": "MIT",
+  "main": "index.mjs"
+}
