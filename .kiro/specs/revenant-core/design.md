@@ -68,7 +68,7 @@ export interface VerdictResult { verdict: Verdict; reasons: Reason[] }
 
 ### `src/lib/verdict.ts`
 
-`verdict(facts: DependencyFacts, now: Date): VerdictResult`. Pure. Thresholds are exported constants: `DYING_DAYS = 730`, `DORMANT_DAYS = 1095`. Evaluation order is dead, dying, dormant, alive; the first match wins. An unknown fact never satisfies a criterion and adds a reason with `note: 'unknown: …'`.
+`verdict(facts: DependencyFacts, now: Date): VerdictResult`. Pure. Thresholds are exported constants: `DYING_DAYS = 730`, `DORMANT_DAYS = 1095`. Evaluation order is dead, dying, dormant, alive; the first match wins. An unknown fact never satisfies a criterion and adds a reason with `note: 'unknown: …'`. An invalid `now` (`NaN`) makes the package age unknown: no age-based criterion is satisfied and a reason with `note: 'unknown: invalid scan time …'` is added, while a `dead` verdict from deprecation or archival is unaffected (Requirement 3.8).
 
 ### `src/lib/license.ts`
 
@@ -156,6 +156,7 @@ Each property is implemented as one `fast-check` test tagged `Feature: revenant-
 11. **Classification is symmetric in agreement.** For any two outcomes, `classify(a, b, [])` is `agree` exactly when `classify(b, a, [])` is `agree`. *Validates: 7.3, 7.4*
 12. **Seeded trials repeat.** For any seed, generating inputs twice yields identical sequences. *Validates: 7.9*
 13. **Possessed is never publishable.** For any crypt record with one or more possessions, the publish decision is false whatever flags are passed. *Validates: 8.2, 8.3*
+14. **Invalid scan time never condemns on age.** For any facts, calling `verdict` with an invalid scan time (`new Date(NaN)`) never returns `dying` or `dormant`: the age is unknown, so no age-based criterion is satisfied. A `dead` verdict from deprecation or archival is independent of the scan time and is therefore unaffected. *Validates: 3.6, 3.8*
 
 ## Error handling
 
