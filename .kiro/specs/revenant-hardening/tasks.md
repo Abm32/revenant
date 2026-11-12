@@ -8,14 +8,14 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - Verify `npm audit` reports zero `high` or `critical` advisories
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
 
-- [ ] 2. Ground-truth export probe
-  - [ ] 2.1 Implement `probe-child.ts` (load resolved entry, same interop unwrap as `child.ts`, report `{ name, arity }` per function export, invoke nothing) and the parent fork in a probe helper with a timeout
+- [x] 2. Ground-truth export probe
+  - [x] 2.1 Implement `probe-child.ts` (load resolved entry, same interop unwrap as `child.ts`, report `{ name, arity }` per function export, invoke nothing) and the parent fork in a probe helper with a timeout
     - _Requirements: 2.1, 2.2, 2.3, 2.5_
-  - [ ] 2.2 Implement pure `reconcile(surface, truth)` and the `GroundTruthExport`/`Reconciliation` types in `src/lib/trial/exports.ts` with example tests (missing, extra, arity mismatch, ok)
+  - [x] 2.2 Implement pure `reconcile(surface, truth)` and the `GroundTruthExport`/`Reconciliation` types in `src/lib/trial/exports.ts` with example tests (missing, extra, arity mismatch, ok)
     - _Requirements: 2.4, 3.2_
-  - [ ]* 2.3 Property test: ground truth is a superset of the trial surface
+  - [x]* 2.3 Property test: ground truth is a superset of the trial surface
     - **Property 1** — _Validates: 2.4, 3.2_
-  - [ ]* 2.4 Property test: reconciliation is exact on arity
+  - [x]* 2.4 Property test: reconciliation is exact on arity
     - **Property 2** — _Validates: 3.2_
 
 - [ ] 3. Surface validation and coroner reconciliation loop
