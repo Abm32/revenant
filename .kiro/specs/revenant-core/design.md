@@ -90,7 +90,7 @@ One file per source, each exporting an async function that returns `Known<…>` 
 ### UI components
 
 - `Graveyard`: consumes the stream, sorts plots per Requirement 4.1, shows progress.
-- `Tombstone`: name, version, last publish date, downloads, advisory count, reasons list, risen badge. Verdict is shown as a text label plus styling.
+- `Tombstone`: name, version, the resolved version's publish date ("This version published") and the package's newest-version publish date ("Package last published"), downloads, advisory count, reasons list, risen badge. The engraved death year is the year of the resolved version's publish date (never the newest release's), and is omitted when that date is unknown. Verdict is shown as a text label plus styling.
 - `TrialReport`: counts, possessions with shrunk inputs, exorcisms with reasons, unverified surface.
 - Visual encodings: stone age (moss) scales with days since last publish; cracks equal advisory count (capped); ghost glow scales with log of weekly downloads. Each encoding has a text equivalent.
 
