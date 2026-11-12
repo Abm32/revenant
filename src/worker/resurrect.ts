@@ -24,6 +24,7 @@ import type { Dep, DependencyFacts } from "../lib/types";
 import { collectFacts as defaultCollectFacts } from "../lib/sources/index";
 import { trial as runTrialHarness } from "../lib/trial/index";
 import type { TrialResult } from "../lib/trial/types";
+import { prepareScratchAgents } from "./agents";
 import { autopsy } from "./autopsy";
 import { exhume, type FetchLike } from "./exhume";
 import { modernize } from "./modernize";
@@ -39,6 +40,10 @@ export interface ResurrectArgs {
   flags: RiseFlags;
   recordFailures: boolean;
 }
+
+/** One-line usage, shared by the help flag and error messages. */
+export const USAGE =
+  "usage: resurrect <name>@<version> [--seed N] [--publish] [--open-pr owner/repo] [--record-failures]";
 
 /** Parse `<name>@<version> [--seed N] [--publish] [--open-pr owner/repo]
  *  [--record-failures]`. Scoped names (`@scope/pkg@1.2.3`) are handled by
@@ -70,7 +75,7 @@ export function parseArgs(argv: string[]): ResurrectArgs {
 
   const spec = positional[0];
   if (!spec) {
-    throw new Error("usage: resurrect <name>@<version> [--seed N] [--publish] [--open-pr owner/repo]");
+    throw new Error(USAGE);
   }
   const at = spec.lastIndexOf("@");
   if (at <= 0) {
@@ -95,6 +100,10 @@ export interface ResurrectDeps {
   /** Fact collection seam. Defaults to the real `collectFacts`; tests inject a
    *  fake so the pipeline runs without the network. */
   collectFacts?: (dep: Dep, now: Date) => Promise<DependencyFacts>;
+  /** Scratch-agent preparation seam. Defaults to the real
+   *  `prepareScratchAgents`; tests inject a no-op because their fake spawner
+   *  does not run kiro-cli and their repoRoot has no `.kiro/agents`. */
+  prepareAgents?: (repoRoot: string, scratchDir: string) => void;
 }
 
 export interface ResurrectOutcome {
@@ -118,6 +127,7 @@ export async function runResurrection(
   const repoRoot = deps.repoRoot ?? process.cwd();
   const now = deps.now ?? (() => new Date());
   const collectFacts = deps.collectFacts ?? defaultCollectFacts;
+  const prepareAgents = deps.prepareAgents ?? prepareScratchAgents;
 
   const dep: Dep = { name: args.name, range: args.range };
   const facts = await collectFacts(dep, now());
@@ -125,6 +135,10 @@ export async function runResurrection(
   const version = facts.resolvedVersion;
   const scratchDir = join(repoRoot, ".morgue", `${args.name}@${version}`);
   mkdirSync(scratchDir, { recursive: true });
+
+  // Make the coroner/necromancer agents discoverable from the scratch dir,
+  // which is the working directory for the kiro-cli stages (see agents.ts).
+  prepareAgents(repoRoot, scratchDir);
 
   const license = facts.license.known ? facts.license.value : null;
 
@@ -225,6 +239,11 @@ function emptyTrial(seed: number): TrialResult {
 
 /** CLI main: parse argv, run the pipeline, print the outcome, set exit code. */
 export async function main(argv: string[]): Promise<number> {
+  if (argv.includes("--help") || argv.includes("-h")) {
+    process.stdout.write(`${USAGE}\n`);
+    return 0;
+  }
+
   let args: ResurrectArgs;
   try {
     args = parseArgs(argv);

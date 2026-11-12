@@ -1,0 +1,57 @@
+{
+  "corpse": {
+    "name": "querystring",
+    "version": "0.2.1"
+  },
+  "risen": {
+    "source": "/home/abhimanyu/Desktop/digital_agency/devpost/kiroween/.morgue/querystring@0.2.1/risen",
+    "publishedAs": null
+  },
+  "status": "risen",
+  "stages": [
+    {
+      "stage": "exhume",
+      "startedAt": "2026-11-12T02:43:55.258Z",
+      "endedAt": "2026-11-12T02:43:55.279Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "autopsy",
+      "startedAt": "2026-11-12T02:43:55.279Z",
+      "endedAt": "2026-11-12T02:45:14.373Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "modernize",
+      "startedAt": "2026-11-12T02:45:14.373Z",
+      "endedAt": "2026-11-12T02:48:39.260Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "trial",
+      "startedAt": "2026-11-12T02:48:39.260Z",
+      "endedAt": "2026-11-12T02:48:39.364Z",
+      "outcome": "ok"
+    }
+  ],
+  "trial": {
+    "seed": 42,
+    "isolation": "child-process",
+    "functionsVerified": 2,
+    "functionsUnverified": 2,
+    "inputsRun": 400,
+    "possessions": [],
+    "exorcisms": [],
+    "unverifiedSurface": [
+      {
+        "name": "encode",
+        "reason": "has a parameter of unknown kind that cannot be generated"
+      },
+      {
+        "name": "stringify",
+        "reason": "has a parameter of unknown kind that cannot be generated"
+      }
+    ]
+  },
+  "kiroCliVersion": "kiro-cli 2.0.1"
+}
