@@ -18,10 +18,22 @@ import type { Outcome } from "./trial/types";
  * input (Requirement 11.4). `risenAgreesWithUpstream` is the trial's own
  * `outcomesAgree(risen, upstream)` for that input. Agreement is only ever
  * required on the witnesses and attack inputs, never across the whole API.
+ *
+ * `risenEqualsCorpse` — `outcomesAgree(risen, corpse)` on the same witness —
+ * lets the pipeline tell a real failure (risen still behaves like the corpse,
+ * so the advisory is NOT fixed there) from a mere divergence caused by the
+ * upstream version carrying its OWN unrelated behaviour change on that input
+ * (revenant-hardening Requirement 13): when risen matches neither the corpse
+ * nor the upstream, risen fixed the advisory but correctly declined to copy the
+ * upstream's drift, which must not count against it. Optional so oracle results
+ * written before this refinement still parse; absent is treated as "unknown"
+ * and, conservatively, a divergence from upstream is only forgiven when
+ * `risenEqualsCorpse === false` is explicitly recorded.
  */
 export interface UpstreamComparison {
   input: unknown[];
   risenAgreesWithUpstream: boolean;
+  risenEqualsCorpse?: boolean;
 }
 
 /**
@@ -88,8 +100,19 @@ export function checkedStatus(result: OracleResult): CheckedStatus {
   if (!result.hasOracle) return "fix-claimed-unverified";
   const attackSurvived = result.attackInputs.some((a) => a.risenEqualsCorpse);
   if (attackSurvived) return "open";
-  const witnessDiverged = result.witnesses.some((w) => !w.risenAgreesWithUpstream);
-  if (witnessDiverged) return "open";
+  // A witness divergence from upstream is a real failure ONLY when risen still
+  // behaves like the corpse there (the advisory is not fixed on that witness).
+  // When risen matches neither the corpse nor the upstream, risen fixed the
+  // advisory but correctly declined to adopt the upstream version's unrelated
+  // behaviour change on that input; that must not count against it
+  // (revenant-hardening Requirement 13). A witness with no recorded
+  // `risenEqualsCorpse` is treated conservatively as before (any divergence is
+  // a failure), preserving earlier behaviour for oracle results that predate
+  // this field.
+  const witnessFailed = result.witnesses.some(
+    (w) => !w.risenAgreesWithUpstream && w.risenEqualsCorpse !== false,
+  );
+  if (witnessFailed) return "open";
   return "fixed";
 }
 

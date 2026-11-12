@@ -237,6 +237,10 @@ A rule is added: port the *minimal* security fix only; never import unrelated up
 
 `corpseVulnerable` and `classifyDivergence` are pure and run in the trial parent, over plain data the child processes already returned; no untrusted code runs in the parent. The repair loop spawns the necromancer exactly as the first modernize does (same trust tools, same timeout, same child isolation). No test hits the network or the real kiro-cli; the drift-detection and justification logic are covered by pure property and example tests.
 
+### Oracle must not force risen to adopt upstream drift
+
+The upstream fixed version the advisory names may itself bundle an unrelated behaviour change (the querystringify 2.0.0 fix also switched duplicate-key handling from last-wins to first-wins). A faithful *minimal* risen therefore diverges from upstream on a witness that mixes the advisory concern with that unrelated change — for example `a=1&toString=2&a=3`, where the corpse yields `{ a: '3', toString: '2' }`, the minimal risen yields `{ a: '3' }` (built-in blocked, last-wins kept), and upstream yields `{ a: '1' }` (built-in blocked, first-wins). Requiring risen to match upstream here would force it to import the very drift Requirement 13 forbids. So `UpstreamComparison` additionally records `risenEqualsCorpse`, and `checkedStatus` treats a witness divergence from upstream as a failure ONLY when risen still behaves like the corpse there (the advisory is genuinely unfixed on that witness). When risen matches neither the corpse nor upstream, it fixed the advisory while correctly declining upstream's drift, and the witness passes. A witness with no recorded `risenEqualsCorpse` keeps the earlier conservative behaviour, so older oracle results are unaffected.
+
 ## Advisories carried through and accounted for (Requirement 10)
 
 This closes the defect in `crypt/querystringify@0.0.4`: the known OSV advisory was never given to the necromancer, so it reasoned from memory and the record claimed `risen` while still vulnerable. The fix carries the real advisories through and makes the pipeline check they were handled.

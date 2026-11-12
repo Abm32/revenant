@@ -346,13 +346,22 @@ async function checkOracle(
     }
 
     // Witnesses: risen vs upstream on each declared witness (Requirement 11.4).
+    // Also record whether risen still behaves like the corpse there, so a
+    // divergence caused by the upstream version's own unrelated change (not by
+    // risen failing to fix the advisory) is not held against risen
+    // (revenant-hardening Requirement 13).
     const witnesses: UpstreamComparison[] = [];
     for (const witness of adv.witnesses) {
-      const [risen, upstream] = await Promise.all([
+      const [corpse, risen, upstream] = await Promise.all([
+        trio.corpse.call(adv.fn, witness, opts.callTimeoutMs),
         trio.risen.call(adv.fn, witness, opts.callTimeoutMs),
         trio.upstream.call(adv.fn, witness, opts.callTimeoutMs),
       ]);
-      witnesses.push({ input: witness, risenAgreesWithUpstream: outcomesAgree(risen, upstream) });
+      witnesses.push({
+        input: witness,
+        risenAgreesWithUpstream: outcomesAgree(risen, upstream),
+        risenEqualsCorpse: outcomesAgree(risen, corpse),
+      });
     }
 
     // Attack inputs: inputs on which corpse and upstream differ, with whether
