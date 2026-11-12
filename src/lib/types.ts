@@ -39,3 +39,36 @@ export interface VerdictResult {
   verdict: Verdict;
   reasons: Reason[];
 }
+
+// --- Manifest parsing (src/lib/manifest.ts) ---
+
+/** One dependency extracted from a manifest: a package name and the version
+ *  range declared for it (Requirement 1.1). */
+export interface Dep {
+  name: string;
+  range: string;
+}
+
+/** A dependency entry that was not a registry range and so cannot be scanned
+ *  (git URL, file path, workspace protocol, …). Listed with its reason
+ *  (Requirement 1.5). */
+export interface Skipped {
+  name: string;
+  range: string;
+  reason: string;
+}
+
+/** Result of parsing submitted input (Requirement 1.1-1.6). A discriminated
+ *  union: a parsed manifest, a GitHub repository reference to fetch, or an
+ *  invalid input that must be rejected before any network call. */
+export type ParseResult =
+  | {
+      kind: "manifest";
+      deps: Dep[];
+      skipped: Skipped[];
+      /** True when the manifest held more than `MAX_DEPENDENCIES` entries and
+       *  the scan was truncated (Requirement 1.6). */
+      truncated: boolean;
+    }
+  | { kind: "repo"; owner: string; repo: string }
+  | { kind: "invalid"; expected: string };
