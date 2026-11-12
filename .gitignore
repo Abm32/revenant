@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vercel/
+# Scratch space for resurrection runs (cloned corpses, build output)
+.morgue/
+
+# NOTE: /.kiro is intentionally tracked. Never add it here (hackathon rule).
