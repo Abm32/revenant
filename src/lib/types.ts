@@ -72,3 +72,25 @@ export type ParseResult =
     }
   | { kind: "repo"; owner: string; repo: string }
   | { kind: "invalid"; expected: string };
+
+// --- Data sources (src/lib/sources/) ---
+
+/** What `npm-registry.ts` resolves for one dependency range: the newest
+ *  published version satisfying the range plus the facts read from the
+ *  registry document (Requirement 2.1). */
+export interface RegistryFacts {
+  resolvedVersion: string;
+  resolvedPublishedAt: string; // ISO date of the resolved version
+  latestPublishedAt: string; // ISO date of the package's newest version
+  deprecated: string | null; // message, or null when not deprecated
+  license: string | null;
+  tarballUrl: string;
+  integrity: string;
+}
+
+/** Source repository reference extracted from registry/deps.dev metadata, used
+ *  to query the GitHub archived flag (Requirement 2.2). */
+export interface RepoRef {
+  owner: string;
+  repo: string;
+}
