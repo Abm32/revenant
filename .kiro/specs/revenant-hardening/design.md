@@ -179,6 +179,68 @@ Properties 1–8 and 10 are new pure-function tests; Property 9 extends the cryp
 
 19. **A death mark is produced iff the verdict is in the allowed set.** For every verdict and every facts value, `deathMarkFor(verdict, facts)` yields a death mark exactly when the verdict is `dead` or `dying`, and never for `alive` (and never for `dormant`). *Validates: Requirement 12.1, 12.2, 12.6*
 
+20. **An exorcism is justified only by an applicable advisory.** For any divergence, any `predicateMatched` flag, and any `corpseVulnerable` flag, `classifyDivergence(predicateMatched, corpseVulnerable)` is `"exorcised"` iff both are true, and `"possession"` otherwise — so a predicate match on an input where the corpse is not advisory-vulnerable is always a possession (drift), never an exorcism. *Validates: Requirement 13.1, 13.3, 13.7*
+
+## Exorcism justified only by an applicable advisory (Requirement 13)
+
+This closes the third defect in `crypt/querystringify@0.0.4`: the risen `parse` ported the real prototype-pollution fix but *also* carried the unrelated `'+'`-to-space change the upstream 2.0.0 `decode` helper bundled, and a broad, circular exorcism predicate ("inputs on which corpse and risen differ") legalised it. The fix makes the trial — not the necromancer's declaration — decide whether a divergence is a justified exorcism or drift, and feeds drift back to the necromancer for bounded repair.
+
+### Advisory-vulnerability witness — `src/lib/oracle.ts` (changed, pure)
+
+The advisory's vulnerability class is observable from the corpse's own outcome. A pure predicate decides whether the corpse is *advisory-vulnerable* on one input from the outcome the trial already captured, with no I/O and no clock:
+
+```ts
+/** The security-relevant own-property names whose presence on a parsed result
+ *  demonstrates a built-in-override / prototype-pollution vulnerability: the
+ *  own names of `Object.prototype` plus `__proto__`, `constructor`,
+ *  `prototype` (the same set `securityStrings()` uses). */
+export function securityPropertyNames(): Set<string>;
+
+/** True iff the corpse's outcome on an input exhibits the advisory's
+ *  vulnerability class: a returned object carrying an own security-relevant
+ *  property, or whose prototype was polluted (not `Object.prototype`). A throw,
+ *  timeout, crash, or a plain object with only ordinary keys is NOT vulnerable.
+ *  Pure. */
+export function corpseVulnerable(corpse: Outcome): boolean;
+```
+
+`corpseVulnerable` reads only the plain `Outcome` value (which already crossed the IPC boundary as JSON), so it is a pure function and is reused by the trial for every divergent input.
+
+### Justification decision — `src/lib/oracle.ts` (changed, pure)
+
+```ts
+/** Classify one corpse-vs-risen divergence (Requirement 13.1, 13.7). A
+ *  divergence is `"exorcised"` IFF a declared exorcism's predicate matched the
+ *  input AND the corpse is advisory-vulnerable on it; otherwise it is a
+ *  `"possession"` (drift). Pure. */
+export function classifyDivergence(
+  predicateMatched: boolean,
+  corpseVulnerable: boolean,
+): "exorcised" | "possession";
+```
+
+This is the single pure gate Property 20 exercises. It never consults the necromancer's self-declared exorcism reason — only the behavioural facts the trial measured.
+
+### Trial wiring — `src/lib/trial/index.ts` (changed)
+
+`runExport` already finds the matching exorcism for a divergent input and asks `classify` to label it. The change: when an exorcism matches, the trial additionally computes `corpseVulnerable(corpseOutcome)` and passes `classifyDivergence(matched, vulnerable)` as the verdict. A match on a non-vulnerable input (the `'+'`-to-space drift on `a=b+c`) is therefore a possession, shrunk and reported like any other, and the resurrection is not publishable. The same rule runs in `shrinkPossession`, so the shrunk counterexample is a real drift input. No new notion of agreement is introduced: `outcomesAgree` still decides whether there is a divergence at all; `classifyDivergence` only decides whether an existing divergence is justified.
+
+### Repair rounds — `src/worker/modernize.ts`, `src/worker/resurrect.ts` (changed)
+
+The necromancer currently runs once. A bounded repair loop is added around the modernize-plus-trial pair: after the trial, when its possessions include drift (a divergence an exorcism predicate matched but the corpse was not vulnerable on), the worker re-runs the necromancer with a `repair-input.json` listing the drift counterexamples and the instruction to restore corpse behaviour on exactly those inputs while keeping the security fix, then re-runs the trial. At most `MAX_REPAIR_ROUNDS` (a small constant, e.g. 2) extra rounds run. If drift remains after the budget, the resurrection is recorded truthfully as possessed (Requirement 13.5); nothing is relabelled. The loop reuses the existing `modernize`/`trial` stage functions and the existing stage log rather than adding a parallel retry mechanism (Requirement 13.4).
+
+### Necromancer prompt — `.kiro/agents/necromancer.json` (changed)
+
+A rule is added: port the *minimal* security fix only; never import unrelated upstream behaviour changes, features, or refactors, even when the upstream release that carries the fix bundles them (for example a `'+'`-to-space decode change bundled with a prototype-pollution guard). An exorcism may cover only the inputs the advisory makes the corpse vulnerable on; every other input must stay byte-for-byte identical to the corpse.
+
+### Error handling and security
+
+`corpseVulnerable` and `classifyDivergence` are pure and run in the trial parent, over plain data the child processes already returned; no untrusted code runs in the parent. The repair loop spawns the necromancer exactly as the first modernize does (same trust tools, same timeout, same child isolation). No test hits the network or the real kiro-cli; the drift-detection and justification logic are covered by pure property and example tests.
+
+### Oracle must not force risen to adopt upstream drift
+
+The upstream fixed version the advisory names may itself bundle an unrelated behaviour change (the querystringify 2.0.0 fix also switched duplicate-key handling from last-wins to first-wins). A faithful *minimal* risen therefore diverges from upstream on a witness that mixes the advisory concern with that unrelated change — for example `a=1&toString=2&a=3`, where the corpse yields `{ a: '3', toString: '2' }`, the minimal risen yields `{ a: '3' }` (built-in blocked, last-wins kept), and upstream yields `{ a: '1' }` (built-in blocked, first-wins). Requiring risen to match upstream here would force it to import the very drift Requirement 13 forbids. So `UpstreamComparison` additionally records `risenEqualsCorpse`, and `checkedStatus` treats a witness divergence from upstream as a failure ONLY when risen still behaves like the corpse there (the advisory is genuinely unfixed on that witness). When risen matches neither the corpse nor upstream, it fixed the advisory while correctly declining upstream's drift, and the witness passes. A witness with no recorded `risenEqualsCorpse` keeps the earlier conservative behaviour, so older oracle results are unaffected.
+
 ## Advisories carried through and accounted for (Requirement 10)
 
 This closes the defect in `crypt/querystringify@0.0.4`: the known OSV advisory was never given to the necromancer, so it reasoned from memory and the record claimed `risen` while still vulnerable. The fix carries the real advisories through and makes the pipeline check they were handled.

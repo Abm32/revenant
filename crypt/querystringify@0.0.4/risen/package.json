@@ -3,23 +3,7 @@
   "version": "0.0.4",
   "description": "Querystringify - Small, simple but powerful query string parser.",
   "main": "index.js",
-  "types": "index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./index.d.ts",
-      "require": "./index.js",
-      "default": "./index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "index.js",
-    "index.d.ts",
-    "LICENSE"
-  ],
-  "engines": {
-    "node": ">=18"
-  },
+  "type": "commonjs",
   "scripts": {
     "test": "node --test"
   },

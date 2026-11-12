@@ -215,3 +215,28 @@ The verdict vocabulary in `.kiro/steering/product.md` is `alive`, `dormant`, `dy
 4. WHEN a dependency's verdict is `alive` THE SYSTEM SHALL show no cross and no death year on its stone, SHALL show its publish dates as the existing plain, labelled facts, and SHALL give the stone a visibly different, living treatment that fits the existing night-graveyard palette without restructuring the layout.
 5. THE SYSTEM SHALL keep a risen stone's existing green glow and its link to the trial report unchanged.
 6. THE SYSTEM SHALL keep the death-mark decision a pure function of the verdict and the facts, with no I/O and no clock read, so it can be property-tested: a death mark is produced exactly when the verdict is in the allowed set, and never for `alive`.
+
+### Requirement 13: An exorcism is justified only by an applicable advisory
+
+**User story:** As a maintainer, I want a declared divergence from the corpse to be allowed only where an advisory actually forces it, so that a risen package never silently carries an unrelated upstream behaviour change dressed up as a security fix.
+
+This requirement answers a third real defect in `crypt/querystringify@0.0.4`. The risen package correctly ported the prototype-pollution fix for `GHSA-hxcm-v35h-mg2x`, but it *also* carried over an unrelated upstream behaviour change bundled into the same release: `parse('a=b+c')` now decodes `'+'` to a space (`{ a: 'b c' }`) where the corpse produced `{ a: 'b+c' }`. The necromancer declared this as part of one broad exorcism whose predicate was circular — "the inputs on which corpse and risen differ" — so it matched the `'+'`-to-space inputs too, and the trial accepted them as exorcised. That is drift: a risen package must behave like the corpse **except** where an advisory forces a difference. The cause is structural: the trial treated *any* exorcism-predicate match as a justified difference, and never checked that the corpse was actually vulnerable on that input, so an exorcism could legalise a change unrelated to any advisory.
+
+A divergence from the corpse is justified **only** on inputs where the carried advisory makes the corpse vulnerable. "Vulnerable" is measured from behaviour the trial already has: the advisory's attack witnesses (inputs on which the corpse and the upstream fixed version differ for a security-relevant reason) and the per-input evidence that the corpse's own outcome exhibits the advisory's vulnerability class. A divergence on an input the advisory does not touch is a possession, whatever the necromancer declared, and makes the record unpublishable.
+
+#### Glossary additions
+
+- **Advisory-vulnerable input**: an input on which the corpse's observable behaviour exhibits the advisory's vulnerability class — for the prototype-pollution / built-in-override class, the corpse's returned object carries an own property whose name is security-relevant (an `Object.prototype` member, `__proto__`, `constructor`, or `prototype`) or its prototype has been polluted. This is the behavioural witness that the corpse is attackable there.
+- **Justified exorcism**: a divergence between corpse and risen that a declared exorcism's predicate matches **and** on whose input the corpse is advisory-vulnerable. Only a justified exorcism is `exorcised`.
+- **Drift**: a divergence between corpse and risen that no justified exorcism covers — including one a declared exorcism's predicate matches on an input where the corpse is **not** advisory-vulnerable. Drift is a possession.
+- **Repair round**: one bounded re-run of the necromancer, given the drift counterexamples the trial found, with the instruction to restore corpse behaviour on those inputs while keeping the security fix.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL classify a corpse-vs-risen divergence as `exorcised` IF AND ONLY IF a declared exorcism's predicate matches the input AND the corpse is advisory-vulnerable on that input; otherwise THE SYSTEM SHALL classify the divergence as a possession, whatever the necromancer declared.
+2. THE SYSTEM SHALL decide "advisory-vulnerable on this input" from behaviour the trial measures — the advisory's attack witnesses or the corpse's own observable outcome exhibiting the advisory's vulnerability class — and SHALL NOT accept the necromancer's declaration as evidence of vulnerability.
+3. WHEN a declared exorcism's predicate matches an input on which the corpse is not advisory-vulnerable THE SYSTEM SHALL record that input as a possession (drift), and the resurrection SHALL NOT be publishable.
+4. WHEN the trial finds one or more drift possessions THE SYSTEM SHALL feed the counterexamples back to the necromancer for a bounded number of repair rounds, instructing it to restore corpse behaviour on those inputs while keeping the security fix, and SHALL reuse the existing stage-retry mechanism where one exists rather than adding a parallel one.
+5. WHEN the bounded repair rounds are exhausted without eliminating the drift THE SYSTEM SHALL record the resurrection truthfully as possessed (not publishable) rather than relabelling the drift as an exorcism.
+6. THE SYSTEM SHALL instruct the necromancer, in its agent prompt, to port the minimal security fix only and never to import unrelated upstream behaviour changes, features, or refactors, even when they are bundled into the same upstream release that carries the fix.
+7. THE SYSTEM SHALL keep the exorcism-justification decision a pure function of plain data (whether the exorcism predicate matched and whether the corpse is advisory-vulnerable on the input), with no I/O and no clock read, so it can be property-tested: a divergence is `exorcised` iff it is both predicate-matched and advisory-vulnerable, and a possession otherwise.
