@@ -34,11 +34,11 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
     - **Property 9** — _Validates: 5.1, 5.2_
 
 - [ ] 4. Manifest parsing
-  - [ ] 4.1 Implement `parseInput` in `src/lib/manifest.ts` (manifest text, GitHub URL, invalid, skipped ranges, 200 limit) with example tests
+  - [x] 4.1 Implement `parseInput` in `src/lib/manifest.ts` (manifest text, GitHub URL, invalid, skipped ranges, 200 limit) with example tests
     - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6_
-  - [ ]* 4.2 Property test: invalid input is rejected
+  - [x]* 4.2 Property test: invalid input is rejected
     - **Property 6** — _Validates: 1.3_
-  - [ ]* 4.3 Property test: manifest parsing loses nothing
+  - [x]* 4.3 Property test: manifest parsing loses nothing
     - **Property 7** — _Validates: 1.1, 1.5, 1.6_
 
 - [ ] 5. Data sources
