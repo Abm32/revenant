@@ -80,12 +80,12 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 9.4 Preserve keyboard operation, accessible names, and reduced-motion support; keep the layout working at phone width with no horizontal overflow
     - _Requirements: 9.3, 9.4, 9.5_
 
-- [ ] 10. Re-run querystring and broaden the evidence
-  - [ ] 10.1 Re-run the resurrection of `querystring@0.2.1` through the worker and commit the updated crypt record (never edited by hand)
+- [x] 10. Re-run querystring and broaden the evidence
+  - [x] 10.1 Re-run the resurrection of `querystring@0.2.1` through the worker and commit the updated crypt record (never edited by hand)
     - _Requirements: 8.1, 8.5, 8.7_
-  - [ ] 10.2 Select two further packages the Revenant scan judges `dead`/`dying`, permissive-licensed and mostly pure, verified from live npm-registry and OSV data at selection time; where available, pick at least one with a behaviour-changing advisory for a real exorcism, otherwise record that none was found
+  - [x] 10.2 Select two further packages the Revenant scan judges `dead`/`dying`, permissive-licensed and mostly pure, verified from live npm-registry and OSV data at selection time; where available, pick at least one with a behaviour-changing advisory for a real exorcism, otherwise record that none was found
     - _Requirements: 8.2, 8.3, 8.4_
-  - [ ] 10.3 Resurrect each selected package through the worker with a bounded attempt budget; commit each crypt record; report any failure honestly; publish nothing and open no pull request
+  - [x] 10.3 Resurrect each selected package through the worker with a bounded attempt budget; commit each crypt record; report any failure honestly; publish nothing and open no pull request
     - _Requirements: 8.2, 8.5, 8.6, 8.7_
 
 - [ ] 11. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; three crypt records committed; confirm the deployed URL renders the new graveyard scene
