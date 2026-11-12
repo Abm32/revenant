@@ -8,10 +8,12 @@ import { describe, expect, it } from "vitest";
 import type { DependencyFacts } from "@/lib/types";
 import {
   MAX_CRACKS,
+  SCENE_ROWS,
   cracksFor,
   glowFor,
   mossFor,
   resolvedPublishText,
+  sceneDepthFor,
   trialCoverage,
 } from "@/lib/presentation";
 
@@ -120,6 +122,51 @@ describe("resolvedPublishText", () => {
     const f = base();
     f.resolvedPublishedAt = { known: false, why: "x" };
     expect(resolvedPublishText(f)).toMatch(/unknown/);
+  });
+});
+
+describe("sceneDepthFor (graveyard scene depth, task 9.1)", () => {
+  it("puts the first ordered plot in the front row at full scale", () => {
+    const d = sceneDepthFor(0);
+    expect(d.row).toBe(0);
+    expect(d.depth).toBe(0);
+    expect(d.scale).toBe(1);
+    expect(d.text).toMatch(/front/);
+  });
+
+  it("staggers consecutive plots into alternating rows by default", () => {
+    expect(sceneDepthFor(0).row).toBe(0);
+    expect(sceneDepthFor(1).row).toBe(1);
+    expect(sceneDepthFor(2).row).toBe(0);
+    expect(sceneDepthFor(3).row).toBe(1);
+  });
+
+  it("recedes back rows with a smaller, still-legible scale", () => {
+    const back = sceneDepthFor(1);
+    expect(back.depth).toBe(1);
+    expect(back.scale).toBeGreaterThan(0.85);
+    expect(back.scale).toBeLessThan(1);
+    expect(back.text).toMatch(/row 2/);
+  });
+
+  it("supports an explicit row count", () => {
+    expect(sceneDepthFor(0, 3).row).toBe(0);
+    expect(sceneDepthFor(1, 3).depth).toBeCloseTo(0.5);
+    expect(sceneDepthFor(2, 3).depth).toBe(1);
+    expect(sceneDepthFor(3, 3).row).toBe(0);
+  });
+
+  it("is total: floors and clamps odd indices and row counts", () => {
+    expect(sceneDepthFor(-5).row).toBe(0);
+    expect(sceneDepthFor(2.9).row).toBe(0);
+    // A single row collapses depth to the front.
+    expect(sceneDepthFor(7, 1)).toMatchObject({ row: 0, depth: 0, scale: 1 });
+    // A zero/negative row count is clamped up to one row.
+    expect(sceneDepthFor(3, 0).row).toBe(0);
+  });
+
+  it("exposes the default row count", () => {
+    expect(SCENE_ROWS).toBe(2);
   });
 });
 
