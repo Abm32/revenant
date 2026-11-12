@@ -70,14 +70,14 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
 
 - [x] 8. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
 
-- [ ] 9. Graveyard scene
-  - [ ] 9.1 Add pure `sceneDepthFor` (and any new placement helper) to `src/lib/presentation.ts` with unit tests
+- [x] 9. Graveyard scene
+  - [x] 9.1 Add pure `sceneDepthFor` (and any new placement helper) to `src/lib/presentation.ts` with unit tests
     - _Requirements: 9.2, 9.6_
-  - [ ] 9.2 Render a tombstone silhouette (inline SVG, no raster asset, no new dependency) in `Tombstone.tsx`, keeping all `revenant-core` 4.2 data and text equivalents for every encoding
+  - [x] 9.2 Render a tombstone silhouette (inline SVG, no raster asset, no new dependency) in `Tombstone.tsx`, keeping all `revenant-core` 4.2 data and text equivalents for every encoding
     - _Requirements: 9.1, 9.2, 9.6, 9.7_
-  - [ ] 9.3 Compose the night-graveyard scene in `Graveyard.tsx` consistent with `docs/banner.svg`
+  - [x] 9.3 Compose the night-graveyard scene in `Graveyard.tsx` consistent with `docs/banner.svg`
     - _Requirements: 9.1, 9.2_
-  - [ ] 9.4 Preserve keyboard operation, accessible names, and reduced-motion support; keep the layout working at phone width with no horizontal overflow
+  - [x] 9.4 Preserve keyboard operation, accessible names, and reduced-motion support; keep the layout working at phone width with no horizontal overflow
     - _Requirements: 9.3, 9.4, 9.5_
 
 - [ ] 10. Re-run querystring and broaden the evidence

@@ -138,6 +138,54 @@ export function isTombstone(verdict: VerdictResult): boolean {
   return verdict.verdict === "dead" || verdict.verdict === "dying";
 }
 
+// --- Graveyard scene depth (task 9.1) ---------------------------------------
+
+/**
+ * Scene depth places a plot in a front/back row of the night-graveyard scene
+ * (Requirement 9.2: every visual encoding carries data; 9.6: no decoration
+ * that encodes nothing).
+ *
+ * Depth is a pure function of the plot's position in the already-ordered list
+ * (`orderPlots`, Requirement 4.1): the list is sorted most-severe/most-haunting
+ * first, so the earliest plots stand in the front row where they read largest
+ * and brightest, and later plots recede. Depth therefore re-states the sort
+ * ranking — the datum is the plot's rank — rather than being arbitrary.
+ *
+ * Rows cycle so the scene forms staggered ranks: index 0 → front, 1 → back,
+ * 2 → front, 3 → back, … This keeps the most prominent plot in front while
+ * spreading the rest across depth. The function reads no clock and does no I/O.
+ */
+export const SCENE_ROWS = 2;
+
+export interface SceneDepth {
+  /** Row 0 is the front (nearest, largest); higher rows recede. */
+  row: number;
+  /** 0 (front) … 1 (farthest): a normalized depth for scaling/dimming. */
+  depth: number;
+  /** Relative scale for the silhouette, 1 at the front, smaller behind. */
+  scale: number;
+  /** Text equivalent of the depth, so the placement is never image-only. */
+  text: string;
+}
+
+/**
+ * Depth for the plot at `index` in the ordered list. `rows` defaults to
+ * `SCENE_ROWS`; a caller may pass fewer when there are fewer plots. Negative or
+ * fractional indices are floored and clamped to 0 so the function is total.
+ */
+export function sceneDepthFor(index: number, rows: number = SCENE_ROWS): SceneDepth {
+  const totalRows = Math.max(1, Math.floor(rows));
+  const i = Math.max(0, Math.floor(index));
+  const row = i % totalRows;
+  // Normalize so the front row is 0 and the back row is 1 (a single row is 0).
+  const depth = totalRows === 1 ? 0 : row / (totalRows - 1);
+  // Recede by at most 12% so far stones stay legible at phone width
+  // (Requirement 9.5); the shrink is small and still reinforces the ranking.
+  const scale = 1 - depth * 0.12;
+  const text = row === 0 ? "front row" : `row ${row + 1} of ${totalRows}`;
+  return { row, depth, scale, text };
+}
+
 // --- Trial report honesty (task 12.2) ---------------------------------------
 
 /**
