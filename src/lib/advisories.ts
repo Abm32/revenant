@@ -10,6 +10,7 @@
 // `openAdvisoryLines` / `recordAdvisoryState` to show advisory state as text.
 
 import type { OracleResult } from "./oracle";
+import { checkedStatus, survivingAttackInputs } from "./oracle";
 
 /** One advisory carried into the resurrection, from OSV (Requirement 10.1).
  *  `details` is the long OSV description; `fixedVersions` are the versions the
@@ -202,4 +203,66 @@ function parseDisposition(e: unknown, i: number): AdvisoryDisposition {
  */
 export function witnessValid(predicateMatched: boolean, outcomesAgreed: boolean): boolean {
   return predicateMatched && !outcomesAgreed;
+}
+
+// --- oracle-driven disposition rewrite (Requirement 11.7-11.9) -----------
+
+/**
+ * Rewrite the necromancer's self-declared dispositions into the dispositions
+ * the pipeline computes from the upstream-oracle evidence (Requirement 11.7,
+ * 11.8). For each advisory the necromancer marked `fixed` that has an oracle
+ * result:
+ *
+ *  - `checkedStatus === "fixed"`  ⇒ keep it `fixed`, attaching the oracle
+ *    evidence so the record shows the claim was checked;
+ *  - `checkedStatus === "open"`   ⇒ turn it into `not-fixed`, carrying the
+ *    surviving attack inputs so `advisoriesClear` treats it as open;
+ *  - `checkedStatus === "fix-claimed-unverified"` (no oracle) ⇒ record that
+ *    status, which `advisoriesClear` also treats as not clear.
+ *
+ * A `not-fixed` disposition the necromancer already declared is left untouched
+ * (it was never a claim of safety). An advisory with no matching oracle result
+ * (for example a `fixed` claim the pipeline could not build an oracle for) is
+ * downgraded to `fix-claimed-unverified`. Pure: no I/O, no clock.
+ */
+export function applyOracleResults(
+  dispositions: readonly AdvisoryDisposition[],
+  oracleResults: readonly OracleResult[],
+): AdvisoryDisposition[] {
+  const byId = new Map(oracleResults.map((r) => [r.id, r]));
+  return dispositions.map((d) => {
+    if (d.status !== "fixed") return d;
+    const result = byId.get(d.id);
+    if (!result) {
+      // A `fixed` claim with no oracle evidence at all: never a passed check.
+      return {
+        id: d.id,
+        status: "fix-claimed-unverified",
+        reason: "no upstream oracle was available to check this fix claim",
+      };
+    }
+    const status = checkedStatus(result);
+    if (status === "fixed") {
+      return { ...d, oracle: result };
+    }
+    if (status === "fix-claimed-unverified") {
+      // checkedStatus only returns this when the oracle was absent.
+      return {
+        id: d.id,
+        status: "fix-claimed-unverified",
+        reason: result.hasOracle
+          ? "no upstream oracle result"
+          : `no upstream fixed version available: ${result.why}`,
+      };
+    }
+    // "open": the fix is incomplete — list the surviving attack inputs.
+    const survivors = survivingAttackInputs(result);
+    const reason =
+      survivors.length > 0
+        ? `oracle found the fix incomplete: risen still behaves like the corpse on ${survivors
+            .map((s) => JSON.stringify(s))
+            .join(", ")}`
+        : "oracle found the risen package diverges from the upstream fix on a declared witness";
+    return { id: d.id, status: "not-fixed", reason, attackInputs: survivors };
+  });
 }

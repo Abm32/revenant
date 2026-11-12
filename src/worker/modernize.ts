@@ -42,8 +42,11 @@ const NECROMANCER_PROMPT =
   "when a security fix changes observable behaviour, `risen/exorcisms.json`, exactly as your agent " +
   "instructions specify. `advisories-input.json` in this directory is the ONLY source of truth about " +
   "advisories affecting this version: write `risen/advisories.json` with exactly one entry per advisory " +
-  "id it lists, and never reason about any advisory not in that file. Every exorcism must carry one or " +
-  "more `witnesses`. Do not modify `corpse/`. Do not publish or push.";
+  "id it lists, and never reason about any advisory not in that file. For each advisory it also names, " +
+  "where available, the corpse source and the upstream fixed-version source (`upstreamSourceDir`): read " +
+  "the upstream fix and port it faithfully rather than inventing your own — your claimed fix will be " +
+  "checked against that upstream version. Every exorcism must carry one or more `witnesses`. Do not " +
+  "modify `corpse/`. Do not publish or push.";
 
 /** File the worker writes with the advisories affecting the corpse version so
  *  the necromancer uses the real data verbatim instead of its own memory
@@ -76,10 +79,12 @@ export async function modernize(
   spawn: Spawner,
   scratchDir: string,
   advisories: Known<AdvisoryRecord[]> = { known: true, value: [] },
-  options: { timeoutMs?: number; model?: string } = {},
+  options: { timeoutMs?: number; model?: string; oracleSources?: OracleSourceRef[] } = {},
 ): Promise<ModernizeResult> {
-  // Hand the necromancer the real advisory data verbatim (Requirement 10.1).
-  writeAdvisoriesInput(scratchDir, advisories);
+  // Hand the necromancer the real advisory data verbatim, together with the
+  // corpse and upstream fixed-version source paths so it can port the real fix
+  // (revenant-hardening Requirement 10.1, 11.2).
+  writeAdvisoriesInput(scratchDir, advisories, options.oracleSources ?? []);
 
   await runKiro(spawn, {
     agent: "necromancer",
@@ -101,14 +106,33 @@ export async function modernize(
   return { risenDir, exorcisms, advisoryAccounting };
 }
 
+/** Per-advisory reference to the corpse source and the upstream fixed-version
+ *  source, written into `advisories-input.json` so the necromancer can port
+ *  the real fix rather than invent one (revenant-hardening Requirement 11.2).
+ *  Paths are relative to the scratch directory. */
+export interface OracleSourceRef {
+  id: string;
+  upstreamVersion: string;
+  /** Directory of the upstream fixed-version source, or null when no oracle
+   *  was available for this advisory (Requirement 11.3). */
+  upstreamSourceDir: string | null;
+  corpseSourceDir: string;
+}
+
 /** Write the supplied advisories to `advisories-input.json` so the necromancer
- *  reads the real data (Requirement 10.1). On unknown advisory data, writes a
- *  sentinel the necromancer is told means "advisory data unavailable". */
-function writeAdvisoriesInput(scratchDir: string, advisories: Known<AdvisoryRecord[]>): void {
+ *  reads the real data (Requirement 10.1), together with the corpse and
+ *  upstream fixed-version source paths per advisory (Requirement 11.2). On
+ *  unknown advisory data, writes a sentinel the necromancer is told means
+ *  "advisory data unavailable". */
+function writeAdvisoriesInput(
+  scratchDir: string,
+  advisories: Known<AdvisoryRecord[]>,
+  oracleSources: OracleSourceRef[],
+): void {
   const path = join(scratchDir, ADVISORIES_INPUT_FILE);
   const payload = advisories.known
-    ? { known: true, advisories: advisories.value }
-    : { known: false, why: advisories.why, advisories: [] };
+    ? { known: true, advisories: advisories.value, oracleSources }
+    : { known: false, why: advisories.why, advisories: [], oracleSources: [] };
   writeFileSync(path, JSON.stringify(payload, null, 2) + "\n", "utf8");
 }
 

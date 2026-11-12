@@ -6,6 +6,7 @@ import {
   accountingComplete,
   advisoriesClear,
   advisoryState,
+  applyOracleResults,
   openAdvisoryLines,
   parseAdvisoryAccounting,
   referencedExorcisms,
@@ -13,6 +14,7 @@ import {
   type AdvisoryAccounting,
   type AdvisoryDisposition,
 } from "./advisories";
+import type { OracleResult } from "./oracle";
 
 describe("accountingComplete (Requirement 10.4)", () => {
   it("is true when the accounted ids equal the supplied ids", () => {
@@ -163,5 +165,60 @@ describe("witnessValid (Requirement 10.5)", () => {
   });
   it("is invalid when the predicate did not match the witness", () => {
     expect(witnessValid(false, false)).toBe(false);
+  });
+});
+
+describe("applyOracleResults (Requirement 11.7, 11.8)", () => {
+  const ID = "GHSA-hxcm-v35h-mg2x";
+
+  it("keeps a fixed disposition fixed and attaches the oracle when the fix holds", () => {
+    const result: OracleResult = {
+      id: ID,
+      hasOracle: true,
+      upstreamVersion: "2.0.0",
+      export: "parse",
+      witnesses: [{ input: ["__proto__=x"], risenAgreesWithUpstream: true }],
+      attackInputs: [{ input: ["toString=pwned"], risenEqualsCorpse: false }],
+    };
+    const [d] = applyOracleResults([{ id: ID, status: "fixed", exorcism: "e" }], [result]);
+    expect(d!.status).toBe("fixed");
+    expect((d as { oracle?: unknown }).oracle).toBe(result);
+  });
+
+  it("downgrades a fixed claim to not-fixed when an attack input survives", () => {
+    // The real querystringify defect: toString=pwned still pollutes.
+    const result: OracleResult = {
+      id: ID,
+      hasOracle: true,
+      upstreamVersion: "2.0.0",
+      export: "parse",
+      witnesses: [{ input: ["__proto__=x"], risenAgreesWithUpstream: true }],
+      attackInputs: [{ input: ["toString=pwned"], risenEqualsCorpse: true }],
+    };
+    const [d] = applyOracleResults([{ id: ID, status: "fixed", exorcism: "e" }], [result]);
+    expect(d!.status).toBe("not-fixed");
+    expect((d as { attackInputs?: unknown[][] }).attackInputs).toEqual([["toString=pwned"]]);
+    // And the whole accounting is no longer clear.
+    expect(
+      advisoriesClear({ known: true, supplied: [ID], dispositions: [d!] }),
+    ).toBe(false);
+  });
+
+  it("marks a fixed claim fix-claimed-unverified when there is no oracle", () => {
+    const result: OracleResult = { id: ID, hasOracle: false, why: "no fixed version named" };
+    const [d] = applyOracleResults([{ id: ID, status: "fixed", rationale: "claimed" }], [result]);
+    expect(d!.status).toBe("fix-claimed-unverified");
+    expect(advisoriesClear({ known: true, supplied: [ID], dispositions: [d!] })).toBe(false);
+  });
+
+  it("marks a fixed claim fix-claimed-unverified when no oracle result exists for it", () => {
+    const [d] = applyOracleResults([{ id: ID, status: "fixed", rationale: "claimed" }], []);
+    expect(d!.status).toBe("fix-claimed-unverified");
+  });
+
+  it("leaves a not-fixed disposition untouched", () => {
+    const original: AdvisoryDisposition = { id: ID, status: "not-fixed", reason: "known" };
+    const [d] = applyOracleResults([original], []);
+    expect(d).toEqual(original);
   });
 });

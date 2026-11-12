@@ -160,3 +160,22 @@ export function wasOracleChecked(
   const oracle = dispositionOracleResult(disposition);
   return oracle !== null && oracle.hasOracle === true;
 }
+
+/** One line of plain-words oracle disposition for the trial report
+ *  (Requirement 11.9). Never prints "fixed" for a claim with no oracle. Pure. */
+export function oracleDispositionLine(result: OracleResult): string {
+  const status = checkedStatus(result);
+  if (!result.hasOracle) {
+    return `${result.id}: fix claimed but unverified — no upstream fixed version available (${result.why})`;
+  }
+  if (status === "open") {
+    const survivors = survivingAttackInputs(result);
+    if (survivors.length > 0) {
+      return `${result.id}: open — still vulnerable on ${survivors.length} input(s): ${survivors
+        .map((s) => JSON.stringify(s))
+        .join(", ")}`;
+    }
+    return `${result.id}: open — risen diverges from the upstream fix on a declared witness`;
+  }
+  return `${result.id}: fixed (checked against upstream ${result.upstreamVersion})`;
+}

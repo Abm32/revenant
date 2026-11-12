@@ -92,7 +92,7 @@ describe("advisory accounting through modernize (Requirement 10.1-10.4)", () => 
     const { spawn } = necromancerSpawner({ advisories: [{ id: "GHSA-aaaa", status: "fixed", rationale: "no observable change" }] });
     await modernize(spawn, scratch, { known: true, value: adv });
     const input = JSON.parse(readFileSync(join(scratch, "advisories-input.json"), "utf8"));
-    expect(input).toEqual({ known: true, advisories: adv });
+    expect(input).toEqual({ known: true, advisories: adv, oracleSources: [] });
   });
 
   it("records a known accounting when the file accounts for exactly the supplied ids", async () => {
