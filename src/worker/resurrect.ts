@@ -22,8 +22,11 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Dep, DependencyFacts } from "../lib/types";
 import { collectFacts as defaultCollectFacts } from "../lib/sources/index";
+import { fetchAdvisoryRecords as defaultFetchAdvisoryRecords } from "../lib/sources/index";
 import { trial as runTrialHarness } from "../lib/trial/index";
 import type { TrialResult } from "../lib/trial/types";
+import type { AdvisoryAccounting, AdvisoryRecord } from "../lib/advisories";
+import type { Known } from "../lib/types";
 import { prepareScratchAgents } from "./agents";
 import { autopsy } from "./autopsy";
 import { exhume, type FetchLike } from "./exhume";
@@ -100,6 +103,10 @@ export interface ResurrectDeps {
   /** Fact collection seam. Defaults to the real `collectFacts`; tests inject a
    *  fake so the pipeline runs without the network. */
   collectFacts?: (dep: Dep, now: Date) => Promise<DependencyFacts>;
+  /** Advisory-record collection seam (revenant-hardening Requirement 10.1).
+   *  Defaults to the real OSV `fetchAdvisoryRecords`; tests inject a fake so
+   *  the pipeline carries advisories without hitting the network. */
+  fetchAdvisoryRecords?: (name: string, version: string) => Promise<Known<AdvisoryRecord[]>>;
   /** Scratch-agent preparation seam. Defaults to the real
    *  `prepareScratchAgents`; tests inject a no-op because their fake spawner
    *  does not run kiro-cli and their repoRoot has no `.kiro/agents`. */
@@ -132,6 +139,7 @@ export async function runResurrection(
   const repoRoot = deps.repoRoot ?? process.cwd();
   const now = deps.now ?? (() => new Date());
   const collectFacts = deps.collectFacts ?? defaultCollectFacts;
+  const fetchAdvisoryRecords = deps.fetchAdvisoryRecords ?? defaultFetchAdvisoryRecords;
   const prepareAgents = deps.prepareAgents ?? prepareScratchAgents;
 
   const dep: Dep = { name: args.name, range: args.range };
@@ -176,9 +184,19 @@ export async function runResurrection(
     const { surfaceJson, autopsyPath, attempts: coronerAttempts, groundTruth } =
       await log.run("autopsy", () => autopsy(spawn, scratchDir), now);
 
-    const { risenDir, exorcisms } = await log.run(
+    const { risenDir, exorcisms, advisoryAccounting } = await log.run(
       "modernize",
-      () => modernize(spawn, scratchDir),
+      async () => {
+        // Fetch the advisories affecting the resolved corpse version from OSV
+        // and carry them into the necromancer verbatim (revenant-hardening
+        // Requirement 10.1). A fetch failure degrades to unknown advisories,
+        // never to "none" (Requirement 10.6).
+        const advisories: Known<AdvisoryRecord[]> = await fetchAdvisoryRecords(
+          args.name,
+          version,
+        );
+        return modernize(spawn, scratchDir, advisories);
+      },
       now,
     );
 
@@ -203,6 +221,7 @@ export async function runResurrection(
       ...trialResult,
       coronerAttempts,
       groundTruthExports: groundTruth.exports,
+      advisoryAccounting,
     };
 
     const version_ = await kiroCliVersion(spawn, scratchDir);
@@ -258,6 +277,8 @@ function emptyTrial(seed: number): TrialResult {
     possessions: [],
     exorcisms: [],
     unverifiedSurface: [],
+    witnessFailures: [],
+    advisoryAccounting: { known: false, why: "resurrection failed before advisories were accounted for" },
   };
 }
 
@@ -281,7 +302,9 @@ export async function main(argv: string[]): Promise<number> {
     process.stdout.write(
       `${outcome.status}: ${args.name}@${args.range} -> ${outcome.recordPath}\n`,
     );
-    return outcome.status === "possessed" ? 1 : 0;
+    // A clean success exits 0; a possessed or open-advisory resurrection is a
+    // real result but not publishable, so it exits non-zero to flag it.
+    return outcome.status === "risen" ? 0 : 1;
   } catch (err) {
     if (err instanceof StageError) {
       process.stderr.write(`stage ${err.stage} failed: ${err.message}\n`);

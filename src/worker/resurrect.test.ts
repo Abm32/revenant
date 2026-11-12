@@ -175,6 +175,7 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
         repoRoot,
         numRuns: 25,
         collectFacts: async (_dep: Dep) => facts,
+        fetchAdvisoryRecords: async () => ({ known: true, value: [] }),
         prepareAgents: () => {},
       },
     );
@@ -207,7 +208,7 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
     await expect(
       runResurrection(
         { name: "demo", range: "1.0.0", seed: 1, flags: {}, recordFailures: false },
-        { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, prepareAgents: () => {} },
+        { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, fetchAdvisoryRecords: async () => ({ known: true, value: [] }), prepareAgents: () => {} },
       ),
     ).rejects.toMatchObject({ name: "StageError", stage: "exhume" });
   }, 30_000);
@@ -222,7 +223,7 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
 
     const outcome = await runResurrection(
       { name: "demo", range: "1.0.0", seed: 1, flags: {}, recordFailures: true },
-      { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, prepareAgents: () => {} },
+      { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, fetchAdvisoryRecords: async () => ({ known: true, value: [] }), prepareAgents: () => {} },
     );
     expect(outcome.status).toBe("failed");
     const rec = JSON.parse(readFileSync(outcome.recordPath, "utf8"));

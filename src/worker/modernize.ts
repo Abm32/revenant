@@ -15,11 +15,19 @@
 // minimum for this stage (design.md security note; matches the agent
 // definition). The spawner is injected so tests never run the real kiro-cli.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runKiro } from "./run-kiro";
 import { StageError, type Spawner } from "./types";
 import type { Exorcism } from "../lib/trial/types";
+import {
+  accountingComplete,
+  parseAdvisoryAccounting,
+  type AdvisoryAccounting,
+  type AdvisoryDisposition,
+  type AdvisoryRecord,
+} from "../lib/advisories";
+import type { Known } from "../lib/types";
 
 /** Default time budget for modernization (Requirement 6.4). Larger than the
  *  autopsy: the necromancer may install deps and run tests. */
@@ -32,25 +40,47 @@ export const NECROMANCER_TRUST_TOOLS = ["fs_read", "fs_write", "execute_bash"];
 const NECROMANCER_PROMPT =
   "Raise the npm package in `corpse/` using `autopsy.md` and `surface.json`. Produce `risen/` and, " +
   "when a security fix changes observable behaviour, `risen/exorcisms.json`, exactly as your agent " +
-  "instructions specify. Do not modify `corpse/`. Do not publish or push.";
+  "instructions specify. `advisories-input.json` in this directory is the ONLY source of truth about " +
+  "advisories affecting this version: write `risen/advisories.json` with exactly one entry per advisory " +
+  "id it lists, and never reason about any advisory not in that file. Every exorcism must carry one or " +
+  "more `witnesses`. Do not modify `corpse/`. Do not publish or push.";
+
+/** File the worker writes with the advisories affecting the corpse version so
+ *  the necromancer uses the real data verbatim instead of its own memory
+ *  (revenant-hardening Requirement 10.1, 10.2). */
+export const ADVISORIES_INPUT_FILE = "advisories-input.json";
 
 export interface ModernizeResult {
   /** Directory of the risen package (`<scratchDir>/risen`). */
   risenDir: string;
   /** Declared, validated exorcisms (empty when none). */
   exorcisms: Exorcism[];
+  /** The advisory accounting carried through the resurrection (revenant-
+   *  hardening Requirement 10.7). `known: false` when OSV data was unavailable
+   *  (Requirement 10.6). */
+  advisoryAccounting: AdvisoryAccounting;
 }
 
 /**
  * Run the necromancer over the autopsied corpse. Throws
  * `StageError('modernize', …)` on a kiro-cli failure, a missing `risen/`
- * directory, or a malformed `exorcisms.json`.
+ * directory, a malformed `exorcisms.json`, or an advisory accounting that does
+ * not account for exactly the supplied advisories (revenant-hardening
+ * Requirement 10.4).
+ *
+ * @param advisories the advisories affecting the corpse version, from OSV. When
+ *   unknown (OSV unavailable) the accounting is recorded as unknown and the
+ *   necromancer is told the data was unavailable (Requirement 10.6).
  */
 export async function modernize(
   spawn: Spawner,
   scratchDir: string,
+  advisories: Known<AdvisoryRecord[]> = { known: true, value: [] },
   options: { timeoutMs?: number; model?: string } = {},
 ): Promise<ModernizeResult> {
+  // Hand the necromancer the real advisory data verbatim (Requirement 10.1).
+  writeAdvisoriesInput(scratchDir, advisories);
+
   await runKiro(spawn, {
     agent: "necromancer",
     prompt: NECROMANCER_PROMPT,
@@ -66,7 +96,102 @@ export async function modernize(
     throw new StageError("modernize", "", "necromancer did not produce a risen/ directory");
   }
 
-  return { risenDir, exorcisms: readExorcisms(risenDir) };
+  const exorcisms = readExorcisms(risenDir);
+  const advisoryAccounting = readAndValidateAccounting(risenDir, advisories, exorcisms);
+  return { risenDir, exorcisms, advisoryAccounting };
+}
+
+/** Write the supplied advisories to `advisories-input.json` so the necromancer
+ *  reads the real data (Requirement 10.1). On unknown advisory data, writes a
+ *  sentinel the necromancer is told means "advisory data unavailable". */
+function writeAdvisoriesInput(scratchDir: string, advisories: Known<AdvisoryRecord[]>): void {
+  const path = join(scratchDir, ADVISORIES_INPUT_FILE);
+  const payload = advisories.known
+    ? { known: true, advisories: advisories.value }
+    : { known: false, why: advisories.why, advisories: [] };
+  writeFileSync(path, JSON.stringify(payload, null, 2) + "\n", "utf8");
+}
+
+/**
+ * Read and validate `risen/advisories.json` against the supplied advisories
+ * and the declared exorcisms (Requirement 10.3, 10.4). Returns the accounting.
+ *
+ *  - When advisory data was unknown, the accounting is `{ known: false }`
+ *    (Requirement 10.6) and no file is required.
+ *  - Otherwise the file must exist, parse, account for exactly the supplied
+ *    ids (each once, none extra), and every `fixed` entry that names an
+ *    exorcism must match a declared exorcism. Any failure throws `StageError`.
+ */
+export function readAndValidateAccounting(
+  risenDir: string,
+  advisories: Known<AdvisoryRecord[]>,
+  exorcisms: Exorcism[],
+): AdvisoryAccounting {
+  if (!advisories.known) {
+    return { known: false, why: advisories.why };
+  }
+  const supplied = advisories.value.map((a) => a.id);
+
+  // No advisories to account for: no file required, accounting is trivially
+  // complete and clear.
+  const path = join(risenDir, "advisories.json");
+  if (supplied.length === 0 && !existsSync(path)) {
+    return { known: true, supplied: [], dispositions: [] };
+  }
+  if (!existsSync(path)) {
+    throw new StageError(
+      "modernize",
+      "",
+      `necromancer did not write risen/advisories.json for ${supplied.length} supplied advisory id(s): ${supplied.join(", ")}`,
+    );
+  }
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    throw new StageError("modernize", String(err), "risen/advisories.json is not valid JSON");
+  }
+
+  let dispositions: AdvisoryDisposition[];
+  try {
+    dispositions = parseAdvisoryAccounting(raw);
+  } catch (err) {
+    throw new StageError("modernize", "", (err as Error).message);
+  }
+
+  if (!accountingComplete(supplied, dispositions)) {
+    const accounted = dispositions.map((d) => d.id);
+    throw new StageError(
+      "modernize",
+      JSON.stringify({ supplied, accounted }),
+      "risen/advisories.json does not account for exactly the supplied advisories " +
+        "(each supplied id must appear exactly once and no other id may appear)",
+    );
+  }
+
+  // Every `fixed` entry that names an exorcism must match a declared exorcism
+  // covering the same advisory (Requirement 10.4): a fix cannot point at an
+  // exorcism that does not exist. Exorcisms have no stable id field; the agent
+  // convention (necromancer prompt rule 4b) is that an exorcism's `reason`
+  // names the advisory id it addresses. So a `fixed` disposition that names an
+  // exorcism is valid when some declared exorcism's `reason` mentions that
+  // disposition's advisory id. This is robust to the free-form phrasing agents
+  // use for the `exorcism` label while still rejecting a claimed fix with no
+  // backing exorcism at all.
+  for (const d of dispositions) {
+    if (d.status !== "fixed" || d.exorcism === undefined) continue;
+    const covered = exorcisms.some((e) => e.reason.includes(d.id));
+    if (!covered) {
+      throw new StageError(
+        "modernize",
+        JSON.stringify({ advisory: d.id, exorcism: d.exorcism, declared: exorcisms.map((e) => e.reason) }),
+        `risen/advisories.json marks ${d.id} fixed by exorcism "${d.exorcism}", but no declared exorcism in risen/exorcisms.json names advisory ${d.id}`,
+      );
+    }
+  }
+
+  return { known: true, supplied, dispositions };
 }
 
 /**
@@ -107,6 +232,26 @@ export function parseExorcisms(raw: unknown): Exorcism[] {
     if (typeof o.reason !== "string" || o.reason.length === 0) {
       throw new StageError("modernize", "", `exorcisms[${i}].reason must be a non-empty string`);
     }
-    return { fn: o.fn, when: o.when, reason: o.reason };
+    // Every exorcism must carry one or more witness inputs demonstrating the
+    // intended difference (revenant-hardening Requirement 10.5). A witness is a
+    // positional-argument array; the trial runs each against corpse and risen.
+    if (!Array.isArray(o.witnesses) || o.witnesses.length === 0) {
+      throw new StageError(
+        "modernize",
+        "",
+        `exorcisms[${i}].witnesses must be a non-empty array of argument arrays`,
+      );
+    }
+    const witnesses = o.witnesses.map((w, j) => {
+      if (!Array.isArray(w)) {
+        throw new StageError(
+          "modernize",
+          "",
+          `exorcisms[${i}].witnesses[${j}] must be an array of positional arguments`,
+        );
+      }
+      return w as unknown[];
+    });
+    return { fn: o.fn, when: o.when, reason: o.reason, witnesses };
   });
 }
