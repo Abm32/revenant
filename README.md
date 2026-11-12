@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="Revenant banner: a night graveyard where tombstones engraved with dead npm packages (left-pad 2018, node-uuid 2015, request 2020) are swept by a scan and marked dead; the request tombstone glows green, a ghostly package rises from it, and a trial reports 200 inputs with 0 possessions." width="100%">
+</p>
+
 # Revenant
 
 > Your `package.json` is haunted. Revenant finds the dead dependencies, raises them, and proves the risen package behaves like the corpse.
