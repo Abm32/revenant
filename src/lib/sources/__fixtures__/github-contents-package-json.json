@@ -1,0 +1,11 @@
+{
+  "type": "file",
+  "encoding": "base64",
+  "size": 90,
+  "name": "package.json",
+  "path": "package.json",
+  "content": "eyJuYW1lIjoiZGVtbyIsImRlcGVuZGVuY2llcyI6eyJsb2Rhc2giOiJeNC4xNy4wIn0sImRldkRl\ncGVuZGVuY2llcyI6eyJ2aXRlc3QiOiJeMi4wLjAifX0=\n",
+  "sha": "0000000000000000000000000000000000000000",
+  "url": "https://api.github.com/repos/demo/demo/contents/package.json",
+  "download_url": "https://raw.githubusercontent.com/demo/demo/main/package.json"
+}

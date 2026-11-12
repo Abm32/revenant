@@ -20,9 +20,29 @@ export interface GitHubRepo {
   full_name?: string;
 }
 
+/** The subset of a "Get repository content" document Revenant reads. Field
+ *  names verified against the live api.github.com response documented at
+ *  https://docs.github.com/en/rest/repos/contents (a file is returned as
+ *  `{ type: "file", encoding: "base64", content: "<base64>" }`). */
+export interface GitHubContent {
+  type?: string;
+  encoding?: string;
+  content?: string;
+}
+
 /** Repo document URL for an `owner/repo`. */
 export function githubRepoUrl(ref: RepoRef): string {
   return `https://api.github.com/repos/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}`;
+}
+
+/** "Get repository content" URL for `package.json` at the root of a repo. With
+ *  no `ref` query parameter the endpoint serves the repository's default
+ *  branch, which is exactly what Requirement 1.2 asks for. */
+export function githubContentUrl(owner: string, repo: string, path: string): string {
+  return (
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}` +
+    `/contents/${path.split("/").map(encodeURIComponent).join("/")}`
+  );
 }
 
 /**
@@ -67,4 +87,47 @@ export async function fetchArchived(
     headers: githubHeaders(token),
   });
   return doc.known ? parseArchived(doc.value) : doc;
+}
+
+/**
+ * Pure parse: decode the manifest text from a "Get repository content"
+ * document. Unknown (never throws) when the document is not a base64-encoded
+ * file, or when the decoded bytes are not valid UTF-8. Keeps the network and
+ * the decoding separable so the decoding can be unit-tested without a request.
+ */
+export function parseContentText(doc: GitHubContent): Known<string> {
+  if (doc.type !== "file") {
+    return unknown(`expected a file but got ${doc.type ?? "no type"}`);
+  }
+  if (doc.encoding !== "base64" || typeof doc.content !== "string") {
+    return unknown(`unexpected content encoding ${doc.encoding ?? "none"}`);
+  }
+  try {
+    // GitHub wraps base64 content at 76 columns with "\n"; Buffer ignores
+    // whitespace, so no pre-stripping is needed.
+    const text = Buffer.from(doc.content, "base64").toString("utf8");
+    return { known: true, value: text };
+  } catch {
+    return unknown("could not decode base64 content");
+  }
+}
+
+/**
+ * Fetch `package.json` from the root of a repository's default branch and
+ * return its text (Requirement 1.2). Degrades to unknown on any failure — a
+ * missing repo, a missing file, or a decode error — so the scan route can
+ * answer with a clear message instead of throwing.
+ */
+export async function fetchManifestText(
+  owner: string,
+  repo: string,
+  options: { timeoutMs?: number; token?: string; path?: string } = {},
+): Promise<Known<string>> {
+  const token = options.token ?? process.env.GITHUB_TOKEN;
+  const path = options.path ?? "package.json";
+  const doc = await fetchJson<GitHubContent>(githubContentUrl(owner, repo, path), {
+    timeoutMs: options.timeoutMs,
+    headers: githubHeaders(token),
+  });
+  return doc.known ? parseContentText(doc.value) : doc;
 }
