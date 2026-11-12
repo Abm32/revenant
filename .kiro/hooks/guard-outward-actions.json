@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "guard-outward-actions",
+      "description": "Remind the agent, before any shell command, that publishing and force-pushing need human approval.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "agent",
+        "prompt": "Before running this shell command, check it against .kiro/steering/git-conventions.md. If it would run `npm publish`, `git push --force` on main, or open a pull request against a repository the user does not own, do not run it; stop and ask the user for explicit approval instead."
+      }
+    }
+  ]
+}
