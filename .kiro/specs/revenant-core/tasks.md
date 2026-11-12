@@ -113,7 +113,7 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 10.7 Implement the `npm run resurrect` CLI wiring all stages with the stage log
     - _Requirements: 6.4, 6.6_
 
-- [ ] 11. Checkpoint: resurrect one small dead package end to end locally; commit its crypt record
+- [x] 11. Checkpoint: resurrect one small dead package end to end locally; commit its crypt record
 
 - [ ] 12. Trial report and risen state in the UI
   - [ ] 12.1 Load crypt records at build time; mark risen tombstones
