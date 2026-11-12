@@ -37,6 +37,7 @@ import {
   engraveName,
   glowFor,
   isTombstone,
+  latestPublishText,
   mossFor,
   resolvedPublishText,
 } from "@/lib/presentation";
@@ -100,10 +101,12 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
   // Accessible summary read as the article's label: states the verdict, its
   // meaning, and the headline data so screen-reader users get the same signal
   // the imagery conveys to sighted users (Requirement 4.3, 9.2, 9.3). Uses the
-  // full (untruncated) name.
+  // full (untruncated) name and the same unambiguous date labels as the visible
+  // rows, so the dependency version is never implied to be fresher than it is.
   const accessibleName =
     `${facts.name} ${facts.resolvedVersion}: ${label} — ${VERDICT_MEANING[verdict.verdict]}. ` +
-    `${moss.text}, ${cracks.text}, ${glow.text}.`;
+    `This version published ${resolvedPublishText(facts)}, package last published ${latestPublishText(facts)} ` +
+    `(${moss.text}), ${cracks.text}, ${glow.text}.`;
 
   return (
     <article
@@ -112,12 +115,15 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
     >
       {/* Decorative silhouette layer. Sits behind the content and is
           aria-hidden because every datum it encodes is also written in the text
-          layer. preserveAspectRatio keeps the arch its true shape (no stretch),
-          so the carved curve is consistent at every card size. */}
+          layer. preserveAspectRatio="none" lets the stele fill the card exactly,
+          so its body edges land at fixed fractions of the card width (left
+          18/220, right 202/220). The content layer below insets to those same
+          fractions, which is what keeps every word inside the stone outline at
+          any width (fixing the text-spills-past-the-edge defect). */}
       <svg
         aria-hidden="true"
         viewBox="0 0 220 320"
-        preserveAspectRatio="xMidYMax meet"
+        preserveAspectRatio="none"
         className="pointer-events-none absolute inset-0 h-full w-full"
         style={{ filter: glowBlur ? `drop-shadow(0 0 ${glowBlur}px ${glowColor})` : undefined }}
       >
@@ -175,12 +181,16 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
           })}
       </svg>
 
-      {/* Content layer: real text on its own plane above the silhouette. */}
-      <div className="relative flex h-full flex-col px-5 pb-6 pt-5">
+      {/* Content layer: real text on its own plane above the silhouette.
+          Horizontal padding is a percentage so the text column tracks the
+          stele's body edges (which sit at 18/220 ≈ 8.2% from each side now that
+          the SVG stretches with the card). 10% leaves a small inner margin, so
+          labels and values never reach the stone outline at any width. */}
+      <div className="relative flex h-full flex-col px-[10%] pb-6 pt-5">
         {/* Arch zone: fixed height, reserved for the engraved name + death year.
             Centered to follow the curve; nothing else lives here so the name
             never collides with the arch. */}
-        <div className="flex h-24 flex-col items-center justify-center px-6 text-center">
+        <div className="flex h-24 flex-col items-center justify-center text-center">
           <h3
             title={engraved.truncated ? engraved.full : undefined}
             className="max-w-full truncate font-mono text-sm font-semibold text-stone-100"
@@ -203,24 +213,36 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
           </span>
         </div>
 
-        {/* Fact rows: a single-column label/value list with a readable line
-            length (fixing the cramped two-column wrap). */}
+        {/* Fact rows: a single-column label/value list with unambiguous labels
+            (fixing the untruthful-engraving defect). The engraved year comes
+            from the resolved version (below); here both publish dates are shown
+            in full so the row can never imply the depended-on version is fresh:
+            "This version published" is the resolved version's date (the one the
+            engraving uses), "Package last published" is the whole package's
+            newest release with its staleness. Values may wrap under their label
+            at narrow widths. Constrained with min-w-0 so nothing spills past the
+            stone outline. */}
         <dl className="mt-4 space-y-1.5 text-xs">
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="shrink-0 text-stone-400">Last publish</dt>
-            <dd className="text-right text-stone-200">{moss.text}</dd>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <dt className="shrink-0 text-stone-400">This version published</dt>
+            <dd className="min-w-0 break-words text-right text-stone-200">{resolvedPublishText(facts)}</dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="shrink-0 text-stone-400">Resolved</dt>
-            <dd className="text-right text-stone-200">{resolvedPublishText(facts)}</dd>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <dt className="shrink-0 text-stone-400">Package last published</dt>
+            <dd className="min-w-0 break-words text-right text-stone-200">
+              {latestPublishText(facts)}
+              {moss.days !== null && (
+                <span className="text-stone-400"> ({moss.days} days ago)</span>
+              )}
+            </dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <dt className="shrink-0 text-stone-400">Downloads</dt>
-            <dd className="text-right text-stone-200">{glow.text}</dd>
+            <dd className="min-w-0 break-words text-right text-stone-200">{glow.text}</dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <dt className="shrink-0 text-stone-400">Advisories</dt>
-            <dd className="text-right text-stone-200">
+            <dd className="min-w-0 break-words text-right text-stone-200">
               {cracks.count !== null && cracks.count > 0 && (
                 <span aria-hidden="true" className="mr-1 text-rose-300">
                   {"†".repeat(cracks.count)}
