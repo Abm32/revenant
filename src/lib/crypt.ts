@@ -38,6 +38,27 @@ export interface CryptRecord {
   kiroCliVersion: string;
 }
 
+/**
+ * The equivalence claim a crypt record is permitted to make, derived purely
+ * from its trial coverage (revenant-hardening Requirement 6.6, 7.2).
+ *
+ *   - `"full"`    every function verified with every parameter exercised
+ *                 (`coverage.fullyCovered`);
+ *   - `"partial"` coverage is present but some function is unverified or some
+ *                 parameter was omitted;
+ *   - `"unknown"` the record predates this spec and carries no coverage — it is
+ *                 treated as unknown, NEVER as full equivalence.
+ *
+ * A record written before revenant-hardening has no `coverage`, so the only
+ * safe default is `"unknown"` (Requirement 7.2: never overstate coverage).
+ * Pure: no I/O, no clock.
+ */
+export function recordEquivalence(record: CryptRecord): "full" | "partial" | "unknown" {
+  const coverage = record.trial.coverage;
+  if (!coverage) return "unknown";
+  return coverage.fullyCovered ? "full" : "partial";
+}
+
 /** The directory key for a corpse: `<name>@<version>`. Pure. Used both to find
  *  a record on disk and to match a scanned dependency to its record. */
 export function cryptKey(name: string, version: string): string {

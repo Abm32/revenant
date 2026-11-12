@@ -11,9 +11,16 @@
 
 import fc from "fast-check";
 import { argsArbitrary, generateInputs } from "./arbitraries";
+import { summarizeCoverage } from "./coverage";
 import { classify, outcomesAgree } from "./diff";
 import { PackageProcess, withPackagePair, DEFAULT_CALL_TIMEOUT_MS } from "./runner";
-import { parseSurface, partitionSurface, type Surface, type VerifiableExport } from "./surface";
+import {
+  parseSurface,
+  partitionSurface,
+  planExport,
+  type Surface,
+  type VerifiableExport,
+} from "./surface";
 import type {
   Exorcism,
   ExorcismReport,
@@ -247,6 +254,16 @@ export async function runTrial(
   // counted toward functions verified (Requirement 5.3, 7.6).
   const unverifiedSurface = [...unverified, ...nonDeterministic];
 
+  // Coverage summary (revenant-hardening Requirement 6.1, 6.2, 6.5). Built from
+  // the per-export plan of every surface export together with the set of
+  // exports that passed the self-agreement check (the deterministic ones), so
+  // `summarizeCoverage` counts a function verified only when its plan verified
+  // AND it agreed with itself. `functionsVerified + functionsUnverified` then
+  // equals the number of ground-truth exports considered (Property 7).
+  const selfAgreed = new Set(deterministic.map((exp) => exp.name));
+  const plans = surface.exports.map(planExport);
+  const coverage = summarizeCoverage(plans, selfAgreed);
+
   return {
     seed: opts.seed,
     isolation: "child-process",
@@ -257,6 +274,7 @@ export async function runTrial(
     exorcisms: exorcismReports,
     unverifiedSurface,
     selfAgreement,
+    coverage,
   };
 }
 

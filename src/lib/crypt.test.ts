@@ -10,6 +10,7 @@ import {
   cryptKey,
   findCryptRecord,
   loadCryptRecords,
+  recordEquivalence,
   risenKeySet,
   type CryptRecord,
 } from "./crypt";
@@ -104,5 +105,51 @@ describe("findCryptRecord (Requirement 10.2)", () => {
 
   it("returns null when no record exists", () => {
     expect(findCryptRecord("ghost", "9.9.9", cryptDir)).toBeNull();
+  });
+});
+
+describe("recordEquivalence (revenant-hardening Requirement 6.6, 7.2)", () => {
+  it("treats a pre-hardening record with no coverage as unknown, never full", () => {
+    // `record()` builds a trial without a `coverage` field — exactly the shape
+    // written before revenant-hardening.
+    const rec = record("legacy", "1.0.0");
+    expect(rec.trial.coverage).toBeUndefined();
+    expect(recordEquivalence(rec)).toBe("unknown");
+  });
+
+  it("reports full equivalence only when coverage is fully covered", () => {
+    const rec = record("full", "1.0.0");
+    rec.trial.coverage = {
+      perFunction: [
+        {
+          name: "add",
+          verified: true,
+          selfAgreed: true,
+          params: { name: "add", exercised: [0, 1], omitted: [] },
+        },
+      ],
+      functionsVerified: 1,
+      functionsUnverified: 0,
+      fullyCovered: true,
+    };
+    expect(recordEquivalence(rec)).toBe("full");
+  });
+
+  it("reports partial when coverage is present but not fully covered", () => {
+    const rec = record("partial", "1.0.0");
+    rec.trial.coverage = {
+      perFunction: [
+        {
+          name: "encode",
+          verified: true,
+          selfAgreed: true,
+          params: { name: "encode", exercised: [0], omitted: [1] },
+        },
+      ],
+      functionsVerified: 1,
+      functionsUnverified: 0,
+      fullyCovered: false,
+    };
+    expect(recordEquivalence(rec)).toBe("partial");
   });
 });
