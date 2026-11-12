@@ -15,6 +15,7 @@
 
 import type { Verdict } from "@/lib/types";
 import type { Plot } from "@/lib/order";
+import Link from "next/link";
 import {
   VERDICT_LABEL,
   VERDICT_MEANING,
@@ -138,13 +139,35 @@ export function Tombstone({ plot, now, risen = false }: TombstoneProps) {
 
       {risen && (
         <p className="mt-3">
-          <a
+          <Link
             href={`/trial/${encodeURIComponent(facts.name)}/${encodeURIComponent(facts.resolvedVersion)}`}
             className="inline-flex items-center gap-1 rounded bg-emerald-900/50 px-2 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-inset ring-emerald-700/50 hover:bg-emerald-900/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
           >
             Risen — view trial report
-          </a>
+          </Link>
         </p>
+      )}
+
+      {/* A dead or dying dependency without a crypt record: offer resurrection.
+          Live runs are queued by the operator to stay within demo quotas, so
+          the control explains that and offers the exact local command
+          (Requirement 10.3). It is a <details> so it is keyboard-operable and
+          adds no layout noise until opened. */}
+      {!risen && grave && (
+        <details className="mt-3 text-xs">
+          <summary className="inline-flex cursor-pointer items-center gap-1 rounded bg-stone-800 px-2 py-1 font-semibold text-stone-100 ring-1 ring-inset ring-stone-600/50 hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
+            Resurrect
+          </summary>
+          <div className="mt-2 space-y-2 text-stone-400">
+            <p>
+              Live resurrections are queued by the operator to stay within the
+              demo&rsquo;s quotas and Kiro credits. You can run this one locally:
+            </p>
+            <pre className="overflow-x-auto rounded border border-stone-800 bg-stone-950 p-2 font-mono text-[11px] text-stone-200">
+              <code>{`npm run resurrect -- ${facts.name}@${facts.resolvedVersion}`}</code>
+            </pre>
+          </div>
+        </details>
       )}
     </article>
   );
