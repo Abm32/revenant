@@ -17,6 +17,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { TrialResult } from "./trial/types";
+import { advisoryState, type AdvisoryState } from "./advisories";
 
 /** One stage of a resurrection as stored in the record (mirror of the worker's
  *  stage-log entry; duplicated here so the web app never imports the worker). */
@@ -32,7 +33,7 @@ export interface CryptStage {
 export interface CryptRecord {
   corpse: { name: string; version: string };
   risen: { source: string; publishedAs: string | null };
-  status: "risen" | "possessed" | "failed";
+  status: "risen" | "possessed" | "open-advisory" | "failed";
   stages: CryptStage[];
   trial: TrialResult;
   kiroCliVersion: string;
@@ -57,6 +58,35 @@ export function recordEquivalence(record: CryptRecord): "full" | "partial" | "un
   const coverage = record.trial.coverage;
   if (!coverage) return "unknown";
   return coverage.fullyCovered ? "full" : "partial";
+}
+
+/**
+ * The advisory state a crypt record reports, derived purely from its advisory
+ * accounting (revenant-hardening Requirement 10.8, 10.9):
+ *
+ *   - `"clear"`   advisories known and every one fixed;
+ *   - `"open"`    advisories known but at least one not-fixed;
+ *   - `"unknown"` the record carries no accounting (written before this spec,
+ *                 or advisory data could not be fetched) — treated as unknown,
+ *                 NEVER as clear.
+ *
+ * A record written before revenant-hardening has no `advisoryAccounting`, so
+ * the only safe default is `"unknown"` (Requirement 10.9). Pure.
+ */
+export function recordAdvisoryState(record: CryptRecord): AdvisoryState {
+  const accounting = record.trial.advisoryAccounting;
+  if (!accounting) return "unknown";
+  return advisoryState(accounting);
+}
+
+/**
+ * Whether a record is eligible to be published/PR'd, derived purely from its
+ * status (revenant-hardening Requirement 10.7, Property 12). Only a `risen`
+ * record — every function agreed and every carried advisory fixed — is
+ * publishable; `possessed`, `open-advisory`, and `failed` never are.
+ */
+export function recordPublishable(record: CryptRecord): boolean {
+  return record.status === "risen";
 }
 
 /** The directory key for a corpse: `<name>@<version>`. Pure. Used both to find

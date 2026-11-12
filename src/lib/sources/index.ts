@@ -22,6 +22,7 @@ import { fetchAdvisories } from "./osv";
 
 export { fetchJson, known, unknown, mapKnown } from "./fetch-json";
 export { fetchManifestText } from "./github";
+export { fetchAdvisoryRecords } from "./osv";
 
 /** Cache time-to-live: one hour (Requirement 2.5). */
 export const CACHE_TTL_MS = 60 * 60 * 1000;

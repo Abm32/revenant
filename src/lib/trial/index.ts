@@ -28,7 +28,9 @@ import type {
   Possession,
   SelfAgreement,
   TrialResult,
+  WitnessFailure,
 } from "./types";
+import { witnessValid } from "../advisories";
 
 /** Inputs generated per exported function (Requirement 7.2: at least 200). */
 export const INPUTS_PER_FUNCTION = 200;
@@ -197,6 +199,44 @@ async function selfAgrees(
 }
 
 /**
+ * Validate every declared exorcism's witnesses against the corpse/risen pair
+ * (revenant-hardening Requirement 10.5). For each witness, the exorcism's
+ * predicate must match it AND the corpse and risen outcomes must really differ
+ * on it (decided with the trial's own `outcomesAgree`, so the witness check and
+ * the trial share one notion of agreement). A witness that agrees, or whose
+ * predicate does not match, is a `WitnessFailure`: a claimed fix that changes
+ * nothing observable is not a real fix. Returns the list of failures (empty
+ * when every witness is a genuine difference).
+ */
+async function checkWitnesses(
+  pair: { corpse: PackageProcess; risen: PackageProcess },
+  exorcisms: Exorcism[],
+  opts: Required<TrialOptions>,
+): Promise<WitnessFailure[]> {
+  const failures: WitnessFailure[] = [];
+  for (const ex of exorcisms) {
+    for (const witness of ex.witnesses) {
+      const [corpse, risen, predicateMatched] = await Promise.all([
+        pair.corpse.call(ex.fn, witness, opts.callTimeoutMs),
+        pair.risen.call(ex.fn, witness, opts.callTimeoutMs),
+        pair.risen.evaluatePredicate(ex.when, witness, opts.callTimeoutMs),
+      ]);
+      const agreed = outcomesAgree(corpse, risen);
+      if (!witnessValid(predicateMatched, agreed)) {
+        failures.push({
+          fn: ex.fn,
+          input: witness,
+          why: !predicateMatched
+            ? "exorcism predicate does not match its own witness"
+            : "corpse and risen agree on the witness: the claimed fix changes nothing observable",
+        });
+      }
+    }
+  }
+  return failures;
+}
+
+/**
  * Run the full trial against a started corpse/risen pair. Pure orchestration
  * over the two processes; does no spawning itself (callers use
  * `withPackagePair`). Returns the trial counts and detail.
@@ -264,6 +304,11 @@ export async function runTrial(
   const plans = surface.exports.map(planExport);
   const coverage = summarizeCoverage(plans, selfAgreed);
 
+  // Witness check (revenant-hardening Requirement 10.5): every declared
+  // exorcism must demonstrate a genuine corpse-vs-risen difference on each of
+  // its witnesses. A failure here means a claimed fix is not real.
+  const witnessFailures = await checkWitnesses(pair, exorcisms, opts);
+
   return {
     seed: opts.seed,
     isolation: "child-process",
@@ -275,6 +320,7 @@ export async function runTrial(
     unverifiedSurface,
     selfAgreement,
     coverage,
+    witnessFailures,
   };
 }
 

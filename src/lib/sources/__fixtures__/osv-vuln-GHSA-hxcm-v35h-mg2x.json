@@ -1,0 +1,20 @@
+{
+  "id": "GHSA-hxcm-v35h-mg2x",
+  "summary": "Prototype Pollution in querystringify",
+  "details": "A vulnerability was found in querystringify before 2.0.0. It's possible to override built-in properties of the resulting query string object if a malicious string is inserted in the query string.",
+  "database_specific": {
+    "severity": "HIGH",
+    "cwe_ids": ["CWE-1321"]
+  },
+  "affected": [
+    {
+      "package": { "name": "querystringify", "ecosystem": "npm" },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [{ "introduced": "0" }, { "fixed": "2.0.0" }]
+        }
+      ]
+    }
+  ]
+}

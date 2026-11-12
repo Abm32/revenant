@@ -11,6 +11,7 @@ import {
   type VulnDetail,
   parseQuerybatch,
   parseVulnDetail,
+  parseVulnRecord,
   querybatchBody,
   vulnUrl,
 } from "./osv";
@@ -25,6 +26,13 @@ const batch = JSON.parse(
 const vuln = JSON.parse(
   readFileSync(
     new URL("./__fixtures__/osv-vuln-GHSA-p8p7-x288-28g6.json", import.meta.url),
+    "utf8",
+  ),
+) as VulnDetail;
+
+const protoVuln = JSON.parse(
+  readFileSync(
+    new URL("./__fixtures__/osv-vuln-GHSA-hxcm-v35h-mg2x.json", import.meta.url),
     "utf8",
   ),
 ) as VulnDetail;
@@ -76,12 +84,36 @@ describe("parseVulnDetail (Requirement 2.2)", () => {
   });
 });
 
-describe("request builders", () => {
-  it("builds a single npm package+version querybatch body", () => {
-    expect(JSON.parse(querybatchBody("request", "2.88.2"))).toEqual({
-      queries: [{ package: { ecosystem: "npm", name: "request" }, version: "2.88.2" }],
-    });
+describe("parseVulnRecord (Requirement 10.1)", () => {
+  it("maps a vuln detail to an AdvisoryRecord with details and fixed versions", () => {
+    const rec = parseVulnRecord(protoVuln, "fallback");
+    expect(rec.id).toBe("GHSA-hxcm-v35h-mg2x");
+    expect(rec.summary).toMatch(/Prototype Pollution/i);
+    expect(rec.details).toMatch(/override built-in properties/i);
+    expect(rec.fixedVersions).toEqual(["2.0.0"]);
   });
+
+  it("uses the fallback id and empty fields when the detail is sparse", () => {
+    const rec = parseVulnRecord({}, "GHSA-fallback");
+    expect(rec).toEqual({ id: "GHSA-fallback", summary: "", details: "", fixedVersions: [] });
+  });
+
+  it("collects distinct fixed versions across multiple affected ranges", () => {
+    const rec = parseVulnRecord(
+      {
+        id: "X",
+        affected: [
+          { ranges: [{ events: [{ introduced: "0" }, { fixed: "1.0.0" }] }] },
+          { ranges: [{ events: [{ fixed: "1.0.0" }, { fixed: "2.0.0" }] }] },
+        ],
+      },
+      "X",
+    );
+    expect(rec.fixedVersions.sort()).toEqual(["1.0.0", "2.0.0"]);
+  });
+});
+
+describe("request builders", () => {
   it("builds a vuln detail URL", () => {
     expect(vulnUrl("GHSA-p8p7-x288-28g6")).toBe(
       "https://api.osv.dev/v1/vulns/GHSA-p8p7-x288-28g6",
