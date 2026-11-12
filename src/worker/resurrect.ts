@@ -163,7 +163,11 @@ export async function runResurrection(
       now,
     );
 
-    const { surfaceJson } = await log.run("autopsy", () => autopsy(spawn, scratchDir), now);
+    const { surfaceJson, autopsyPath } = await log.run(
+      "autopsy",
+      () => autopsy(spawn, scratchDir),
+      now,
+    );
 
     const { risenDir, exorcisms } = await log.run(
       "modernize",
@@ -192,6 +196,7 @@ export async function runResurrection(
         rise(spawn, {
           corpse,
           risenSource: risenDir,
+          autopsyPath,
           trial: trialResult,
           stages: log.toArray(),
           kiroCliVersion: version_,
@@ -210,7 +215,7 @@ export async function runResurrection(
     if (err instanceof StageError && args.recordFailures) {
       const record: CryptRecord = {
         corpse,
-        risen: { source: join(scratchDir, "risen"), publishedAs: null },
+        risen: { source: join("crypt", `${corpse.name}@${corpse.version}`, "risen"), publishedAs: null },
         status: "failed",
         stages: log.toArray(),
         trial: emptyTrial(args.seed),
