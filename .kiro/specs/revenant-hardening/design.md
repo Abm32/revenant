@@ -167,7 +167,77 @@ Each property is one `fast-check` test tagged `Feature: revenant-hardening, Prop
 
 Properties 1–8 and 10 are new pure-function tests; Property 9 extends the crypt loader tests. The `revenant-core` properties (including Property 10 "a package agrees with itself") remain in force.
 
+11. **Accounting is complete exactly when the id sets are equal.** For any set of supplied advisory ids and any `advisories.json`, `accountingComplete` is true iff the set of ids the accounting covers equals the set of supplied ids (no missing id, no extra id, each exactly once). *Validates: Requirement 10.4, 10.10*
+12. **An open advisory is never publishable.** For any advisory accounting with at least one `not-fixed` entry or an `unknown` state, and any opt-in flags, the resurrection's advisory status is one that forbids publish and pull request. *Validates: Requirement 10.7, 10.10*
+13. **A witness on which corpse and risen agree fails validation.** For any witness outcome pair where corpse and risen agree (by the trial's own `outcomesAgree`), witness validation fails; and for any pair that differs with the predicate matching, it passes. *Validates: Requirement 10.5, 10.10*
+14. **Old records load with advisory accounting unknown.** For any crypt record written before this requirement (no `advisoryAccounting` field), the loader parses it and reports its advisory accounting as unknown, never as clear. *Validates: Requirement 10.9*
+
+## Advisories carried through and accounted for (Requirement 10)
+
+This closes the defect in `crypt/querystringify@0.0.4`: the known OSV advisory was never given to the necromancer, so it reasoned from memory and the record claimed `risen` while still vulnerable. The fix carries the real advisories through and makes the pipeline check they were handled.
+
+### Advisory accounting model — `src/lib/advisories.ts` (new, pure)
+
+```ts
+/** One advisory carried into the resurrection, from OSV (Requirement 10.1). */
+export interface AdvisoryRecord {
+  id: string;
+  summary: string;
+  details: string;
+  fixedVersions: string[];
+}
+
+/** The necromancer's disposition of one advisory (Requirement 10.3). */
+export type AdvisoryDisposition =
+  | { id: string; status: "fixed"; exorcism?: string; rationale?: string }
+  | { id: string; status: "not-fixed"; reason: string };
+
+/** The whole advisory accounting carried in the crypt record (Requirement
+ *  10.7). `known: false` ⇒ OSV could not be reached (Requirement 10.6). */
+export type AdvisoryAccounting =
+  | { known: false; why: string }
+  | { known: true; supplied: string[]; dispositions: AdvisoryDisposition[] };
+
+/** True iff the accounted id set equals the supplied id set, each exactly once
+ *  (Property 11). Pure. */
+export function accountingComplete(supplied: string[], dispositions: AdvisoryDisposition[]): boolean;
+
+/** A resurrection is advisory-clear only when advisories are known and every
+ *  one is `fixed`. Any `not-fixed`, or unknown advisories, is NOT clear and so
+ *  never publishable (Property 12). Pure. */
+export function advisoriesClear(accounting: AdvisoryAccounting): boolean;
+
+/** The open (not-fixed or unknown) advisories as short text lines for the UI
+ *  (Requirement 10.8). Pure. */
+export function openAdvisoryLines(accounting: AdvisoryAccounting): string[];
+```
+
+### Carrying advisories to the necromancer — `src/worker/resurrect.ts`, `modernize.ts` (changed)
+
+The worker already has the corpse facts (`collectFacts`) including `advisories: Known<Advisory[]>`, but those carry only id/summary/severity. For the necromancer we need id, summary, details, and fixed versions, so a small source helper `fetchAdvisoryRecords(name, version)` in `src/lib/sources/osv.ts` fetches the full vuln detail (`details`, `affected[].ranges[].events[].fixed`). It returns `Known<AdvisoryRecord[]>` so an OSV failure degrades to unknown (Requirement 10.6), never to "none". The worker passes the result into `modernize`, which:
+
+1. Writes the supplied advisories to `advisories-input.json` in the scratch dir (verbatim data the necromancer reads — Requirement 10.1). When advisories are unknown, it writes a sentinel the necromancer is told to treat as "advisory data unavailable".
+2. Extends the necromancer prompt to state that `advisories-input.json` is the only source of truth about advisories and that it must write `risen/advisories.json` with exactly one entry per supplied id (Requirement 10.2, 10.3).
+3. After the necromancer returns, reads and validates `risen/advisories.json` with the pure `parseAdvisoryAccounting` + `accountingComplete`, and cross-checks every `fixed` entry that names an exorcism against the parsed `exorcisms.json` (Requirement 10.4). A mismatch throws `StageError('modernize', …)`.
+
+When advisories are unknown the necromancer is not required to produce a disposition file; the accounting is recorded as `{ known: false, why }` (Requirement 10.6).
+
+### Exorcism witnesses — `src/lib/trial/types.ts`, `modernize.ts`, `src/lib/trial/index.ts` (changed)
+
+`Exorcism` gains `witnesses: unknown[][]` — one or more argument arrays (Requirement 10.5). `parseExorcisms` requires a non-empty `witnesses` array of argument arrays. Backward compatibility: the existing fixture and the `querystring`/`flatten` exorcisms without witnesses are migrated; the parser rejects a witness-less exorcism so a claimed fix must always be demonstrable.
+
+Before the main trial loop, `runTrial` runs a **witness check** for every declared exorcism: for each witness it calls corpse and risen and requires `predicate(witness)` true AND `!outcomesAgree(corpse, risen)` (reusing the trial's own `outcomesAgree`, so the witness check and the trial share one notion of agreement). A witness that agrees, or whose predicate does not match, fails the trial stage via a possession-like `witnessFailures` list that makes the resurrection non-publishable. The pure decision is `witnessValid(predicateMatched, corpse, risen)` (Property 13).
+
+### Status and crypt record — `src/worker/rise.ts`, `src/lib/crypt.ts`, `TrialResult` (changed, additive)
+
+`TrialResult` gains optional `advisoryAccounting?: AdvisoryAccounting` and `witnessFailures?: { fn: string; input: unknown[]; why: string }[]` (optional so old records still parse — Requirement 10.9). `CryptRecord.status` gains `"open-advisory"`: `resurrectionStatus` returns `"open-advisory"` when advisories are not clear (and not already `possessed`). `publishDecision`/`pullRequestDecision` already gate on `status === "risen"`, so `"open-advisory"` is automatically never publishable (Requirement 10.7); the new status is added to their type so the gate is explicit. `recordEquivalence` is unchanged; a new pure `recordAdvisoryState(record)` returns `clear | open | unknown` for the UI.
+
+### UI — `TrialReport.tsx`, `Tombstone.tsx` (changed)
+
+The trial report adds an "Open advisories" section listing `openAdvisoryLines(accounting)` as text; the tombstone shows the open-advisory count/text alongside the existing crack encoding, so advisory state has a text equivalent (Requirement 10.8). Old records (accounting unknown) show "advisory accounting unknown" rather than implying clear.
+
 ## Error handling
+
 
 - The ground-truth probe is a child process; a crash or timeout is an autopsy-stage failure recorded in the stage log, never a parent crash (Requirement 2.2, 2.3).
 - Surface schema and reconciliation failures are retried a bounded number of times; on exhaustion the autopsy stage fails with the final unmet checks recorded (Requirement 3.4).

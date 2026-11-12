@@ -88,5 +88,31 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 10.3 Resurrect each selected package through the worker with a bounded attempt budget; commit each crypt record; report any failure honestly; publish nothing and open no pull request
     - _Requirements: 8.2, 8.5, 8.6, 8.7_
 
-- [ ] 11. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; three crypt records committed; confirm the deployed URL renders the new graveyard scene
-  - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1_
+- [ ] 11. Carry advisories through and account for them
+  - [ ] 11.1 Add pure `src/lib/advisories.ts` (`AdvisoryRecord`, `AdvisoryDisposition`, `AdvisoryAccounting`, `accountingComplete`, `advisoriesClear`, `openAdvisoryLines`, `parseAdvisoryAccounting`) with example tests
+    - _Requirements: 10.3, 10.4, 10.7, 10.10_
+  - [ ] 11.2 Add `fetchAdvisoryRecords`/`parseVulnRecord` to `src/lib/sources/osv.ts` (id, summary, details, fixed versions; unknown on OSV failure) with fixture tests
+    - _Requirements: 10.1, 10.6_
+  - [ ] 11.3 Extend `Exorcism` with `witnesses`; require non-empty witnesses in `parseExorcisms`; add pure `witnessValid` and run a witness check in `runTrial` that fails the stage when corpse and risen agree or the predicate does not match
+    - _Requirements: 10.5, 10.10_
+  - [ ] 11.4 Fetch advisory records in `resurrect.ts`, write `advisories-input.json`, pass them to `modernize`; validate `risen/advisories.json` (complete, no extras, `fixed`+exorcism matches a declared exorcism); record `AdvisoryAccounting` (unknown when OSV failed)
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6_
+  - [ ] 11.5 Update the `necromancer` agent instructions: `advisories-input.json` is the only source of truth; write `risen/advisories.json`; never reason about an unsupplied advisory; every exorcism carries witnesses
+    - _Requirements: 10.2, 10.3, 10.5_
+  - [ ] 11.6 Add the `open-advisory` status to `rise.ts`/`crypt.ts`; `resurrectionStatus` returns it when advisories are not clear; keep publish/PR gated to `risen`; thread `advisoryAccounting`/`witnessFailures` into `TrialResult`; keep old records loading with accounting unknown
+    - _Requirements: 10.7, 10.9_
+  - [ ] 11.7 Show open advisories as text in `TrialReport.tsx` and `Tombstone.tsx`
+    - _Requirements: 10.8_
+  - [ ]* 11.8 Property test: accounting is complete exactly when the id sets are equal
+    - **Property 11** — _Validates: 10.4, 10.10_
+  - [ ]* 11.9 Property test: an open advisory is never publishable
+    - **Property 12** — _Validates: 10.7, 10.10_
+  - [ ]* 11.10 Property test: a witness on which corpse and risen agree fails validation
+    - **Property 13** — _Validates: 10.5, 10.10_
+  - [ ]* 11.11 Property test: old records load with advisory accounting unknown
+    - **Property 14** — _Validates: 10.9_
+  - [ ] 11.12 Re-run the `querystringify@0.0.4` resurrection through the worker with the advisory pipeline and commit the updated crypt record (never edited by hand); report the honest outcome
+    - _Requirements: 10.1, 10.3, 10.4, 10.7, 8.5, 8.7_
+
+- [ ] 12. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; three crypt records committed; confirm the deployed URL renders the new graveyard scene
+  - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7_

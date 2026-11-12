@@ -138,3 +138,28 @@ This spec adds to, and must not contradict, `.kiro/specs/revenant-core`. Where a
 5. WHEN the viewport is phone-width THE SYSTEM SHALL lay the scene out without horizontal overflow and keep every datum legible.
 6. THE SYSTEM SHALL add no decoration that encodes no data, in keeping with the theme rule.
 7. THE SYSTEM SHALL keep the tombstone data of `revenant-core` Requirement 4.2 (name, resolved version, last-publish date, weekly downloads, open-advisory count, verdict reasons) visible in the new shape.
+
+### Requirement 10: Carry advisories through and account for them
+
+**User story:** As a maintainer, I want the advisories the scan already knows about to be carried into the resurrection and explicitly accounted for, so that a risen package is never claimed safe to publish while a known advisory it carries is still unhandled.
+
+This requirement answers a real defect found in `crypt/querystringify@0.0.4`: the risen package was still prototype-pollutable (`parse('toString=pwned').toString === 'pwned'`, OSV `GHSA-hxcm-v35h-mg2x`), its `RESURRECTION.md` claimed "no advisories applicable" while reasoning about an unrelated ReDoS advisory the necromancer invented from memory, and the record was nevertheless `risen`. The cause is structural: `src/worker/modernize.ts` passed no advisories to the necromancer, so the necromancer relied on its own memory, and nothing checked that the known advisories were handled.
+
+#### Glossary additions
+
+- **Advisory record**: the identifying data for one advisory carried into the resurrection: its id, summary, details text, and the versions in which it is fixed, obtained from OSV for the corpse's resolved version.
+- **Advisory accounting**: the necromancer's per-advisory disposition, written to `risen/advisories.json`: each known advisory id marked either `fixed` or `not-fixed`, with the required justification.
+- **Witness**: a concrete input array recorded on an exorcism that demonstrates the intended behavioural difference. The trial runs each witness against corpse and risen; the two must really differ on it.
+
+#### Acceptance criteria
+
+1. WHEN a corpse has been exhumed THE SYSTEM SHALL fetch the advisories affecting the corpse's resolved version from OSV through the existing `src/lib/sources` module, recording each advisory's id, summary, details, and fixed versions, and SHALL give them to the necromancer verbatim as data in the working directory.
+2. THE SYSTEM SHALL instruct the necromancer to treat the supplied advisory data as the only source of truth about advisories and SHALL forbid it from relying on its own memory of advisories; the necromancer SHALL NOT name, address, or reason about any advisory id that was not supplied.
+3. THE SYSTEM SHALL require the necromancer to write `risen/advisories.json` containing exactly one entry per supplied advisory id, each entry marked either `fixed` or `not-fixed`; a `fixed` entry SHALL either name the exorcism that covers its behaviour change or state why the fix changes no observable behaviour, and a `not-fixed` entry SHALL carry a reason.
+4. WHEN the modernize stage completes THE SYSTEM SHALL validate `risen/advisories.json` so that every supplied advisory id appears exactly once, no entry names an id that was not supplied, and every `fixed` entry that names an exorcism matches a declared exorcism in `risen/exorcisms.json`; a validation failure SHALL fail the modernize stage and SHALL NOT be recorded as a successful resurrection.
+5. THE SYSTEM SHALL require every declared exorcism to carry one or more witness inputs, and WHEN the trial runs it SHALL run each witness against both corpse and risen and SHALL require that (a) the exorcism's predicate matches the witness and (b) the corpse and risen outcomes really differ on the witness; a witness on which corpse and risen agree, or which the predicate does not match, SHALL fail the trial stage, because a claimed fix that changes nothing observable is not a real fix.
+6. WHEN the advisory data could not be fetched from OSV THE SYSTEM SHALL record that the resurrection's advisories are unknown and SHALL NOT record that there are none.
+7. THE SYSTEM SHALL store the advisory accounting in the crypt record, and a resurrection with any `not-fixed` advisory, or with unknown advisory data, SHALL be given a distinct status that is never publishable and never eligible for a pull request, whatever opt-in flags are passed.
+8. THE SYSTEM SHALL show the open (not-fixed or unknown) advisories as text in both the trial report and the tombstone, so no advisory state lives only in imagery, consistent with Requirement 9.2 and the `.kiro/steering/product.md` theme rule.
+9. WHEN the crypt loader reads a record written before this requirement (no advisory accounting field) THE SYSTEM SHALL still parse it and SHALL treat its advisory accounting as unknown rather than as clear.
+10. THE SYSTEM SHALL keep the advisory-accounting decisions pure functions of plain data with no I/O or clock reads, so they can be property-tested: accounting is complete exactly when the set of accounted ids equals the set of supplied ids; a record with any open advisory is never publishable; and a witness on which corpse and risen agree always fails witness validation.
