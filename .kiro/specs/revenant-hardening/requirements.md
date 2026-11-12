@@ -192,3 +192,26 @@ This requirement answers a second real defect in `crypt/querystringify@0.0.4`. R
 9. THE SYSTEM SHALL state in the trial report, in plain words, which of `fixed` (checked against an oracle), `open` (an attack input or witness still fails), or `fix-claimed-unverified` (no oracle) applies to each advisory, and SHALL NEVER show `fixed` for a claim that was not checked against an oracle.
 10. WHEN the crypt loader reads a record written before this requirement (no oracle fields) THE SYSTEM SHALL still parse it and SHALL treat its oracle result as absent, never as a passed oracle check.
 11. THE SYSTEM SHALL keep the oracle-based disposition decisions pure functions of plain data with no I/O or clock reads, so they can be property-tested: a disposition is never `fixed` if any attack input has the risen package behaving like the corpse; downgrading is monotonic (adding attack inputs on which risen equals corpse never upgrades a status); and with no oracle the checked disposition is never `fixed`.
+
+### Requirement 12: Engrave a death mark only on a package that is dead or dying
+
+**User story:** As a visitor, I want a tombstone's death mark (the cross and the year) to appear only on a package that is actually dead or dying, so that the graveyard never tells me a maintained package has died.
+
+This requirement answers a real defect in the graveyard UI: `src/components/Tombstone.tsx` engraved a death cross and a year on *every* stone regardless of verdict, so an `alive` package such as `react` was carved `react † 2024`. That is untruthful — the package is not dead. The cause is structural: the arch always rendered `† <year>` (or `† year unknown`), and the only pure gate (`isTombstone`) was not consulted for the death mark.
+
+The verdict vocabulary in `.kiro/steering/product.md` is `alive`, `dormant`, `dying`, `dead`. A death mark means *this package has died*. `dead` and `dying` carry that meaning; `alive` plainly does not. `dormant` means "not updated in over three years" — inactive, but not confirmed dead and not deprecated or archived — so it is NOT marked with a death cross either: the allowed set for the death mark is exactly `{ dead, dying }`, the same set `isTombstone` already recognises.
+
+#### Glossary additions
+
+- **Death mark**: the engraved death cross (`†`) together with the resolved version's death year shown on a tombstone's arch. It is a single visual encoding carrying one datum (the package is dead/dying, and when).
+- **Allowed set**: the verdicts for which a death mark is truthful — exactly `dead` and `dying`.
+- **Living treatment**: the distinct, non-funereal styling an `alive` stone receives instead of a death mark, drawn from the existing night-graveyard palette (`docs/banner.svg`) without restructuring the layout.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL produce a death mark (the cross and the year) for a tombstone IF AND ONLY IF the dependency's verdict is in the allowed set `{ dead, dying }`, and SHALL NEVER produce a death mark for an `alive` verdict, for any value of the dependency facts.
+2. THE SYSTEM SHALL NOT produce a death mark for a `dormant` verdict, because a dormant package is inactive but not confirmed dead.
+3. WHEN a verdict is in the allowed set but the resolved version's death year is unknown THE SYSTEM SHALL still produce a death mark bearing the cross and an explicit "year unknown", rather than inventing a year.
+4. WHEN a dependency's verdict is `alive` THE SYSTEM SHALL show no cross and no death year on its stone, SHALL show its publish dates as the existing plain, labelled facts, and SHALL give the stone a visibly different, living treatment that fits the existing night-graveyard palette without restructuring the layout.
+5. THE SYSTEM SHALL keep a risen stone's existing green glow and its link to the trial report unchanged.
+6. THE SYSTEM SHALL keep the death-mark decision a pure function of the verdict and the facts, with no I/O and no clock read, so it can be property-tested: a death mark is produced exactly when the verdict is in the allowed set, and never for `alive`.
