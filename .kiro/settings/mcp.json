@@ -1,5 +1,11 @@
 {
   "mcpServers": {
+    "revenant": {
+      "command": "node",
+      "args": ["scripts/mcp.mjs"],
+      "disabled": false,
+      "autoApprove": ["revenant_verdict", "revenant_scan"]
+    },
     "context7": {
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp"],
