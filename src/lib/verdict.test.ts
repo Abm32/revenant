@@ -133,6 +133,43 @@ describe("verdict", () => {
     }
   });
 
+  // Shrunk counterexample from Property 3 (verdict-monotonic-time), seed
+  // -927568225. An invalid scan time (new Date(NaN)) must not let an old
+  // package look alive, which previously broke time-monotonicity: at a valid
+  // t1 the package was dormant, at an invalid t2 it fell back to alive.
+  // Requirement 3.6: an invalid scan time makes the age unknown; unknown never
+  // condemns, and the verdict is alive with an "unknown:" scan-time note.
+  it("treats an invalid scan time as unknown age, not a young package (3.6)", () => {
+    const facts = baseFacts({
+      latestPublishedAt: known("2012-01-02T00:00:00.000Z"),
+      deprecated: unknown(" "),
+      repoArchived: unknown(" "),
+      advisories: unknown(" "),
+      license: unknown(" "),
+    });
+
+    const invalid = verdict(facts, new Date(NaN));
+    expect(invalid.verdict).toBe("alive");
+    const scanTimeNote = invalid.reasons.find(
+      (r) => r.fact === "latestPublishedAt" && r.note.startsWith("unknown:"),
+    );
+    expect(scanTimeNote).toBeDefined();
+    expect(scanTimeNote?.note).toContain("invalid scan time");
+
+    // At a valid later instant the same facts are at least as severe: dormant.
+    const valid = verdict(facts, new Date("2015-01-01T00:00:00.000Z"));
+    expect(valid.verdict).toBe("dormant");
+    expect(SEVERITY[invalid.verdict]).toBeLessThanOrEqual(SEVERITY[valid.verdict]);
+  });
+
+  it("an invalid scan time still yields dead when deprecated or archived (3.1)", () => {
+    const deprecated = verdict(baseFacts({ deprecated: known("gone") }), new Date(NaN));
+    expect(deprecated.verdict).toBe("dead");
+
+    const archived = verdict(baseFacts({ repoArchived: known(true) }), new Date(NaN));
+    expect(archived.verdict).toBe("dead");
+  });
+
   it("every non-alive verdict carries at least one reason (3.5)", () => {
     const dead = verdict(baseFacts({ repoArchived: known(true) }), NOW);
     expect(dead.reasons.length).toBeGreaterThan(0);
