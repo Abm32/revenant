@@ -1,0 +1,14 @@
+[
+  {
+    "fn": "parse",
+    "when": "(args) => { var q = args[0]; if (typeof q !== 'string') return false; var re = /([^=?&]+)=?([^&]*)/g, m, seen = false; while ((m = re.exec(q))) { var k; try { k = decodeURIComponent(m[1]); decodeURIComponent(m[2]); } catch (e) { return false; } if (k === '__proto__') seen = true; } return seen; }",
+    "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify). The corpse assigns parsed keys with a bracket assignment; when the decoded key is '__proto__' this invokes the object's '__proto__' accessor, silently dropping the entry and exposing the result object's prototype to tampering. The risen parse assigns a '__proto__' key as a plain own, enumerable data property, so the key is captured as data and the prototype can never be manipulated. The only observable difference is that risen returns a '__proto__' own property for inputs that parse to that key, where the corpse returned no such key.",
+    "witnesses": [
+      ["__proto__=x"],
+      ["a=b&__proto__=y&c=d"],
+      ["%5F%5Fproto%5F%5F=encoded"],
+      ["__proto__"],
+      ["?__proto__=lead"]
+    ]
+  }
+]

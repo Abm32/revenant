@@ -1,0 +1,8 @@
+[
+  {
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "status": "fixed",
+    "exorcism": "parse when a parsed key decodes to \"__proto__\"",
+    "rationale": "parse now assigns a parsed `__proto__` key as a plain own, enumerable data property via Object.defineProperty instead of a bracket assignment that triggers the `__proto__` accessor. This prevents any manipulation of the result object's prototype chain. The only observable change is for inputs that parse to a literal `__proto__` key, which is declared in exorcisms.json; all other inputs are unchanged."
+  }
+]

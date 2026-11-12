@@ -1,0 +1,116 @@
+{
+  "corpse": {
+    "name": "querystringify",
+    "version": "0.0.4"
+  },
+  "risen": {
+    "source": "crypt/querystringify@0.0.4/risen",
+    "publishedAs": null
+  },
+  "status": "risen",
+  "stages": [
+    {
+      "stage": "exhume",
+      "startedAt": "2026-11-12T06:41:19.040Z",
+      "endedAt": "2026-11-12T06:41:19.064Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "autopsy",
+      "startedAt": "2026-11-12T06:41:19.064Z",
+      "endedAt": "2026-11-12T06:42:09.864Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "modernize",
+      "startedAt": "2026-11-12T06:42:09.864Z",
+      "endedAt": "2026-11-12T06:43:36.682Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "trial",
+      "startedAt": "2026-11-12T06:43:36.682Z",
+      "endedAt": "2026-11-12T06:43:36.764Z",
+      "outcome": "ok"
+    }
+  ],
+  "trial": {
+    "seed": 42,
+    "isolation": "child-process",
+    "functionsVerified": 2,
+    "functionsUnverified": 0,
+    "inputsRun": 400,
+    "possessions": [],
+    "exorcisms": [],
+    "unverifiedSurface": [],
+    "selfAgreement": [
+      {
+        "fn": "stringify",
+        "agreed": true
+      },
+      {
+        "fn": "parse",
+        "agreed": true
+      }
+    ],
+    "coverage": {
+      "perFunction": [
+        {
+          "name": "stringify",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "stringify",
+            "exercised": [
+              0,
+              1
+            ],
+            "omitted": []
+          }
+        },
+        {
+          "name": "parse",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "parse",
+            "exercised": [
+              0
+            ],
+            "omitted": []
+          }
+        }
+      ],
+      "functionsVerified": 2,
+      "functionsUnverified": 0,
+      "fullyCovered": true
+    },
+    "witnessFailures": [],
+    "coronerAttempts": 1,
+    "groundTruthExports": [
+      {
+        "name": "parse",
+        "arity": 1
+      },
+      {
+        "name": "stringify",
+        "arity": 2
+      }
+    ],
+    "advisoryAccounting": {
+      "known": true,
+      "supplied": [
+        "GHSA-hxcm-v35h-mg2x"
+      ],
+      "dispositions": [
+        {
+          "id": "GHSA-hxcm-v35h-mg2x",
+          "status": "fixed",
+          "exorcism": "parse when a parsed key decodes to \"__proto__\"",
+          "rationale": "parse now assigns a parsed `__proto__` key as a plain own, enumerable data property via Object.defineProperty instead of a bracket assignment that triggers the `__proto__` accessor. This prevents any manipulation of the result object's prototype chain. The only observable change is for inputs that parse to a literal `__proto__` key, which is declared in exorcisms.json; all other inputs are unchanged."
+        }
+      ]
+    }
+  },
+  "kiroCliVersion": "kiro-cli 2.0.1"
+}
