@@ -9,6 +9,8 @@
 // data it read from `risen/advisories.json` and from OSV; the web app calls
 // `openAdvisoryLines` / `recordAdvisoryState` to show advisory state as text.
 
+import type { OracleResult } from "./oracle";
+
 /** One advisory carried into the resurrection, from OSV (Requirement 10.1).
  *  `details` is the long OSV description; `fixedVersions` are the versions the
  *  advisory declares as fixed, so the necromancer knows the real fix. */
@@ -19,13 +21,23 @@ export interface AdvisoryRecord {
   fixedVersions: string[];
 }
 
-/** The necromancer's disposition of one supplied advisory (Requirement 10.3).
- *  A `fixed` entry either names the exorcism that covers its behaviour change
- *  or states why the fix changes no observable behaviour; a `not-fixed` entry
- *  carries a reason. */
+/** The necromancer's disposition of one supplied advisory (Requirement 10.3),
+ *  as refined by the upstream-oracle check (Requirement 11.7, 11.8).
+ *
+ *  - `fixed`: the fix was checked against the upstream oracle and holds. The
+ *    optional `oracle` carries the evidence (set by the pipeline, not the
+ *    necromancer).
+ *  - `not-fixed`: the advisory is not fixed; the `reason` may be the
+ *    necromancer's own, or — when the oracle downgraded a `fixed` claim — the
+ *    surviving attack inputs on which the risen package still behaves like the
+ *    corpse (Requirement 11.7).
+ *  - `fix-claimed-unverified`: the necromancer claimed `fixed` but no upstream
+ *    oracle was available to check it, so the claim is recorded unverified and
+ *    is never publishable (Requirement 11.8). */
 export type AdvisoryDisposition =
-  | { id: string; status: "fixed"; exorcism?: string; rationale?: string }
-  | { id: string; status: "not-fixed"; reason: string };
+  | { id: string; status: "fixed"; exorcism?: string; rationale?: string; oracle?: OracleResult }
+  | { id: string; status: "not-fixed"; reason: string; attackInputs?: unknown[][] }
+  | { id: string; status: "fix-claimed-unverified"; reason: string };
 
 /** The advisory accounting carried in the crypt record (Requirement 10.7).
  *  `known: false` means OSV could not be reached, so the advisories are
@@ -65,10 +77,13 @@ export function accountingComplete(
 }
 
 /**
- * A resurrection is advisory-clear only when advisories are KNOWN and every
- * supplied advisory is `fixed` with the accounting complete. Any `not-fixed`
- * entry, an incomplete accounting, or unknown advisory data is NOT clear and
- * therefore never publishable (Property 12, Requirement 10.7). Pure.
+ * A resurrection is advisory-clear only when advisories are KNOWN, the
+ * accounting is complete, and every supplied advisory is `fixed` — checked
+ * against the upstream oracle (Requirement 11.7). Any `not-fixed` entry, any
+ * `fix-claimed-unverified` entry (a claim no oracle could check — Requirement
+ * 11.8), an incomplete accounting, or unknown advisory data is NOT clear and
+ * therefore never publishable (Property 12, Property 17, Requirement 10.7).
+ * Pure.
  */
 export function advisoriesClear(accounting: AdvisoryAccounting): boolean {
   if (!accounting.known) return false;
@@ -83,17 +98,27 @@ export function advisoryState(accounting: AdvisoryAccounting): AdvisoryState {
 }
 
 /**
- * The open advisories (not-fixed, or every supplied id when unknown) as short
- * text lines for the trial report and tombstone (Requirement 10.8, 10.6). No
- * advisory state is ever left to imagery alone. Pure.
+ * The open advisories as short text lines for the trial report and tombstone
+ * (Requirement 10.8, 10.6, 11.9). No advisory state is ever left to imagery
+ * alone. An unknown accounting lists one line; otherwise every disposition
+ * that is not a checked `fixed` is listed: `not-fixed` entries (including a
+ * `fixed` claim the oracle downgraded, which carries the surviving attack
+ * inputs) and `fix-claimed-unverified` entries (a claim no oracle could
+ * check). Pure.
  */
 export function openAdvisoryLines(accounting: AdvisoryAccounting): string[] {
   if (!accounting.known) {
     return [`advisory data unavailable (${accounting.why}); advisories unknown`];
   }
-  return accounting.dispositions
-    .filter((d): d is Extract<AdvisoryDisposition, { status: "not-fixed" }> => d.status === "not-fixed")
-    .map((d) => `${d.id}: not fixed — ${d.reason}`);
+  const lines: string[] = [];
+  for (const d of accounting.dispositions) {
+    if (d.status === "not-fixed") {
+      lines.push(`${d.id}: not fixed — ${d.reason}`);
+    } else if (d.status === "fix-claimed-unverified") {
+      lines.push(`${d.id}: fix claimed but unverified — ${d.reason}`);
+    }
+  }
+  return lines;
 }
 
 // --- parsing -------------------------------------------------------------
@@ -147,9 +172,21 @@ function parseDisposition(e: unknown, i: number): AdvisoryDisposition {
     if (typeof o.reason !== "string" || o.reason.length === 0) {
       throw new TypeError(`advisories[${i}] is 'not-fixed' but carries no reason`);
     }
-    return { id: o.id, status: "not-fixed", reason: o.reason };
+    const attackInputs = Array.isArray(o.attackInputs)
+      ? (o.attackInputs as unknown[][])
+      : undefined;
+    return { id: o.id, status: "not-fixed", reason: o.reason, ...(attackInputs ? { attackInputs } : {}) };
   }
-  throw new TypeError(`advisories[${i}].status must be 'fixed' or 'not-fixed'`);
+  if (o.status === "fix-claimed-unverified") {
+    // The pipeline, not the necromancer, writes this status (Requirement
+    // 11.8): a `fixed` claim with no upstream oracle to check it. We accept it
+    // here so a committed record round-trips through the parser.
+    if (typeof o.reason !== "string" || o.reason.length === 0) {
+      throw new TypeError(`advisories[${i}] is 'fix-claimed-unverified' but carries no reason`);
+    }
+    return { id: o.id, status: "fix-claimed-unverified", reason: o.reason };
+  }
+  throw new TypeError(`advisories[${i}].status must be 'fixed', 'not-fixed', or 'fix-claimed-unverified'`);
 }
 
 // --- witness validation (Requirement 10.5, Property 13) ------------------

@@ -145,7 +145,9 @@ describe("parseAdvisoryAccounting (Requirement 10.3, 10.4)", () => {
     expect(() => parseAdvisoryAccounting([{ id: "GHSA-a", status: "not-fixed" }])).toThrow(/no reason/);
   });
   it("rejects an unknown status", () => {
-    expect(() => parseAdvisoryAccounting([{ id: "GHSA-a", status: "maybe" }])).toThrow(/'fixed' or 'not-fixed'/);
+    expect(() => parseAdvisoryAccounting([{ id: "GHSA-a", status: "maybe" }])).toThrow(
+      /must be 'fixed', 'not-fixed', or 'fix-claimed-unverified'/,
+    );
   });
   it("rejects an entry with no id", () => {
     expect(() => parseAdvisoryAccounting([{ status: "fixed", rationale: "x" }])).toThrow(/id/);
