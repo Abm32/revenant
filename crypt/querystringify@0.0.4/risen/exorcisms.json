@@ -1,14 +1,22 @@
 [
   {
     "fn": "parse",
-    "when": "(args) => { var q = args[0]; if (typeof q !== 'string') return false; var re = /([^=?&]+)=?([^&]*)/g, m, seen = false; while ((m = re.exec(q))) { var k; try { k = decodeURIComponent(m[1]); decodeURIComponent(m[2]); } catch (e) { return false; } if (k === '__proto__') seen = true; } return seen; }",
-    "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify). The corpse assigns parsed keys with a bracket assignment; when the decoded key is '__proto__' this invokes the object's '__proto__' accessor, silently dropping the entry and exposing the result object's prototype to tampering. The risen parse assigns a '__proto__' key as a plain own, enumerable data property, so the key is captured as data and the prototype can never be manipulated. The only observable difference is that risen returns a '__proto__' own property for inputs that parse to that key, where the corpse returned no such key.",
+    "when": "(args) => { function cp(query){var parser=/([^=?&]+)=?([^&]*)/g,result={},part;for(;part=parser.exec(query);result[decodeURIComponent(part[1])]=decodeURIComponent(part[2]));return result;} function dc(input){return decodeURIComponent(input.replace(/\\+/g,' '));} function rp(query){var parser=/([^=?&]+)=?([^&]*)/g,result={},part;while(part=parser.exec(query)){var key=dc(part[1]),value=dc(part[2]);if(key in result)continue;result[key]=value;}return result;} function eqp(a,b){if(a==='T'||b==='T')return a===b;if(Object.getPrototypeOf(a)!==Object.getPrototypeOf(b))return false;var ka=Object.keys(a).sort(),kb=Object.keys(b).sort();if(ka.length!==kb.length)return false;for(var i=0;i<ka.length;i++){if(ka[i]!==kb[i])return false;if(a[ka[i]]!==b[kb[i]])return false;}if(Object.prototype.hasOwnProperty.call(a,'__proto__')!==Object.prototype.hasOwnProperty.call(b,'__proto__'))return false;return true;} var q=args[0]; if(typeof q!=='string')return false; var c,r; try{c=cp(q);}catch(e){c='T';} try{r=rp(q);}catch(e){r='T';} return !eqp(c,r); }",
+    "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree.",
     "witnesses": [
-      ["__proto__=x"],
-      ["a=b&__proto__=y&c=d"],
-      ["%5F%5Fproto%5F%5F=encoded"],
-      ["__proto__"],
-      ["?__proto__=lead"]
+      ["toString=y"],
+      ["valueOf=v"],
+      ["hasOwnProperty=z"],
+      ["constructor=c"],
+      ["isPrototypeOf=i"],
+      ["propertyIsEnumerable=p"],
+      ["toLocaleString=t"],
+      ["a=b&toString=evil&c=d"],
+      ["%5F%5Fproto%5F%5F=encoded&toString=x"],
+      ["x=1&x=2"],
+      ["a=b+c"],
+      ["key=a+b+c"],
+      ["sp%2B=no+yes"]
     ]
   }
 ]

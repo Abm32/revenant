@@ -3,6 +3,17 @@
 var has = Object.prototype.hasOwnProperty;
 
 /**
+ * Decode a URI encoded string.
+ *
+ * @param {String} input The URI encoded string.
+ * @returns {String} The decoded string.
+ * @api private
+ */
+function decode(input) {
+  return decodeURIComponent(input.replace(/\+/g, ' '));
+}
+
+/**
  * Simple query string parser.
  *
  * @param {String} query The query string that needs to be parsed.
@@ -14,36 +25,25 @@ function querystring(query) {
     , result = {}
     , part;
 
-  //
-  // Little nifty parsing hack, leverage the fact that RegExp.exec increments
-  // the lastIndex property so we can continue executing this loop until we've
-  // parsed all results.
-  //
-  for (; part = parser.exec(query);) {
-    var key = decodeURIComponent(part[1])
-      , value = decodeURIComponent(part[2]);
+  while (part = parser.exec(query)) {
+    var key = decode(part[1])
+      , value = decode(part[2]);
 
     //
-    // Security fix for GHSA-hxcm-v35h-mg2x (Prototype Pollution). A plain
-    // bracket assignment `result[key] = value` invokes the `__proto__`
-    // accessor when `key === '__proto__'`, which both silently drops the
-    // entry and exposes the result object's prototype chain to tampering.
-    // We assign `__proto__` as an ordinary own, enumerable data property via
-    // `Object.defineProperty`, so the key is captured as plain data and the
-    // prototype can never be manipulated. All other keys keep the original
-    // bracket-assignment behaviour, so output is unchanged except for inputs
-    // that parse to a literal `__proto__` key (see exorcisms.json).
+    // Prevent overriding of existing properties. This ensures that build-in
+    // methods like `toString` or __proto__ are not overriden by malicious
+    // querystrings.
     //
-    if ('__proto__' === key) {
-      Object.defineProperty(result, key, {
-        value: value,
-        writable: true,
-        enumerable: true,
-        configurable: true
-      });
-    } else {
-      result[key] = value;
-    }
+    // Security fix for GHSA-hxcm-v35h-mg2x (Prototype Pollution in
+    // querystringify before 2.0.0). Because `result` is a plain object, every
+    // name inherited from `Object.prototype` (`__proto__`, `toString`,
+    // `valueOf`, `hasOwnProperty`, `constructor`, `isPrototypeOf`,
+    // `propertyIsEnumerable`, `toLocaleString`) satisfies `key in result`, so
+    // those keys can never be assigned or used to reach the prototype chain.
+    // Ported verbatim from the upstream fixed version 2.0.0.
+    //
+    if (key in result) continue;
+    result[key] = value;
   }
 
   return result;

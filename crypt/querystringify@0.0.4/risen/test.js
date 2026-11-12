@@ -88,24 +88,53 @@ test('parse: result keeps a clean, intact prototype', function () {
   assert.equal(typeof ({}).hasOwnProperty, 'function');
 });
 
-test('parse: __proto__ key is captured as a plain own data property', function () {
+test('parse: a __proto__ key never becomes an own property', function () {
   var r = qs.parse('__proto__=x&a=b');
-  assert.ok(Object.prototype.hasOwnProperty.call(r, '__proto__'));
-  var d = Object.getOwnPropertyDescriptor(r, '__proto__');
-  assert.deepEqual(
-    { value: d.value, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable },
-    { value: 'x', writable: true, enumerable: true, configurable: true }
-  );
-  assert.equal(r.a, 'b');
+  assert.equal(Object.prototype.hasOwnProperty.call(r, '__proto__'), false);
+  assert.deepEqual(r, { a: 'b' });
 });
 
-test('parse: percent-encoded __proto__ is also captured safely', function () {
+test('parse: percent-encoded __proto__ is skipped, not captured', function () {
   var r = qs.parse('%5F%5Fproto%5F%5F=encoded');
-  assert.ok(Object.prototype.hasOwnProperty.call(r, '__proto__'));
-  assert.equal(Object.getOwnPropertyDescriptor(r, '__proto__').value, 'encoded');
+  assert.equal(Object.prototype.hasOwnProperty.call(r, '__proto__'), false);
+  assert.deepEqual(Object.keys(r), []);
   assert.equal({}.encoded, undefined);
+});
+
+test('parse: built-in Object.prototype keys cannot be overridden', function () {
+  //
+  // Every inherited property name satisfies `key in result`, so the ported
+  // 2.0.0 guard skips it: the result gains no own key and the inherited
+  // method is untouched.
+  //
+  ['toString', 'valueOf', 'hasOwnProperty', 'constructor',
+   'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString'].forEach(function (name) {
+    var r = qs.parse(name + '=evil');
+    assert.equal(Object.prototype.hasOwnProperty.call(r, name), false);
+    assert.deepEqual(Object.keys(r), []);
+    assert.equal(typeof r[name], 'function');
+  });
+});
+
+test('parse: a benign key next to a built-in key still survives', function () {
+  assert.deepEqual(qs.parse('a=b&toString=evil&c=d'), { a: 'b', c: 'd' });
 });
 
 test('parse: __proto__ as a value (not a key) is unaffected', function () {
   assert.deepEqual(qs.parse('x=__proto__'), { x: '__proto__' });
+});
+
+//
+// Ported 2.0.0 decode/first-wins behaviour (bundled with the security fix).
+//
+test('parse: a "+" in a key or value decodes to a space', function () {
+  assert.deepEqual(qs.parse('a=b+c'), { a: 'b c' });
+  assert.deepEqual(qs.parse('key=a+b+c'), { key: 'a b c' });
+  // A percent-encoded plus (%2B) stays a literal plus, since the "+"-to-space
+  // replacement runs on the raw match before decoding.
+  assert.deepEqual(qs.parse('sp%2B=no+yes'), { 'sp+': 'no yes' });
+});
+
+test('parse: duplicate keys keep the first occurrence', function () {
+  assert.deepEqual(qs.parse('x=1&x=2'), { x: '1' });
 });

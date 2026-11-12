@@ -5,61 +5,58 @@
 - **Package name:** `querystringify`
 - **Version:** `0.0.4`
 - **Entry points:**
-  - `main`: `index.js` (`corpse/package.json:5`)
-  - `module`: not declared
-  - `exports`: not declared (legacy package, pre-`exports`-field era)
-  - `bin`: not declared (library only, no CLI)
-- **Module format:** CommonJS. The file opens with `'use strict';` and attaches to `exports.stringify` / `exports.parse` (`corpse/index.js:1`, `corpse/index.js:56-57`).
-- **Declared engines:** none. `package.json` has no `engines` field (`corpse/package.json`).
+  - `main`: `index.js` (package.json:5)
+  - `module`: none declared
+  - `exports`: none declared (legacy package, pre-dates the `exports` field)
+  - `bin`: none declared
+- **Module format:** CommonJS. `index.js` opens with `'use strict';` and attaches exports via `exports.stringify` / `exports.parse` (index.js:1, index.js:58–59).
+- **Declared engines:** none. The `package.json` has no `engines` field.
 
 ## Public API
 
-Two functions are reachable from the entry point `index.js`:
+Reachable from the resolved entry point `index.js`:
 
-### `stringify(obj, prefix)` — `exports.stringify` (`corpse/index.js:56`)
+### `parse(query)`
+- Declared in code as `function querystring(query)` and re-exported as `exports.parse` (index.js:11, index.js:59).
+- **Signature (observed):** `parse(query: string): Object`
+- **Arity:** 1
+- JSDoc: `@param {String} query` → `@returns {Object}` (index.js:6–8).
 
-Defined as `function querystringify(obj, prefix)` (`corpse/index.js:40`).
-
-- `obj: Object` — the object to serialize into a query string.
-- `prefix: String` *(optional)* — a prefix string prepended to the output; defaults to `''` and is coerced to `'?'` when a non-string is supplied.
-- **Returns:** `String` — the serialized query string (`corpse/index.js:52`).
-
-### `parse(query)` — `exports.parse` (`corpse/index.js:57`)
-
-Defined as `function querystring(query)` (`corpse/index.js:11`).
-
-- `query: String` — the query string to parse.
-- **Returns:** `Object` — a flat map of decoded key/value pairs (`corpse/index.js:33`).
+### `stringify(obj, prefix)`
+- Declared in code as `function querystringify(obj, prefix)` and re-exported as `exports.stringify` (index.js:40, index.js:58).
+- **Signature (observed):** `stringify(obj: Object, prefix?: string): string`
+- **Arity:** 2
+- JSDoc: `@param {Object} obj`, `@param {String} prefix Optional prefix`, `@returns {String}` (index.js:34–37).
 
 ## Behaviour (EARS)
 
 ### parse
-
-- WHEN `parse` is called with a `key=value` query string THE PACKAGE SHALL return an object mapping each decoded key to its decoded value, iterating via the regex `/([^=?&]+)=?([^&]*)/g` (`corpse/index.js:12`, `corpse/index.js:24-28`).
-- WHEN a pair appears as a bare key with no `=` THE PACKAGE SHALL set that key to the empty string, because the value capture group `([^&]*)` matches nothing (`corpse/index.js:12`, `corpse/index.js:27`).
-- WHEN keys or values contain percent-encoded sequences THE PACKAGE SHALL decode them with `decodeURIComponent` before storing them (`corpse/index.js:27`).
-- WHEN the query string contains a leading `?` THE PACKAGE SHALL skip it, because `?` is excluded from the key character class `[^=?&]+` (`corpse/index.js:12`).
-- WHEN `parse` is called with an empty string or a string containing no matchable token THE PACKAGE SHALL return an empty object `{}` (`corpse/index.js:13`, `corpse/index.js:24-30`).
-- WHEN a value contains a percent sequence that is not valid UTF-8 (e.g. `%`) THE PACKAGE SHALL throw a `URIError` from `decodeURIComponent` (`corpse/index.js:27`).
+- WHEN `parse` is given a query string THE PACKAGE SHALL iterate matches of the regex `/([^=?&]+)=?([^&]*)/g` and build a result object, assigning `decodeURIComponent(value)` to `decodeURIComponent(key)` for each match (index.js:12, index.js:22–25).
+- WHEN a key appears in the query but has no `=` or an empty value THE PACKAGE SHALL set that key to the empty string, because the value capture group `([^&]*)` matches empty (index.js:12, index.js:24).
+- WHEN the query string contains no parseable pairs (e.g. empty string) THE PACKAGE SHALL return an empty object `{}` (index.js:13, the loop never assigns).
+- WHEN a key or value is percent-encoded THE PACKAGE SHALL decode it via `decodeURIComponent` (index.js:24).
+- WHEN a key or value contains a malformed percent sequence (e.g. `%`, `%zz`) THE PACKAGE SHALL throw `URIError` because `decodeURIComponent` throws on invalid input (index.js:24; standard `decodeURIComponent` behaviour).
+- WHEN the same key appears more than once THE PACKAGE SHALL keep the last occurrence, because assignment overwrites earlier keys (index.js:24).
 
 ### stringify
-
-- WHEN `stringify` is called with an object THE PACKAGE SHALL return a string of `encodeURIComponent(key)=encodeURIComponent(value)` pairs joined by `&`, iterating only own enumerable properties (`hasOwnProperty` guard) (`corpse/index.js:48-50`, `corpse/index.js:43`).
-- WHEN the object has no own enumerable properties THE PACKAGE SHALL return the empty string `''`, ignoring any prefix (`corpse/index.js:52`).
-- WHEN `prefix` is a string THE PACKAGE SHALL prepend it to the non-empty result (`corpse/index.js:41`, `corpse/index.js:52`).
-- WHEN `prefix` is omitted (falsy) THE PACKAGE SHALL default it to the empty string, producing no prefix (`corpse/index.js:41`).
-- WHEN `prefix` is supplied but is not of type `string` (and is truthy) THE PACKAGE SHALL coerce it to `'?'` (`corpse/index.js:46`).
-- WHEN a value is a non-string (number, boolean, null, nested object) THE PACKAGE SHALL coerce it via `encodeURIComponent`'s string conversion (e.g. objects become `[object Object]`) (`corpse/index.js:49`).
+- WHEN `prefix` is omitted THE PACKAGE SHALL treat it as `''` via `prefix = prefix || ''`, so no prefix character is prepended (index.js:41).
+- WHEN `prefix` is provided but is not a string THE PACKAGE SHALL replace it with `'?'` via `if ('string' !== typeof prefix) prefix = '?'` (index.js:48). Note: because `prefix || ''` runs first (index.js:41), falsy non-string values such as `0`, `false`, `null`, `undefined`, `NaN` become `''` (a string) and are therefore left as `''` rather than becoming `'?'`; only truthy non-string values (e.g. `1`, `true`, `{}`, `[]`) become `'?'`.
+- WHEN the object has own enumerable properties THE PACKAGE SHALL build `encodeURIComponent(key)+'='+encodeURIComponent(obj[key])` pairs joined by `&` (index.js:50–53).
+- WHEN the object has own enumerable properties THE PACKAGE SHALL prepend `prefix` to the joined pairs and return the result (index.js:55).
+- WHEN the object has no own enumerable properties (empty object) THE PACKAGE SHALL return the empty string `''`, ignoring any prefix (index.js:55, `pairs.length ? ... : ''`).
+- WHEN iterating the object THE PACKAGE SHALL skip inherited (prototype-chain) properties, because it guards each key with `Object.prototype.hasOwnProperty.call(obj, key)` (index.js:3, index.js:51).
+- WHEN a value is a non-string (number, boolean, object) THE PACKAGE SHALL coerce it to string via `encodeURIComponent`, which calls `String(value)` internally (e.g. an object becomes `[object%20Object]`) (index.js:52).
 
 ## Cause of death
 
-- **Abandonment / version:** this is `0.0.4`, a very early release. The package was superseded by later `querystringify` majors (1.x/2.x) that added array handling, `stringify` prefix safety, and prototype-pollution hardening in `parse`.
-- **Dead dependencies:** no runtime dependencies. `devDependencies` pin old majors: `mocha@2.4.x`, `istanbul@0.4.x`, `assume@1.4.x`, `pre-commit@1.1.x` (`corpse/package.json:34-39`). These are test-only and do not affect runtime behaviour.
-- **Known advisory evidence:** `parse` writes directly to `result[decodeURIComponent(part[1])]` with no guard against `__proto__`/`constructor`/`prototype` keys (`corpse/index.js:27`). This is the prototype-pollution class of issue that later versions of `querystringify` explicitly fixed. No advisory file is present in the corpse, but the code pattern is the evidence.
-- **Node.js version assumptions:** relies on global `encodeURIComponent`/`decodeURIComponent` and `Object.prototype.hasOwnProperty` only; runs on essentially any Node version. No `engines` constraint.
+- **Abandoned / superseded:** This is `0.0.4`, a very early release. The package was later rewritten (the maintained line uses a different API shape and adds options). This exact version is effectively abandoned.
+- **Deprecated APIs:** None used. `decodeURIComponent` / `encodeURIComponent` / `Object.prototype.hasOwnProperty` are all current standard globals.
+- **Dead dependencies:** No runtime `dependencies`. `devDependencies` (`assume@1.4.x`, `istanbul@0.4.x`, `mocha@2.4.x`, `pre-commit@1.1.x`) are old and unmaintained but do not affect runtime behaviour.
+- **Known advisories:** No advisory evidence is visible in the corpse itself (no lockfile, no runtime deps). None can be confirmed by reading.
+- **Node.js version assumptions:** None declared (`engines` absent). The code is plain ES5 CommonJS and runs on any modern Node.
 
 ## Uncertainties
 
-- No `README` is present in the corpse, so documented (as opposed to code-observed) behaviour could not be cross-checked. All EARS statements above are derived from code.
-- No `test.js` is present in the corpse, though `package.json:7` references `mocha test.js`. The package's own test expectations could not be read; behaviour statements rely solely on the implementation.
-- Behaviour of `stringify` for nested objects / array values is inferred from `encodeURIComponent` string coercion, not from tests. Exact round-trip guarantees between `stringify` and `parse` for non-string values are not asserted by any observable spec in the corpse.
+- No README or `test.js` is present in the corpse (only `package.json`, `LICENSE`, `index.js`), so behaviour is derived solely from source code. The documented `test`/`watch`/`coverage` scripts reference a `test.js` that is not shipped in this tarball; their assertions could not be consulted.
+- `decodeURIComponent` / `encodeURIComponent` throwing on malformed input is standard-runtime behaviour, inferred rather than observed in a test here.
+- Behaviour for keys that collide with the regex's excluded characters (`=`, `?`, `&`) inside values is bounded by the regex `([^&]*)`; edge cases involving stray `?` mid-string were not exhaustively traced.

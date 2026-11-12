@@ -114,32 +114,32 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 11.12 Re-run the `querystringify@0.0.4` resurrection through the worker with the advisory pipeline and commit the updated crypt record (never edited by hand); report the honest outcome
     - _Requirements: 10.1, 10.3, 10.4, 10.7, 8.5, 8.7_
 
-- [ ] 12. Check every claimed fix against the upstream oracle
-  - [ ] 12.1 Add pure `src/lib/oracle.ts` (`OracleResult`, `UpstreamComparison`, `AttackInput`, `CheckedStatus`, `checkedStatus`, `survivingAttackInputs`, `firstFixedVersion`) with example tests
+- [x] 12. Check every claimed fix against the upstream oracle
+  - [x] 12.1 Add pure `src/lib/oracle.ts` (`OracleResult`, `UpstreamComparison`, `AttackInput`, `CheckedStatus`, `checkedStatus`, `survivingAttackInputs`, `firstFixedVersion`) with example tests
     - _Requirements: 11.3, 11.7, 11.8, 11.9, 11.11_
-  - [ ] 12.2 Add the `"fix-claimed-unverified"` disposition status and optional `oracle` field to `AdvisoryDisposition` in `src/lib/advisories.ts`; make `advisoriesClear` require every disposition to be `fixed` (a `fix-claimed-unverified` or `not-fixed` entry is not clear); keep `parseAdvisoryAccounting` and old records loading; extend `openAdvisoryLines`
+  - [x] 12.2 Add the `"fix-claimed-unverified"` disposition status and optional `oracle` field to `AdvisoryDisposition` in `src/lib/advisories.ts`; make `advisoriesClear` require every disposition to be `fixed` (a `fix-claimed-unverified` or `not-fixed` entry is not clear); keep `parseAdvisoryAccounting` and old records loading; extend `openAdvisoryLines`
     - _Requirements: 11.7, 11.8, 11.10_
-  - [ ] 12.3 Add a seeded `securityStrings()` set and `attackStringArb` to `src/lib/trial/arbitraries.ts` (Object.prototype member names plus `__proto__`/`constructor`/`prototype` injected into strings and object keys), keeping values JSON-serializable and seeding unchanged
+  - [x] 12.3 Add a seeded `securityStrings()` set and `attackStringArb` to `src/lib/trial/arbitraries.ts` (Object.prototype member names plus `__proto__`/`constructor`/`prototype` injected into strings and object keys), keeping values JSON-serializable and seeding unchanged
     - _Requirements: 11.5_
-  - [ ] 12.4 Resolve and exhume the upstream fixed version in `resurrect.ts` using the existing `collectFacts` + `exhume` (same integrity check, same safe extraction, into an `oracle/` scratch subdirectory); write the corpse and upstream source paths into `advisories-input.json`; degrade to "no oracle" on any failure, recorded
+  - [x] 12.4 Resolve and exhume the upstream fixed version in `resurrect.ts` using the existing `collectFacts` + `exhume` (same integrity check, same safe extraction, into an `oracle/` scratch subdirectory); write the corpse and upstream source paths into `advisories-input.json`; degrade to "no oracle" on any failure, recorded
     - _Requirements: 11.1, 11.2, 11.3_
-  - [ ] 12.5 Update the `necromancer` agent instructions: `advisories-input.json` now names the corpse source and the upstream fixed source per advisory; port the real upstream fix rather than inventing one; still never reason about an unsupplied advisory
+  - [x] 12.5 Update the `necromancer` agent instructions: `advisories-input.json` now names the corpse source and the upstream fixed source per advisory; port the real upstream fix rather than inventing one; still never reason about an unsupplied advisory
     - _Requirements: 11.2_
-  - [ ] 12.6 In the trial, start a third child for the upstream fixed version when an oracle exists and exposes the affected export; run each `fixed` advisory's witnesses against it (risen agrees / diverges) and search for attack inputs (corpse vs upstream differ) recording `risenEqualsCorpse`; attach `oracleResults` to the `TrialResult`
+  - [x] 12.6 In the trial, start a third child for the upstream fixed version when an oracle exists and exposes the affected export; run each `fixed` advisory's witnesses against it (risen agrees / diverges) and search for attack inputs (corpse vs upstream differ) recording `risenEqualsCorpse`; attach `oracleResults` to the `TrialResult`
     - _Requirements: 11.4, 11.5, 11.6_
-  - [ ] 12.7 Compute the checked disposition with `checkedStatus` and rewrite each `fixed` disposition: `open` becomes `not-fixed` carrying the surviving attack inputs, no oracle becomes `fix-claimed-unverified`; thread the result into the crypt record so `resurrectionStatus`/`advisoriesClear` gate publish/PR on it
+  - [x] 12.7 Compute the checked disposition with `checkedStatus` and rewrite each `fixed` disposition: `open` becomes `not-fixed` carrying the surviving attack inputs, no oracle becomes `fix-claimed-unverified`; thread the result into the crypt record so `resurrectionStatus`/`advisoriesClear` gate publish/PR on it
     - _Requirements: 11.7, 11.8, 11.9_
-  - [ ] 12.8 State the per-advisory oracle disposition in plain words in `TrialReport.tsx` (`fixed` checked against upstream / `open` with the surviving inputs / `fix-claimed-unverified`); never show `fixed` for an unchecked claim
+  - [x] 12.8 State the per-advisory oracle disposition in plain words in `TrialReport.tsx` (`fixed` checked against upstream / `open` with the surviving inputs / `fix-claimed-unverified`); never show `fixed` for an unchecked claim
     - _Requirements: 11.9_
-  - [ ]* 12.9 Property test: a checked disposition is never `fixed` with a surviving attack input
+  - [x]* 12.9 Property test: a checked disposition is never `fixed` with a surviving attack input
     - **Property 15** — _Validates: 11.6, 11.7, 11.11_
-  - [ ]* 12.10 Property test: downgrading is monotonic
+  - [x]* 12.10 Property test: downgrading is monotonic
     - **Property 16** — _Validates: 11.7, 11.11_
-  - [ ]* 12.11 Property test: no oracle is never `fixed` and never publishable
+  - [x]* 12.11 Property test: no oracle is never `fixed` and never publishable
     - **Property 17** — _Validates: 11.3, 11.8, 11.11_
-  - [ ]* 12.12 Property test: old records load with oracle result absent
+  - [x]* 12.12 Property test: old records load with oracle result absent
     - **Property 18** — _Validates: 11.10_
-  - [ ] 12.13 Discard the current `crypt/querystringify@0.0.4` record and re-run its resurrection through the worker with the oracle pipeline (seed 42, ≤3 attempts, no `--publish`, no `--open-pr`, no hand edits); commit the updated record; report the honest outcome and whether `parse('toString=pwned').toString` is still `'pwned'`
+  - [x] 12.13 Discard the current `crypt/querystringify@0.0.4` record and re-run its resurrection through the worker with the oracle pipeline (seed 42, ≤3 attempts, no `--publish`, no `--open-pr`, no hand edits); commit the updated record; report the honest outcome and whether `parse('toString=pwned').toString` is still `'pwned'`
     - _Requirements: 11.1, 11.4, 11.6, 11.7, 11.9, 8.5, 8.7_
 
 - [ ] 13. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
