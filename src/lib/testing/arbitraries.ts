@@ -76,6 +76,8 @@ export function dependencyFactsArb(now: number = EPOCH): fc.Arbitrary<Dependency
     license: knownArb(fc.option(fc.constantFrom("MIT", "ISC", "GPL-3.0"), { nil: null })),
     weeklyDownloads: knownArb(fc.nat({ max: 10_000_000 })),
     tarballUrl: fc.webUrl(),
-    integrity: fc.hexaString({ minLength: 8, maxLength: 16 }).map((h) => `sha512-${h}`),
+    integrity: fc
+      .string({ minLength: 8, maxLength: 16, unit: fc.constantFrom(..."0123456789abcdef") })
+      .map((h) => `sha512-${h}`),
   });
 }

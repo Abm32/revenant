@@ -19,6 +19,15 @@ import type { FetchLike } from "./exhume";
 import type { DependencyFacts, Dep } from "../lib/types";
 import type { Spawner } from "./types";
 
+/** Copy a Buffer's bytes into a fresh, non-shared ArrayBuffer, so the fetch
+ *  mock satisfies `FetchLike.arrayBuffer: () => Promise<ArrayBuffer>` under
+ *  @types/node 26 (where `Buffer.buffer` is `ArrayBufferLike`). */
+function toArrayBuffer(bytes: Buffer): ArrayBuffer {
+  const out = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(out).set(bytes);
+  return out;
+}
+
 // --- argument parsing --------------------------------------------------------
 
 describe("parseArgs (task 10.7)", () => {
@@ -155,8 +164,7 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
     const fetchImpl: FetchLike = async () => ({
       ok: true,
       status: 200,
-      arrayBuffer: async () =>
-        tarball.buffer.slice(tarball.byteOffset, tarball.byteOffset + tarball.byteLength),
+      arrayBuffer: async () => toArrayBuffer(tarball),
     });
 
     const outcome = await runResurrection(
