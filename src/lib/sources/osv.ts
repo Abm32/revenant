@@ -15,6 +15,7 @@
 // `fetchAdvisories` composes them over the network.
 
 import type { Advisory, Known } from "../types";
+import type { AdvisoryRecord } from "../advisories";
 import { fetchJson, unknown } from "./fetch-json";
 
 const OSV_QUERYBATCH = "https://api.osv.dev/v1/querybatch";
@@ -29,8 +30,12 @@ export interface QuerybatchResponse {
 export interface VulnDetail {
   id?: string;
   summary?: string;
+  details?: string;
   severity?: Array<{ type?: string; score?: string }>;
   database_specific?: { severity?: string };
+  affected?: Array<{
+    ranges?: Array<{ events?: Array<{ introduced?: string; fixed?: string }> }>;
+  }>;
 }
 
 /** Request body for a single-package, single-version querybatch query. */
@@ -124,4 +129,70 @@ export async function fetchAdvisories(
     }),
   );
   return { known: true, value: advisories };
+}
+
+/**
+ * Pure parse of a vuln detail into an `AdvisoryRecord` (revenant-hardening
+ * Requirement 10.1): id, summary, the long `details` text, and the fixed
+ * versions collected from every `affected[].ranges[].events[].fixed`. This is
+ * the richer shape the necromancer needs — the verdict engine's `Advisory`
+ * carries only id/summary/severity, which is not enough to actually fix a
+ * vulnerability.
+ */
+export function parseVulnRecord(detail: VulnDetail, fallbackId: string): AdvisoryRecord {
+  const id = typeof detail.id === "string" && detail.id ? detail.id : fallbackId;
+  const summary = typeof detail.summary === "string" ? detail.summary : "";
+  const details = typeof detail.details === "string" ? detail.details : "";
+  const fixedVersions = readFixedVersions(detail);
+  return { id, summary, details, fixedVersions };
+}
+
+/** Collect the distinct `fixed` versions declared across all affected ranges. */
+function readFixedVersions(detail: VulnDetail): string[] {
+  const fixed = new Set<string>();
+  for (const a of detail.affected ?? []) {
+    for (const r of a.ranges ?? []) {
+      for (const e of r.events ?? []) {
+        if (typeof e.fixed === "string" && e.fixed.length > 0) fixed.add(e.fixed);
+      }
+    }
+  }
+  return [...fixed];
+}
+
+/**
+ * Fetch the full advisory records affecting `name@version` for the necromancer
+ * (revenant-hardening Requirement 10.1). Queries the batch endpoint for ids,
+ * then fetches each vuln's detail for its `details` and fixed versions. If the
+ * batch call fails, the whole fact is unknown — so the resurrection records
+ * "advisories unknown", never "none" (Requirement 10.6). A single failing
+ * detail call degrades that advisory to an id-only record rather than failing
+ * the whole list.
+ */
+export async function fetchAdvisoryRecords(
+  name: string,
+  version: string,
+  timeoutMs?: number,
+): Promise<Known<AdvisoryRecord[]>> {
+  const batch = await fetchJson<QuerybatchResponse>(OSV_QUERYBATCH, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: querybatchBody(name, version),
+    timeoutMs,
+  });
+  if (!batch.known) return batch;
+
+  const ids = parseQuerybatch(batch.value);
+  if (!ids.known) return ids;
+  if (ids.value.length === 0) return { known: true, value: [] };
+
+  const records = await Promise.all(
+    ids.value.map(async (id) => {
+      const detail = await fetchJson<VulnDetail>(vulnUrl(id), { timeoutMs });
+      return detail.known
+        ? parseVulnRecord(detail.value, id)
+        : ({ id, summary: "", details: "", fixedVersions: [] } satisfies AdvisoryRecord);
+    }),
+  );
+  return { known: true, value: records };
 }

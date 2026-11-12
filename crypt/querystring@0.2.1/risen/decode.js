@@ -28,45 +28,48 @@ function hasOwnProperty(obj, prop) {
   return Object.prototype.hasOwnProperty.call(obj, prop);
 }
 
-module.exports = function (qs, sep, eq, options) {
+module.exports = function(qs, sep, eq, options) {
   sep = sep || '&';
   eq = eq || '=';
-  const obj = {};
+  var obj = {};
 
   if (typeof qs !== 'string' || qs.length === 0) {
     return obj;
   }
 
-  const regexp = /\+/g;
-  const pairs = qs.split(sep);
+  var regexp = /\+/g;
+  qs = qs.split(sep);
 
-  let maxKeys = 1000;
+  var maxKeys = 1000;
   if (options && typeof options.maxKeys === 'number') {
     maxKeys = options.maxKeys;
   }
 
-  let len = pairs.length;
+  var len = qs.length;
   // maxKeys <= 0 means that we should not limit keys count
   if (maxKeys > 0 && len > maxKeys) {
     len = maxKeys;
   }
 
-  for (let i = 0; i < len; ++i) {
-    const x = pairs[i].replace(regexp, '%20');
-    const idx = x.indexOf(eq);
-    let kstr;
-    let vstr;
+  for (var i = 0; i < len; ++i) {
+    var x = qs[i].replace(regexp, '%20'),
+        idx = x.indexOf(eq),
+        kstr, vstr, k, v;
 
     if (idx >= 0) {
-      kstr = x.substring(0, idx);
-      vstr = x.substring(idx + 1);
+      // Resurrection note: String.prototype.substr (legacy/Annex B) replaced
+      // with String.prototype.slice. For the non-negative indices used here
+      // (idx = indexOf(eq) >= 0), slice(0, idx) and slice(idx + 1) are exactly
+      // equivalent to the original substr calls. Behaviour is preserved.
+      kstr = x.slice(0, idx);
+      vstr = x.slice(idx + 1);
     } else {
       kstr = x;
       vstr = '';
     }
 
-    const k = decodeURIComponent(kstr);
-    const v = decodeURIComponent(vstr);
+    k = decodeURIComponent(kstr);
+    v = decodeURIComponent(vstr);
 
     if (!hasOwnProperty(obj, k)) {
       obj[k] = v;

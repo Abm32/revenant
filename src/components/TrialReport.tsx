@@ -19,7 +19,9 @@
 
 import Link from "next/link";
 import type { CryptRecord } from "@/lib/crypt";
-import { recordEquivalence } from "@/lib/crypt";
+import { recordEquivalence, recordAdvisoryState } from "@/lib/crypt";
+import { openAdvisoryLines } from "@/lib/advisories";
+import { oracleDispositionLine } from "@/lib/oracle";
 import type { Outcome } from "@/lib/trial/types";
 import { trialCoverage } from "@/lib/presentation";
 
@@ -39,8 +41,9 @@ function outcomeText(o: Outcome): string {
 
 /** Status word plus its plain meaning, shown as text (never colour alone). */
 const STATUS_MEANING: Record<CryptRecord["status"], string> = {
-  risen: "every exercised function agreed with the corpse",
+  risen: "every exercised function agreed with the corpse and every carried advisory is fixed",
   possessed: "at least one unexplained difference was found",
+  "open-advisory": "a known advisory it carries is not fixed, or advisory data was unavailable; never publishable",
   failed: "a stage failed before a trial could complete",
 };
 
@@ -61,6 +64,21 @@ export function TrialReport({ record }: TrialReportProps) {
   // full equivalence.
   const claim = recordEquivalence(record);
   const perFunction = trial.coverage?.perFunction ?? [];
+
+  // Advisory accounting (revenant-hardening Requirement 10.8): the open
+  // advisories are shown as text so no advisory state lives only in imagery. A
+  // record with no accounting (pre-hardening) is shown as "unknown", never
+  // implying it is clear.
+  const advState = recordAdvisoryState(record);
+  const openAdvisories = trial.advisoryAccounting
+    ? openAdvisoryLines(trial.advisoryAccounting)
+    : [];
+
+  // Per-advisory oracle disposition in plain words (revenant-hardening
+  // Requirement 11.9): "fixed (checked against upstream …)", "open — still
+  // vulnerable on N input(s)", or "fix claimed but unverified". Never shows
+  // "fixed" for a claim that was not checked against an oracle.
+  const oracleLines = (trial.oracleResults ?? []).map(oracleDispositionLine);
 
   return (
     <div className="space-y-8">
@@ -132,6 +150,68 @@ export function TrialReport({ record }: TrialReportProps) {
               : `could be exercised, leaving ${unverified} unverified`}
             . This is <span className="font-semibold">not</span> a claim of full equivalence.
           </p>
+        )}
+      </section>
+
+      {/* Advisory accounting (revenant-hardening Requirement 10.8): the open
+          (not-fixed or unknown) advisories this resurrection still carries,
+          shown as text. A clear record states so; an unknown record never
+          implies it is clear. */}
+      <section
+        aria-labelledby="advisories-heading"
+        className="rounded-md border border-stone-800 bg-stone-900/50 p-4"
+      >
+        <h2 id="advisories-heading" className="text-sm font-semibold text-stone-200">
+          Advisories
+        </h2>
+        {advState === "clear" ? (
+          <p className="mt-2 text-sm text-emerald-200">
+            Every advisory carried into this resurrection is accounted for as fixed.
+          </p>
+        ) : advState === "unknown" ? (
+          <p className="mt-2 text-sm text-stone-300">
+            Advisory accounting is <span className="font-semibold">unknown</span> for this record
+            {openAdvisories.length > 0 ? `: ${openAdvisories[0]}` : ""}. This is{" "}
+            <span className="font-semibold">not</span> a claim that there are none.
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-rose-200">
+              This resurrection still carries {openAdvisories.length} open advisor
+              {openAdvisories.length === 1 ? "y" : "ies"}; it is never publishable.
+            </p>
+            <ul className="mt-2 space-y-1 text-sm text-stone-300">
+              {openAdvisories.map((line, i) => (
+                <li
+                  key={i}
+                  className="rounded border border-rose-900/50 bg-rose-950/20 px-3 py-2 font-mono text-xs"
+                >
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {oracleLines.length > 0 && (
+          <div className="mt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+              Fix check against upstream
+            </h3>
+            <ul className="mt-2 space-y-1 text-sm text-stone-300">
+              {oracleLines.map((line, i) => (
+                <li
+                  key={i}
+                  className="rounded border border-stone-800 bg-stone-950/40 px-3 py-2 font-mono text-xs"
+                >
+                  {line}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-stone-500">
+              Each claimed fix is checked against the upstream version the advisory names; a claim
+              with no upstream oracle is shown as unverified, never as fixed.
+            </p>
+          </div>
         )}
       </section>
 

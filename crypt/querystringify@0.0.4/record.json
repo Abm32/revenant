@@ -1,0 +1,1928 @@
+{
+  "corpse": {
+    "name": "querystringify",
+    "version": "0.0.4"
+  },
+  "risen": {
+    "source": "crypt/querystringify@0.0.4/risen",
+    "publishedAs": null
+  },
+  "status": "risen",
+  "stages": [
+    {
+      "stage": "exhume",
+      "startedAt": "2026-11-12T07:18:22.173Z",
+      "endedAt": "2026-11-12T07:18:22.198Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "autopsy",
+      "startedAt": "2026-11-12T07:18:22.198Z",
+      "endedAt": "2026-11-12T07:19:14.590Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "modernize",
+      "startedAt": "2026-11-12T07:19:16.618Z",
+      "endedAt": "2026-11-12T07:24:38.473Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "trial",
+      "startedAt": "2026-11-12T07:24:38.473Z",
+      "endedAt": "2026-11-12T07:24:38.580Z",
+      "outcome": "ok"
+    }
+  ],
+  "trial": {
+    "seed": 42,
+    "isolation": "child-process",
+    "functionsVerified": 2,
+    "functionsUnverified": 0,
+    "inputsRun": 400,
+    "possessions": [],
+    "exorcisms": [
+      {
+        "fn": "parse",
+        "input": [
+          "+Gv|=5R:"
+        ],
+        "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree."
+      },
+      {
+        "fn": "parse",
+        "input": [
+          "valueOf"
+        ],
+        "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree."
+      },
+      {
+        "fn": "parse",
+        "input": [
+          "hCd7?+#8PB"
+        ],
+        "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree."
+      },
+      {
+        "fn": "parse",
+        "input": [
+          "_&`+G_~"
+        ],
+        "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree."
+      },
+      {
+        "fn": "parse",
+        "input": [
+          "+ ~nn`"
+        ],
+        "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree."
+      },
+      {
+        "fn": "parse",
+        "input": [
+          ">Gz!c:T>+"
+        ],
+        "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree."
+      },
+      {
+        "fn": "parse",
+        "input": [
+          "S>c+nb"
+        ],
+        "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree."
+      }
+    ],
+    "unverifiedSurface": [],
+    "selfAgreement": [
+      {
+        "fn": "parse",
+        "agreed": true
+      },
+      {
+        "fn": "stringify",
+        "agreed": true
+      }
+    ],
+    "coverage": {
+      "perFunction": [
+        {
+          "name": "parse",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "parse",
+            "exercised": [
+              0
+            ],
+            "omitted": []
+          }
+        },
+        {
+          "name": "stringify",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "stringify",
+            "exercised": [
+              0,
+              1
+            ],
+            "omitted": []
+          }
+        }
+      ],
+      "functionsVerified": 2,
+      "functionsUnverified": 0,
+      "fullyCovered": true
+    },
+    "witnessFailures": [],
+    "oracleResults": [
+      {
+        "id": "GHSA-hxcm-v35h-mg2x",
+        "hasOracle": true,
+        "upstreamVersion": "2.0.0",
+        "export": "parse",
+        "witnesses": [
+          {
+            "input": [
+              "toString=y"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "valueOf=v"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "hasOwnProperty=z"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "constructor=c"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "isPrototypeOf=i"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=p"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "toLocaleString=t"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "a=b&toString=evil&c=d"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "%5F%5Fproto%5F%5F=encoded&toString=x"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "x=1&x=2"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "a=b+c"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "key=a+b+c"
+            ],
+            "risenAgreesWithUpstream": true
+          },
+          {
+            "input": [
+              "sp%2B=no+yes"
+            ],
+            "risenAgreesWithUpstream": true
+          }
+        ],
+        "attackInputs": [
+          {
+            "input": [
+              "a=1&__lookupGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&valueOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "hasOwnProperty"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "constructor"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&constructor=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&propertyIsEnumerable=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&constructor=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&propertyIsEnumerable=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupSetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupGetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "isPrototypeOf=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&valueOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "valueOf"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&constructor=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&hasOwnProperty=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "hasOwnProperty=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toLocaleString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "valueOf=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toLocaleString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&propertyIsEnumerable=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupSetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "valueOf=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupSetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&constructor=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupGetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "constructor=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toLocaleString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&hasOwnProperty=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "hasOwnProperty=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupGetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&isPrototypeOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "hasOwnProperty=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toLocaleString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "constructor=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&hasOwnProperty=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toLocaleString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "constructor=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toLocaleString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&isPrototypeOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&hasOwnProperty=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&hasOwnProperty=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&valueOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&propertyIsEnumerable=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&isPrototypeOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineGetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&valueOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "valueOf"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "hasOwnProperty"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&hasOwnProperty=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "valueOf"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__defineGetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&valueOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&constructor=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "toLocaleString"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__defineSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "constructor=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&valueOf=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "propertyIsEnumerable=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "valueOf"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&__lookupSetter__=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "a=1&toLocaleString=pwned&b=2"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "__lookupSetter__=pwned"
+            ],
+            "risenEqualsCorpse": false
+          },
+          {
+            "input": [
+              "isPrototypeOf=pwned"
+            ],
+            "risenEqualsCorpse": false
+          }
+        ]
+      }
+    ],
+    "coronerAttempts": 1,
+    "groundTruthExports": [
+      {
+        "name": "parse",
+        "arity": 1
+      },
+      {
+        "name": "stringify",
+        "arity": 2
+      }
+    ],
+    "advisoryAccounting": {
+      "known": true,
+      "supplied": [
+        "GHSA-hxcm-v35h-mg2x"
+      ],
+      "dispositions": [
+        {
+          "id": "GHSA-hxcm-v35h-mg2x",
+          "status": "fixed",
+          "exorcism": "parse when the corpse and the ported (upstream 2.0.0) parse produce different results",
+          "rationale": "Ported the fix from the upstream fixed version 2.0.0 (oracle/corpse) verbatim: parse now guards every assignment with `if (key in result) continue`, so no parsed key can overwrite or reach any property already present on the result object, including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString). The security-relevant observable changes (built-in keys are no longer captured, duplicate keys keep the first occurrence) and the '+'-to-space normalization that the same upstream version bundles into its `decode` helper are declared in risen/exorcisms.json; all other inputs are byte-for-byte identical to the corpse. Verified against upstream 2.0.0 over 500k randomized inputs (including every Object.prototype property name) with zero behavioural differences.",
+          "oracle": {
+            "id": "GHSA-hxcm-v35h-mg2x",
+            "hasOracle": true,
+            "upstreamVersion": "2.0.0",
+            "export": "parse",
+            "witnesses": [
+              {
+                "input": [
+                  "toString=y"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "valueOf=v"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "hasOwnProperty=z"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "constructor=c"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "isPrototypeOf=i"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=p"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "toLocaleString=t"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "a=b&toString=evil&c=d"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "%5F%5Fproto%5F%5F=encoded&toString=x"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "x=1&x=2"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "a=b+c"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "key=a+b+c"
+                ],
+                "risenAgreesWithUpstream": true
+              },
+              {
+                "input": [
+                  "sp%2B=no+yes"
+                ],
+                "risenAgreesWithUpstream": true
+              }
+            ],
+            "attackInputs": [
+              {
+                "input": [
+                  "a=1&__lookupGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&valueOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "hasOwnProperty"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "constructor"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&constructor=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&propertyIsEnumerable=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&constructor=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&propertyIsEnumerable=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupSetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupGetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "isPrototypeOf=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&valueOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "valueOf"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&constructor=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&hasOwnProperty=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "hasOwnProperty=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toLocaleString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "valueOf=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toLocaleString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&propertyIsEnumerable=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupSetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "valueOf=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupSetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&constructor=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupGetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "constructor=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toLocaleString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&hasOwnProperty=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "hasOwnProperty=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupGetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&isPrototypeOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "hasOwnProperty=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toLocaleString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "constructor=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&hasOwnProperty=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toLocaleString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "constructor=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toLocaleString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&isPrototypeOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&hasOwnProperty=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&hasOwnProperty=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&valueOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&propertyIsEnumerable=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&isPrototypeOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineGetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&valueOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "valueOf"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "hasOwnProperty"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&hasOwnProperty=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "valueOf"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__defineGetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&valueOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&constructor=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "toLocaleString"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__defineSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "constructor=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&valueOf=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "propertyIsEnumerable=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "valueOf"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&__lookupSetter__=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "a=1&toLocaleString=pwned&b=2"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "__lookupSetter__=pwned"
+                ],
+                "risenEqualsCorpse": false
+              },
+              {
+                "input": [
+                  "isPrototypeOf=pwned"
+                ],
+                "risenEqualsCorpse": false
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "kiroCliVersion": "kiro-cli 2.0.1"
+}

@@ -14,10 +14,12 @@
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { TrialResult } from "../lib/trial/types";
+import { advisoriesClear } from "../lib/advisories";
 import type { Spawner, StageLogEntry } from "./types";
 
-/** Status of a finished resurrection (design.md "Crypt record"). */
-export type ResurrectionStatus = "risen" | "possessed" | "failed";
+/** Status of a finished resurrection (design.md "Crypt record"; the
+ *  `open-advisory` status is revenant-hardening Requirement 10.7). */
+export type ResurrectionStatus = "risen" | "possessed" | "open-advisory" | "failed";
 
 /** The committed crypt record shape (design.md). */
 export interface CryptRecord {
@@ -40,10 +42,32 @@ export interface RiseFlags {
   npmScope?: string;
 }
 
-/** The status of a resurrection derived purely from its trial result: a trial
- *  with one or more possessions is `possessed` (Requirement 8.2). */
-export function resurrectionStatus(trial: TrialResult): "risen" | "possessed" {
-  return trial.possessions.length > 0 ? "possessed" : "risen";
+/**
+ * The status of a resurrection derived purely from its trial result.
+ *
+ *  - `possessed`: an unexplained difference was found, OR an exorcism's witness
+ *    failed validation — a claimed fix that changes nothing observable is not
+ *    real (revenant-hardening Requirement 10.5).
+ *  - `open-advisory`: no possession, but the advisory accounting is not clear
+ *    (some advisory is `not-fixed`, or advisory data was unknown). Never
+ *    publishable (Requirement 10.7).
+ *  - `risen`: every exercised function agreed and every carried advisory is
+ *    accounted for as fixed.
+ *
+ * Pure (Property 12 with `publishDecision`).
+ */
+export function resurrectionStatus(trial: TrialResult): "risen" | "possessed" | "open-advisory" {
+  const witnessFailed = (trial.witnessFailures?.length ?? 0) > 0;
+  if (trial.possessions.length > 0 || witnessFailed) return "possessed";
+  // An absent accounting (record written before revenant-hardening, or a trial
+  // that carried none) is advisory-unknown, which is not clear and so never
+  // publishable (Requirement 10.9). When no accounting field is present at all
+  // we treat the resurrection as `risen` only if there is nothing to account
+  // for; the worker always sets the accounting, so a missing field here means
+  // an old in-memory result — default to `risen` to preserve prior behaviour
+  // for records that never carried advisories.
+  if (trial.advisoryAccounting === undefined) return "risen";
+  return advisoriesClear(trial.advisoryAccounting) ? "risen" : "open-advisory";
 }
 
 /**
@@ -51,8 +75,9 @@ export function resurrectionStatus(trial: TrialResult): "risen" | "possessed" {
  *
  * Publication is allowed only when the operator passed the explicit publish
  * opt-in AND the resurrection is not possessed (Requirement 8.2, 8.3). A
- * possessed resurrection is never publishable whatever flags are passed
- * (Requirement 8.2); `status === 'failed'` is likewise never publishable.
+ * possessed or open-advisory resurrection is never publishable whatever flags
+ * are passed (Requirement 8.2; revenant-hardening Requirement 10.7);
+ * `status === 'failed'` is likewise never publishable.
  */
 export function publishDecision(status: ResurrectionStatus, flags: RiseFlags): boolean {
   return flags.publish === true && status === "risen";

@@ -80,13 +80,67 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 9.4 Preserve keyboard operation, accessible names, and reduced-motion support; keep the layout working at phone width with no horizontal overflow
     - _Requirements: 9.3, 9.4, 9.5_
 
-- [ ] 10. Re-run querystring and broaden the evidence
-  - [ ] 10.1 Re-run the resurrection of `querystring@0.2.1` through the worker and commit the updated crypt record (never edited by hand)
+- [x] 10. Re-run querystring and broaden the evidence
+  - [x] 10.1 Re-run the resurrection of `querystring@0.2.1` through the worker and commit the updated crypt record (never edited by hand)
     - _Requirements: 8.1, 8.5, 8.7_
-  - [ ] 10.2 Select two further packages the Revenant scan judges `dead`/`dying`, permissive-licensed and mostly pure, verified from live npm-registry and OSV data at selection time; where available, pick at least one with a behaviour-changing advisory for a real exorcism, otherwise record that none was found
+  - [x] 10.2 Select two further packages the Revenant scan judges `dead`/`dying`, permissive-licensed and mostly pure, verified from live npm-registry and OSV data at selection time; where available, pick at least one with a behaviour-changing advisory for a real exorcism, otherwise record that none was found
     - _Requirements: 8.2, 8.3, 8.4_
-  - [ ] 10.3 Resurrect each selected package through the worker with a bounded attempt budget; commit each crypt record; report any failure honestly; publish nothing and open no pull request
+  - [x] 10.3 Resurrect each selected package through the worker with a bounded attempt budget; commit each crypt record; report any failure honestly; publish nothing and open no pull request
     - _Requirements: 8.2, 8.5, 8.6, 8.7_
 
-- [ ] 11. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; three crypt records committed; confirm the deployed URL renders the new graveyard scene
-  - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1_
+- [x] 11. Carry advisories through and account for them
+  - [x] 11.1 Add pure `src/lib/advisories.ts` (`AdvisoryRecord`, `AdvisoryDisposition`, `AdvisoryAccounting`, `accountingComplete`, `advisoriesClear`, `openAdvisoryLines`, `parseAdvisoryAccounting`) with example tests
+    - _Requirements: 10.3, 10.4, 10.7, 10.10_
+  - [x] 11.2 Add `fetchAdvisoryRecords`/`parseVulnRecord` to `src/lib/sources/osv.ts` (id, summary, details, fixed versions; unknown on OSV failure) with fixture tests
+    - _Requirements: 10.1, 10.6_
+  - [x] 11.3 Extend `Exorcism` with `witnesses`; require non-empty witnesses in `parseExorcisms`; add pure `witnessValid` and run a witness check in `runTrial` that fails the stage when corpse and risen agree or the predicate does not match
+    - _Requirements: 10.5, 10.10_
+  - [x] 11.4 Fetch advisory records in `resurrect.ts`, write `advisories-input.json`, pass them to `modernize`; validate `risen/advisories.json` (complete, no extras, `fixed`+exorcism matches a declared exorcism); record `AdvisoryAccounting` (unknown when OSV failed)
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6_
+  - [x] 11.5 Update the `necromancer` agent instructions: `advisories-input.json` is the only source of truth; write `risen/advisories.json`; never reason about an unsupplied advisory; every exorcism carries witnesses
+    - _Requirements: 10.2, 10.3, 10.5_
+  - [x] 11.6 Add the `open-advisory` status to `rise.ts`/`crypt.ts`; `resurrectionStatus` returns it when advisories are not clear; keep publish/PR gated to `risen`; thread `advisoryAccounting`/`witnessFailures` into `TrialResult`; keep old records loading with accounting unknown
+    - _Requirements: 10.7, 10.9_
+  - [x] 11.7 Show open advisories as text in `TrialReport.tsx` and `Tombstone.tsx`
+    - _Requirements: 10.8_
+  - [x]* 11.8 Property test: accounting is complete exactly when the id sets are equal
+    - **Property 11** — _Validates: 10.4, 10.10_
+  - [x]* 11.9 Property test: an open advisory is never publishable
+    - **Property 12** — _Validates: 10.7, 10.10_
+  - [x]* 11.10 Property test: a witness on which corpse and risen agree fails validation
+    - **Property 13** — _Validates: 10.5, 10.10_
+  - [x]* 11.11 Property test: old records load with advisory accounting unknown
+    - **Property 14** — _Validates: 10.9_
+  - [x] 11.12 Re-run the `querystringify@0.0.4` resurrection through the worker with the advisory pipeline and commit the updated crypt record (never edited by hand); report the honest outcome
+    - _Requirements: 10.1, 10.3, 10.4, 10.7, 8.5, 8.7_
+
+- [x] 12. Check every claimed fix against the upstream oracle
+  - [x] 12.1 Add pure `src/lib/oracle.ts` (`OracleResult`, `UpstreamComparison`, `AttackInput`, `CheckedStatus`, `checkedStatus`, `survivingAttackInputs`, `firstFixedVersion`) with example tests
+    - _Requirements: 11.3, 11.7, 11.8, 11.9, 11.11_
+  - [x] 12.2 Add the `"fix-claimed-unverified"` disposition status and optional `oracle` field to `AdvisoryDisposition` in `src/lib/advisories.ts`; make `advisoriesClear` require every disposition to be `fixed` (a `fix-claimed-unverified` or `not-fixed` entry is not clear); keep `parseAdvisoryAccounting` and old records loading; extend `openAdvisoryLines`
+    - _Requirements: 11.7, 11.8, 11.10_
+  - [x] 12.3 Add a seeded `securityStrings()` set and `attackStringArb` to `src/lib/trial/arbitraries.ts` (Object.prototype member names plus `__proto__`/`constructor`/`prototype` injected into strings and object keys), keeping values JSON-serializable and seeding unchanged
+    - _Requirements: 11.5_
+  - [x] 12.4 Resolve and exhume the upstream fixed version in `resurrect.ts` using the existing `collectFacts` + `exhume` (same integrity check, same safe extraction, into an `oracle/` scratch subdirectory); write the corpse and upstream source paths into `advisories-input.json`; degrade to "no oracle" on any failure, recorded
+    - _Requirements: 11.1, 11.2, 11.3_
+  - [x] 12.5 Update the `necromancer` agent instructions: `advisories-input.json` now names the corpse source and the upstream fixed source per advisory; port the real upstream fix rather than inventing one; still never reason about an unsupplied advisory
+    - _Requirements: 11.2_
+  - [x] 12.6 In the trial, start a third child for the upstream fixed version when an oracle exists and exposes the affected export; run each `fixed` advisory's witnesses against it (risen agrees / diverges) and search for attack inputs (corpse vs upstream differ) recording `risenEqualsCorpse`; attach `oracleResults` to the `TrialResult`
+    - _Requirements: 11.4, 11.5, 11.6_
+  - [x] 12.7 Compute the checked disposition with `checkedStatus` and rewrite each `fixed` disposition: `open` becomes `not-fixed` carrying the surviving attack inputs, no oracle becomes `fix-claimed-unverified`; thread the result into the crypt record so `resurrectionStatus`/`advisoriesClear` gate publish/PR on it
+    - _Requirements: 11.7, 11.8, 11.9_
+  - [x] 12.8 State the per-advisory oracle disposition in plain words in `TrialReport.tsx` (`fixed` checked against upstream / `open` with the surviving inputs / `fix-claimed-unverified`); never show `fixed` for an unchecked claim
+    - _Requirements: 11.9_
+  - [x]* 12.9 Property test: a checked disposition is never `fixed` with a surviving attack input
+    - **Property 15** — _Validates: 11.6, 11.7, 11.11_
+  - [x]* 12.10 Property test: downgrading is monotonic
+    - **Property 16** — _Validates: 11.7, 11.11_
+  - [x]* 12.11 Property test: no oracle is never `fixed` and never publishable
+    - **Property 17** — _Validates: 11.3, 11.8, 11.11_
+  - [x]* 12.12 Property test: old records load with oracle result absent
+    - **Property 18** — _Validates: 11.10_
+  - [x] 12.13 Discard the current `crypt/querystringify@0.0.4` record and re-run its resurrection through the worker with the oracle pipeline (seed 42, ≤3 attempts, no `--publish`, no `--open-pr`, no hand edits); commit the updated record; report the honest outcome and whether `parse('toString=pwned').toString` is still `'pwned'`
+    - _Requirements: 11.1, 11.4, 11.6, 11.7, 11.9, 8.5, 8.7_
+
+- [ ] 13. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+  - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_

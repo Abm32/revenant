@@ -21,7 +21,7 @@
 
 'use strict';
 
-function stringifyPrimitive(v) {
+var stringifyPrimitive = function(v) {
   switch (typeof v) {
     case 'string':
       return v;
@@ -30,17 +30,14 @@ function stringifyPrimitive(v) {
       return v ? 'true' : 'false';
 
     case 'number':
-      // Preserved verbatim from the corpse: finite numbers are returned as
-      // numbers (not strings). encodeURIComponent coerces them downstream,
-      // so observable output is unchanged.
       return isFinite(v) ? v : '';
 
     default:
       return '';
   }
-}
+};
 
-module.exports = function (obj, sep, eq, name) {
+module.exports = function(obj, sep, eq, name) {
   sep = sep || '&';
   eq = eq || '=';
   if (obj === null) {
@@ -48,26 +45,20 @@ module.exports = function (obj, sep, eq, name) {
   }
 
   if (typeof obj === 'object') {
-    return Object.keys(obj)
-      .map(function (k) {
-        const ks = encodeURIComponent(stringifyPrimitive(k)) + eq;
-        if (Array.isArray(obj[k])) {
-          return obj[k]
-            .map(function (v) {
-              return ks + encodeURIComponent(stringifyPrimitive(v));
-            })
-            .join(sep);
-        }
+    return Object.keys(obj).map(function(k) {
+      var ks = encodeURIComponent(stringifyPrimitive(k)) + eq;
+      if (Array.isArray(obj[k])) {
+        return obj[k].map(function(v) {
+          return ks + encodeURIComponent(stringifyPrimitive(v));
+        }).join(sep);
+      } else {
         return ks + encodeURIComponent(stringifyPrimitive(obj[k]));
-      })
-      .filter(Boolean)
-      .join(sep);
+      }
+    }).filter(Boolean).join(sep);
+
   }
 
   if (!name) return '';
-  return (
-    encodeURIComponent(stringifyPrimitive(name)) +
-    eq +
-    encodeURIComponent(stringifyPrimitive(obj))
-  );
+  return encodeURIComponent(stringifyPrimitive(name)) + eq +
+         encodeURIComponent(stringifyPrimitive(obj));
 };

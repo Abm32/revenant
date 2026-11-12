@@ -167,7 +167,170 @@ Each property is one `fast-check` test tagged `Feature: revenant-hardening, Prop
 
 Properties 1–8 and 10 are new pure-function tests; Property 9 extends the crypt loader tests. The `revenant-core` properties (including Property 10 "a package agrees with itself") remain in force.
 
+11. **Accounting is complete exactly when the id sets are equal.** For any set of supplied advisory ids and any `advisories.json`, `accountingComplete` is true iff the set of ids the accounting covers equals the set of supplied ids (no missing id, no extra id, each exactly once). *Validates: Requirement 10.4, 10.10*
+12. **An open advisory is never publishable.** For any advisory accounting with at least one `not-fixed` entry or an `unknown` state, and any opt-in flags, the resurrection's advisory status is one that forbids publish and pull request. *Validates: Requirement 10.7, 10.10*
+13. **A witness on which corpse and risen agree fails validation.** For any witness outcome pair where corpse and risen agree (by the trial's own `outcomesAgree`), witness validation fails; and for any pair that differs with the predicate matching, it passes. *Validates: Requirement 10.5, 10.10*
+14. **Old records load with advisory accounting unknown.** For any crypt record written before this requirement (no `advisoryAccounting` field), the loader parses it and reports its advisory accounting as unknown, never as clear. *Validates: Requirement 10.9*
+
+15. **A checked disposition is never `fixed` with a surviving attack input.** For any oracle result, if any attack input has the risen package behaving like the corpse (risen agrees with corpse there), the pipeline's checked disposition for that advisory is not `fixed`. *Validates: Requirement 11.6, 11.7, 11.11*
+16. **Downgrading is monotonic.** For any oracle result classified `fixed`, adding an attack input on which risen equals corpse never leaves the checked disposition at `fixed` (it moves to `open`); adding an attack input on which risen and corpse differ never changes a `fixed` to anything worse. *Validates: Requirement 11.7, 11.11*
+17. **No oracle is never `fixed`.** For any advisory the necromancer marked `fixed` with no available oracle, the checked disposition is `fix-claimed-unverified`, never `fixed`; and a resurrection carrying any `fix-claimed-unverified` disposition is never publishable. *Validates: Requirement 11.3, 11.8, 11.11*
+18. **Old records load with oracle result absent.** For any crypt record written before Requirement 11 (no oracle fields on its dispositions), the loader parses it and reports every disposition's oracle result as absent, never as a passed oracle check. *Validates: Requirement 11.10*
+
+## Advisories carried through and accounted for (Requirement 10)
+
+This closes the defect in `crypt/querystringify@0.0.4`: the known OSV advisory was never given to the necromancer, so it reasoned from memory and the record claimed `risen` while still vulnerable. The fix carries the real advisories through and makes the pipeline check they were handled.
+
+### Advisory accounting model — `src/lib/advisories.ts` (new, pure)
+
+```ts
+/** One advisory carried into the resurrection, from OSV (Requirement 10.1). */
+export interface AdvisoryRecord {
+  id: string;
+  summary: string;
+  details: string;
+  fixedVersions: string[];
+}
+
+/** The necromancer's disposition of one advisory (Requirement 10.3). */
+export type AdvisoryDisposition =
+  | { id: string; status: "fixed"; exorcism?: string; rationale?: string }
+  | { id: string; status: "not-fixed"; reason: string };
+
+/** The whole advisory accounting carried in the crypt record (Requirement
+ *  10.7). `known: false` ⇒ OSV could not be reached (Requirement 10.6). */
+export type AdvisoryAccounting =
+  | { known: false; why: string }
+  | { known: true; supplied: string[]; dispositions: AdvisoryDisposition[] };
+
+/** True iff the accounted id set equals the supplied id set, each exactly once
+ *  (Property 11). Pure. */
+export function accountingComplete(supplied: string[], dispositions: AdvisoryDisposition[]): boolean;
+
+/** A resurrection is advisory-clear only when advisories are known and every
+ *  one is `fixed`. Any `not-fixed`, or unknown advisories, is NOT clear and so
+ *  never publishable (Property 12). Pure. */
+export function advisoriesClear(accounting: AdvisoryAccounting): boolean;
+
+/** The open (not-fixed or unknown) advisories as short text lines for the UI
+ *  (Requirement 10.8). Pure. */
+export function openAdvisoryLines(accounting: AdvisoryAccounting): string[];
+```
+
+### Carrying advisories to the necromancer — `src/worker/resurrect.ts`, `modernize.ts` (changed)
+
+The worker already has the corpse facts (`collectFacts`) including `advisories: Known<Advisory[]>`, but those carry only id/summary/severity. For the necromancer we need id, summary, details, and fixed versions, so a small source helper `fetchAdvisoryRecords(name, version)` in `src/lib/sources/osv.ts` fetches the full vuln detail (`details`, `affected[].ranges[].events[].fixed`). It returns `Known<AdvisoryRecord[]>` so an OSV failure degrades to unknown (Requirement 10.6), never to "none". The worker passes the result into `modernize`, which:
+
+1. Writes the supplied advisories to `advisories-input.json` in the scratch dir (verbatim data the necromancer reads — Requirement 10.1). When advisories are unknown, it writes a sentinel the necromancer is told to treat as "advisory data unavailable".
+2. Extends the necromancer prompt to state that `advisories-input.json` is the only source of truth about advisories and that it must write `risen/advisories.json` with exactly one entry per supplied id (Requirement 10.2, 10.3).
+3. After the necromancer returns, reads and validates `risen/advisories.json` with the pure `parseAdvisoryAccounting` + `accountingComplete`, and cross-checks every `fixed` entry that names an exorcism against the parsed `exorcisms.json` (Requirement 10.4). A mismatch throws `StageError('modernize', …)`.
+
+When advisories are unknown the necromancer is not required to produce a disposition file; the accounting is recorded as `{ known: false, why }` (Requirement 10.6).
+
+### Exorcism witnesses — `src/lib/trial/types.ts`, `modernize.ts`, `src/lib/trial/index.ts` (changed)
+
+`Exorcism` gains `witnesses: unknown[][]` — one or more argument arrays (Requirement 10.5). `parseExorcisms` requires a non-empty `witnesses` array of argument arrays. Backward compatibility: the existing fixture and the `querystring`/`flatten` exorcisms without witnesses are migrated; the parser rejects a witness-less exorcism so a claimed fix must always be demonstrable.
+
+Before the main trial loop, `runTrial` runs a **witness check** for every declared exorcism: for each witness it calls corpse and risen and requires `predicate(witness)` true AND `!outcomesAgree(corpse, risen)` (reusing the trial's own `outcomesAgree`, so the witness check and the trial share one notion of agreement). A witness that agrees, or whose predicate does not match, fails the trial stage via a possession-like `witnessFailures` list that makes the resurrection non-publishable. The pure decision is `witnessValid(predicateMatched, corpse, risen)` (Property 13).
+
+### Status and crypt record — `src/worker/rise.ts`, `src/lib/crypt.ts`, `TrialResult` (changed, additive)
+
+`TrialResult` gains optional `advisoryAccounting?: AdvisoryAccounting` and `witnessFailures?: { fn: string; input: unknown[]; why: string }[]` (optional so old records still parse — Requirement 10.9). `CryptRecord.status` gains `"open-advisory"`: `resurrectionStatus` returns `"open-advisory"` when advisories are not clear (and not already `possessed`). `publishDecision`/`pullRequestDecision` already gate on `status === "risen"`, so `"open-advisory"` is automatically never publishable (Requirement 10.7); the new status is added to their type so the gate is explicit. `recordEquivalence` is unchanged; a new pure `recordAdvisoryState(record)` returns `clear | open | unknown` for the UI.
+
+### UI — `TrialReport.tsx`, `Tombstone.tsx` (changed)
+
+The trial report adds an "Open advisories" section listing `openAdvisoryLines(accounting)` as text; the tombstone shows the open-advisory count/text alongside the existing crack encoding, so advisory state has a text equivalent (Requirement 10.8). Old records (accounting unknown) show "advisory accounting unknown" rather than implying clear.
+
+## Advisory-fix oracle (Requirement 11)
+
+This closes the second defect in `crypt/querystringify@0.0.4`: Requirement 10 made the necromancer *declare* `fixed` and supply a witness, but the witness only had to show corpse and risen differ *somewhere*, so a fix that only guards `__proto__` passed while `parse('toString=pwned').toString === 'pwned'` still holds. The fix is to judge every `fixed` claim against the upstream fixed version the advisory itself names, and to let the pipeline — not the necromancer — decide the final disposition.
+
+The guiding rules are unchanged: the oracle is exhumed with the same integrity check and safe extraction as the corpse and runs only inside a trial child process; the disposition decision is a pure function; no test hits the network or the real kiro-cli; no existing test, the trial, or the license gate is weakened.
+
+### Oracle model — `src/lib/oracle.ts` (new, pure)
+
+```ts
+import type { Outcome } from "./trial/types";
+
+/** How the risen package compares to the upstream fixed version on one input
+ *  (Requirement 11.4): risen agrees with the upstream fix, or diverges. */
+export interface UpstreamComparison {
+  input: unknown[];
+  risenAgreesWithUpstream: boolean; // outcomesAgree(risen, upstream)
+}
+
+/** One attack input and what happened on it (Requirement 11.5, 11.6).
+ *  `risenEqualsCorpse` is the dangerous case: the fix changed nothing there. */
+export interface AttackInput {
+  input: unknown[];
+  risenEqualsCorpse: boolean; // outcomesAgree(risen, corpse)
+}
+
+/** The oracle evidence gathered for one advisory, or its absence
+ *  (Requirement 11.3). `hasOracle: false` ⇒ no fixed version, or it could not
+ *  be fetched / exhumed / did not expose the affected export. */
+export type OracleResult =
+  | { hasOracle: false; why: string }
+  | {
+      hasOracle: true;
+      upstreamVersion: string;
+      export: string;                 // affected export the oracle exposes
+      witnesses: UpstreamComparison[]; // Requirement 11.4
+      attackInputs: AttackInput[];     // Requirement 11.5, 11.6
+    };
+
+/** The disposition the pipeline computes from oracle evidence, overriding the
+ *  necromancer's claim (Requirement 11.7, 11.8, 11.9). */
+export type CheckedStatus = "fixed" | "open" | "fix-claimed-unverified";
+
+/**
+ * The checked disposition for one advisory the necromancer claimed `fixed`.
+ * Pure (Properties 15-17):
+ *  - no oracle                        ⇒ "fix-claimed-unverified";
+ *  - any attack input risen==corpse   ⇒ "open" (fix incomplete);
+ *  - any witness risen diverges       ⇒ "open" (fix wrong where declared);
+ *  - oracle present, every attack input risen!=corpse, every witness agrees
+ *                                     ⇒ "fixed".
+ */
+export function checkedStatus(result: OracleResult): CheckedStatus;
+
+/** The attack inputs on which the fix failed (risen still equals corpse), for
+ *  the record and the report (Requirement 11.6, 11.7, 11.9). Pure. */
+export function survivingAttackInputs(result: OracleResult): unknown[][];
+```
+
+`checkedStatus` is the single pure decision all three properties test. It never reads the necromancer's self-declared status; it reads only oracle behaviour. The only value that can produce `"fixed"` is an `OracleResult` with `hasOracle: true`, no surviving attack input, and every witness agreeing with upstream.
+
+### Carrying the oracle version — `src/lib/sources/osv.ts`, `src/worker/exhume.ts`, `resurrect.ts`, `modernize.ts` (changed)
+
+`AdvisoryRecord.fixedVersions` is already parsed from OSV. A small pure helper `firstFixedVersion(fixedVersions)` (in `oracle.ts`) picks the lowest fixed version by semver as the oracle target; when the list is empty there is no oracle (Requirement 11.3). The worker resolves that exact version through the existing `collectFacts`/registry path to get its tarball URL and integrity, then calls the *existing* `exhume` into a sibling scratch subdirectory `oracle/<name>@<fixed>` — same integrity check, same safe extraction, same license gate skipped only because the oracle is never published (it is read for comparison only, never forked). The oracle source is additionally written where the necromancer can read it (`oracle-source/`), and the necromancer prompt is extended to say that `advisories-input.json` now carries, per advisory, the corpse source path and the upstream fixed source path so it can port the real fix (Requirement 11.2). A fetch or exhume failure degrades to "no oracle" and is recorded (Requirement 11.3), never to a passed check.
+
+### Oracle check in the trial — `src/lib/trial/index.ts`, `runner.ts`, `arbitraries.ts` (changed)
+
+The trial already starts corpse and risen child processes with `withPackagePair`. For the oracle check it additionally starts a third child for the upstream fixed version (same `PackageProcess`, same isolation) *only when* an oracle was exhumed and exposes the affected export (checked against the ground-truth exports of the oracle). Then, per advisory the necromancer marked `fixed`:
+
+1. **Witnesses (Requirement 11.4).** Run each of that advisory's exorcism witnesses against corpse, risen, and upstream; record `risenAgreesWithUpstream = outcomesAgree(risen, upstream)`. Witness-level only; no whole-API equivalence with upstream is demanded.
+2. **Attack-input search (Requirement 11.5, 11.6).** Generate inputs for the affected export with the existing arbitraries, augmented by a new `securityStrings` set — `Object.getOwnPropertyNames(Object.prototype)` plus `'__proto__'`, `'constructor'`, `'prototype'` — injected into generated strings and object keys. For each input, call corpse and upstream; when they differ, the input is an attack input, and we additionally record `risenEqualsCorpse = outcomesAgree(risen, corpse)`. A surviving attack input is one with `risenEqualsCorpse === true` (Requirement 11.6).
+
+The security-string injection lives in `arbitraries.ts` as a pure `securityStrings()` constant and an `attackStringArb` that mixes them into the existing `stringArb`; the attack-input generation stays seeded and reproducible like every other generator (Property 12 unchanged). The upstream child runs untrusted code only in the child process, as the corpse and risen already do.
+
+The trial produces, per claimed-`fixed` advisory, an `OracleResult`, attaches them to the `TrialResult`, and runs them through `checkedStatus` to compute the final per-advisory disposition. A `not-fixed` necromancer disposition is left as-is (it was never a claim of safety). The resulting accounting is what `rise.ts` stores and what `advisoriesClear` reads.
+
+### Status and crypt record — `src/lib/advisories.ts`, `src/worker/rise.ts`, `src/lib/crypt.ts`, `TrialResult` (changed, additive)
+
+`AdvisoryDisposition`'s `fixed` variant gains an optional `oracle?: OracleResult` and the pipeline rewrites each `fixed` disposition's effective status to the `checkedStatus`:
+- `"fixed"` stays `fixed`;
+- `"open"` becomes a `not-fixed` disposition carrying the surviving attack inputs as its reason, so `advisoriesClear` already treats it as open (Requirement 11.7) with no new status needed;
+- `"fix-claimed-unverified"` becomes a new disposition status `"fix-claimed-unverified"`, which `advisoriesClear` treats as *not clear* (Requirement 11.8), so the resurrection is `open-advisory` and never publishable.
+
+`advisoriesClear` therefore becomes: known, complete, and **every disposition is `fixed`** — a `fix-claimed-unverified` or `not-fixed` disposition is not clear. This keeps the existing `open-advisory` status doing the non-publishable work (Requirement 11.8) rather than inventing a parallel gate. `TrialResult` gains an optional `oracleResults?: OracleResult[]` for the report; old records without it parse unchanged and show the oracle as absent (Requirement 11.10). `recordAdvisoryState` and `recordPublishable` are unchanged in signature; `fix-claimed-unverified` flows through them as "open / not publishable".
+
+### UI — `TrialReport.tsx` (changed)
+
+The trial report's advisory section states, per advisory, one of three plain-words lines (Requirement 11.9): "fixed (checked against upstream `<name>@<fixed>`)", "open — still vulnerable on N input(s): …", or "fix claimed but unverified (no upstream fixed version available)". It never prints "fixed" for a `fix-claimed-unverified` disposition.
+
 ## Error handling
+
 
 - The ground-truth probe is a child process; a crash or timeout is an autopsy-stage failure recorded in the stage log, never a parent crash (Requirement 2.2, 2.3).
 - Surface schema and reconciliation failures are retried a bounded number of times; on exhaustion the autopsy stage fails with the final unmet checks recorded (Requirement 3.4).

@@ -23,11 +23,29 @@ export type Classification = "agree" | "exorcised" | "possession";
 /** A declared, justified intended difference (Requirement 7.5). Read from
  *  `.morgue/<name>@<version>/risen/exorcisms.json`. `when` is JavaScript
  *  predicate source over the argument array `args`; it is evaluated only
- *  inside the trial child process (security note in design.md), never here. */
+ *  inside the trial child process (security note in design.md), never here.
+ *
+ *  `witnesses` (revenant-hardening Requirement 10.5) are one or more concrete
+ *  argument arrays that demonstrate the intended difference. The trial runs
+ *  each witness against corpse and risen and requires that the predicate
+ *  matches it AND that corpse and risen really differ on it; a witness that
+ *  agrees means the claimed fix changes nothing observable and fails the
+ *  trial. */
 export interface Exorcism {
   fn: string;
   when: string;
   reason: string;
+  witnesses: unknown[][];
+}
+
+/** A witness that failed validation (revenant-hardening Requirement 10.5): the
+ *  function, the witness input, and why it failed (the predicate did not match
+ *  it, or corpse and risen agreed on it). Makes the resurrection
+ *  non-publishable. */
+export interface WitnessFailure {
+  fn: string;
+  input: unknown[];
+  why: string;
 }
 
 /** A recorded unexplained difference (Requirement 7.4): the function, the
@@ -85,6 +103,23 @@ export interface TrialResult {
    *  against (revenant-hardening Requirement 2.4, 3.5). Optional for backward
    *  compatibility; set by the worker. */
   groundTruthExports?: GroundTruthExport[];
+  /** The advisory accounting carried through the resurrection (revenant-
+   *  hardening Requirement 10.7). Optional so records written before that
+   *  requirement still parse; a record WITHOUT it is treated as advisory
+   *  accounting unknown, never as clear (Requirement 10.9). Set by the worker,
+   *  not by `runTrial`. */
+  advisoryAccounting?: AdvisoryAccounting;
+  /** Exorcism witnesses that failed validation (revenant-hardening Requirement
+   *  10.5): a non-empty list means a claimed fix did not actually change
+   *  observable behaviour, which fails the trial stage. Optional for backward
+   *  compatibility; `runTrial` always populates it (possibly empty). */
+  witnessFailures?: WitnessFailure[];
+  /** The upstream-oracle evidence for each advisory the necromancer claimed
+   *  `fixed` (revenant-hardening Requirement 11.4-11.6). Optional: present only
+   *  when an oracle was exhumed, and absent on records written before
+   *  Requirement 11, which are treated as oracle-absent — never as a passed
+   *  check (Requirement 11.10). Set by `runTrial`. */
+  oracleResults?: OracleResult[];
 }
 
 // Coverage and ground-truth types are defined in their own modules; they are
@@ -94,6 +129,8 @@ export interface TrialResult {
 
 import type { Coverage } from "./coverage";
 import type { GroundTruthExport } from "./exports";
+import type { AdvisoryAccounting } from "../advisories";
+import type { OracleResult } from "../oracle";
 
 /** One message sent from the harness to a package child process. */
 export interface CallRequest {

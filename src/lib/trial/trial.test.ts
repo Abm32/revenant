@@ -31,7 +31,7 @@ const driftSurface = {
 };
 
 const driftExorcisms: Exorcism[] = [
-  { fn: "greet", when: "true", reason: "friendlier greeting copy" },
+  { fn: "greet", when: "true", reason: "friendlier greeting copy", witnesses: [["world"]] },
 ];
 
 const opts = { seed: 42, numRuns: 60, callTimeoutMs: 2000 };

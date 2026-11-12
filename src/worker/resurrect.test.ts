@@ -175,6 +175,7 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
         repoRoot,
         numRuns: 25,
         collectFacts: async (_dep: Dep) => facts,
+        fetchAdvisoryRecords: async () => ({ known: true, value: [] }),
         prepareAgents: () => {},
       },
     );
@@ -207,7 +208,7 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
     await expect(
       runResurrection(
         { name: "demo", range: "1.0.0", seed: 1, flags: {}, recordFailures: false },
-        { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, prepareAgents: () => {} },
+        { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, fetchAdvisoryRecords: async () => ({ known: true, value: [] }), prepareAgents: () => {} },
       ),
     ).rejects.toMatchObject({ name: "StageError", stage: "exhume" });
   }, 30_000);
@@ -222,7 +223,7 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
 
     const outcome = await runResurrection(
       { name: "demo", range: "1.0.0", seed: 1, flags: {}, recordFailures: true },
-      { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, prepareAgents: () => {} },
+      { spawn: pipelineSpawner(), fetchImpl, repoRoot, collectFacts: async () => facts, fetchAdvisoryRecords: async () => ({ known: true, value: [] }), prepareAgents: () => {} },
     );
     expect(outcome.status).toBe("failed");
     const rec = JSON.parse(readFileSync(outcome.recordPath, "utf8"));
@@ -231,4 +232,251 @@ describe("runResurrection: full wiring (Requirement 6.6)", () => {
     expect(rec.stages).toHaveLength(1);
     expect(rec.stages[0].outcome).toBe("failed");
   }, 30_000);
+});
+
+// --- upstream-oracle check (revenant-hardening Requirement 11) ---------------
+
+/** A vulnerable querystring parser: a bracket assignment lets any key override
+ *  built-in properties (`toString=pwned` => result.toString === 'pwned'). */
+const CORPSE_QS =
+  "'use strict';\n" +
+  "function parse(q){var re=/([^=?&]+)=?([^&]*)/g,r={},p;" +
+  "while((p=re.exec(q))){r[decodeURIComponent(p[1])]=decodeURIComponent(p[2]);}return r;}\n" +
+  "exports.parse = parse;\n";
+
+/** The real upstream fix: refuse to override an existing (incl. inherited) key.
+ *  `toString=pwned` leaves result.toString as the built-in function. */
+const ORACLE_QS =
+  "'use strict';\n" +
+  "function parse(q){var re=/([^=?&]+)=?([^&]*)/g,r={},p;" +
+  "while((p=re.exec(q))){var k=decodeURIComponent(p[1]);if(k in r)continue;r[k]=decodeURIComponent(p[2]);}return r;}\n" +
+  "exports.parse = parse;\n";
+
+/** A flawed fix that only guards `__proto__` — exactly the querystringify
+ *  defect. `toString=pwned` still pollutes, so risen still equals the corpse on
+ *  that attack input. */
+const RISEN_QS_FLAWED =
+  "'use strict';\n" +
+  "function parse(q){var re=/([^=?&]+)=?([^&]*)/g,r={},p;" +
+  "while((p=re.exec(q))){var k=decodeURIComponent(p[1]),v=decodeURIComponent(p[2]);" +
+  "if(k==='__proto__'){Object.defineProperty(r,k,{value:v,enumerable:true,writable:true,configurable:true});}else{r[k]=v;}}return r;}\n" +
+  "exports.parse = parse;\n";
+
+/** A correct minimal fix: refuse to override any built-in prototype member
+ *  (including `__proto__`), but keep the corpse's last-write-wins behaviour for
+ *  ordinary keys. It agrees with the upstream oracle on every built-in-override
+ *  attack input, yet differs from the corpse only on those keys (all declared
+ *  in the exorcism), so the trial finds no possession. */
+const RISEN_QS_GOOD =
+  "'use strict';\n" +
+  "var PROTO = Object.getOwnPropertyNames(Object.prototype).concat(['__proto__','constructor','prototype']);\n" +
+  "function parse(q){var re=/([^=?&]+)=?([^&]*)/g,r={},p;" +
+  "while((p=re.exec(q))){var k=decodeURIComponent(p[1]),v=decodeURIComponent(p[2]);" +
+  "if(PROTO.indexOf(k)!==-1)continue;r[k]=v;}return r;}\n" +
+  "exports.parse = parse;\n";
+
+function buildQsTarball(indexBody: string): Buffer {
+  return gzipSync(
+    Buffer.concat([
+      tarEntry("package/index.js", indexBody),
+      tarEntry("package/package.json", JSON.stringify({ name: "demo", main: "index.js" })),
+      tarEntry("package/LICENSE", "MIT\n"),
+      Buffer.alloc(1024, 0),
+    ]),
+  );
+}
+
+describe("runResurrection: upstream-oracle check (Requirement 11)", () => {
+  it("downgrades a fixed claim to open-advisory when an attack input survives", async () => {
+    const corpseTar = buildQsTarball(CORPSE_QS);
+    const oracleTar = buildQsTarball(ORACLE_QS);
+
+    const corpseFacts = fakeFacts(corpseTar, "MIT");
+    corpseFacts.advisories = { known: true, value: [] };
+    const oracleFacts = fakeFacts(oracleTar, "MIT");
+    oracleFacts.resolvedVersion = "2.0.0";
+    oracleFacts.tarballUrl = "https://registry.npmjs.org/demo/-/demo-2.0.0.tgz";
+
+    // collectFacts returns the corpse facts for the corpse range and the oracle
+    // facts for the fixed version (2.0.0).
+    const collectFacts = async (dep: Dep): Promise<DependencyFacts> =>
+      dep.range === "2.0.0" ? oracleFacts : corpseFacts;
+
+    // fetch dispatches by tarball URL so corpse and oracle get the right bytes.
+    const fetchImpl: FetchLike = async (url: string) => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => toArrayBuffer(url.includes("2.0.0") ? oracleTar : corpseTar),
+    });
+
+    // The coroner declares `parse(string)`; the necromancer writes the flawed
+    // risen and an advisories.json + exorcisms.json claiming the fix, with a
+    // __proto__ witness (on which corpse and risen genuinely differ).
+    const spawn: Spawner = async (command, options) => {
+      if (command === "kiro-cli" && options.args.includes("--version")) {
+        return { code: 0, signal: null, stdout: "kiro-cli 2.0.1\n", stderr: "", timedOut: false };
+      }
+      if (options.args.includes("coroner")) {
+        writeFileSync(join(options.cwd, "autopsy.md"), "# autopsy\n");
+        writeFileSync(
+          join(options.cwd, "surface.json"),
+          JSON.stringify({
+            entry: "index.js",
+            exports: [{ name: "parse", arity: 1, params: ["string"] }],
+          }),
+        );
+        return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
+      }
+      if (options.args.includes("necromancer")) {
+        const risen = join(options.cwd, "risen");
+        mkdirSync(risen, { recursive: true });
+        writeFileSync(join(risen, "package.json"), JSON.stringify({ name: "demo", main: "index.js" }));
+        writeFileSync(join(risen, "index.js"), RISEN_QS_FLAWED);
+        writeFileSync(
+          join(risen, "exorcisms.json"),
+          JSON.stringify([
+            {
+              fn: "parse",
+              when: "(args)=>typeof args[0]==='string'&&/(^|&)__proto__=/.test(args[0])",
+              reason: "GHSA-demo prototype pollution: risen captures __proto__ as data",
+              witnesses: [["__proto__=x"]],
+            },
+          ]),
+        );
+        writeFileSync(
+          join(risen, "advisories.json"),
+          JSON.stringify([{ id: "GHSA-demo", status: "fixed", exorcism: "proto guard" }]),
+        );
+        return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
+      }
+      return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
+    };
+
+    const outcome = await runResurrection(
+      { name: "demo", range: "1.0.0", seed: 42, flags: { publish: true }, recordFailures: false },
+      {
+        spawn,
+        fetchImpl,
+        repoRoot,
+        numRuns: 150,
+        collectFacts,
+        fetchAdvisoryRecords: async () => ({
+          known: true,
+          value: [
+            {
+              id: "GHSA-demo",
+              summary: "Prototype Pollution",
+              details: "override built-in properties",
+              fixedVersions: ["2.0.0"],
+            },
+          ],
+        }),
+        prepareAgents: () => {},
+      },
+    );
+
+    // The necromancer claimed `fixed`, but the oracle found `toString=pwned`
+    // (and friends) still pollute the risen result exactly like the corpse, so
+    // the pipeline downgrades the disposition and the resurrection is not
+    // publishable (Requirement 11.6, 11.7).
+    expect(outcome.status).toBe("open-advisory");
+    const rec = JSON.parse(readFileSync(outcome.recordPath, "utf8"));
+    const dispo = rec.trial.advisoryAccounting.dispositions[0];
+    expect(dispo.id).toBe("GHSA-demo");
+    expect(dispo.status).toBe("not-fixed");
+    expect(dispo.attackInputs.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("keeps a fixed claim fixed when the risen fix matches the upstream oracle", async () => {
+    const corpseTar = buildQsTarball(CORPSE_QS);
+    const oracleTar = buildQsTarball(ORACLE_QS);
+
+    const corpseFacts = fakeFacts(corpseTar, "MIT");
+    corpseFacts.advisories = { known: true, value: [] };
+    const oracleFacts = fakeFacts(oracleTar, "MIT");
+    oracleFacts.resolvedVersion = "2.0.0";
+    oracleFacts.tarballUrl = "https://registry.npmjs.org/demo/-/demo-2.0.0.tgz";
+
+    const collectFacts = async (dep: Dep): Promise<DependencyFacts> =>
+      dep.range === "2.0.0" ? oracleFacts : corpseFacts;
+    const fetchImpl: FetchLike = async (url: string) => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => toArrayBuffer(url.includes("2.0.0") ? oracleTar : corpseTar),
+    });
+
+    // The necromancer ports the REAL upstream fix (`key in result`), so risen
+    // agrees with the oracle on every attack input.
+    const spawn: Spawner = async (command, options) => {
+      if (command === "kiro-cli" && options.args.includes("--version")) {
+        return { code: 0, signal: null, stdout: "kiro-cli 2.0.1\n", stderr: "", timedOut: false };
+      }
+      if (options.args.includes("coroner")) {
+        writeFileSync(join(options.cwd, "autopsy.md"), "# autopsy\n");
+        writeFileSync(
+          join(options.cwd, "surface.json"),
+          JSON.stringify({
+            entry: "index.js",
+            exports: [{ name: "parse", arity: 1, params: ["string"] }],
+          }),
+        );
+        return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
+      }
+      if (options.args.includes("necromancer")) {
+        const risen = join(options.cwd, "risen");
+        mkdirSync(risen, { recursive: true });
+        writeFileSync(join(risen, "package.json"), JSON.stringify({ name: "demo", main: "index.js" }));
+        writeFileSync(join(risen, "index.js"), RISEN_QS_GOOD);
+        writeFileSync(
+          join(risen, "exorcisms.json"),
+          JSON.stringify([
+            {
+              fn: "parse",
+              when:
+                "(args)=>{if(typeof args[0]!=='string')return false;" +
+                "var re=/([^=?&]+)=?([^&]*)/g,m,proto=Object.getOwnPropertyNames(Object.prototype).concat(['__proto__','constructor','prototype']);" +
+                "while((m=re.exec(args[0]))){try{if(proto.indexOf(decodeURIComponent(m[1]))!==-1)return true;}catch(e){}}return false;}",
+              reason: "GHSA-demo prototype pollution: risen refuses to override existing keys",
+              witnesses: [["toString=pwned"], ["valueOf=y"]],
+            },
+          ]),
+        );
+        writeFileSync(
+          join(risen, "advisories.json"),
+          JSON.stringify([{ id: "GHSA-demo", status: "fixed", exorcism: "key-in-result guard" }]),
+        );
+        return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
+      }
+      return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false };
+    };
+
+    const outcome = await runResurrection(
+      { name: "demo", range: "1.0.0", seed: 42, flags: {}, recordFailures: false },
+      {
+        spawn,
+        fetchImpl,
+        repoRoot,
+        numRuns: 150,
+        collectFacts,
+        fetchAdvisoryRecords: async () => ({
+          known: true,
+          value: [
+            {
+              id: "GHSA-demo",
+              summary: "Prototype Pollution",
+              details: "override built-in properties",
+              fixedVersions: ["2.0.0"],
+            },
+          ],
+        }),
+        prepareAgents: () => {},
+      },
+    );
+
+    expect(outcome.status).toBe("risen");
+    const rec = JSON.parse(readFileSync(outcome.recordPath, "utf8"));
+    const dispo = rec.trial.advisoryAccounting.dispositions[0];
+    expect(dispo.status).toBe("fixed");
+    expect(dispo.oracle.hasOracle).toBe(true);
+  }, 60_000);
 });

@@ -201,6 +201,43 @@ export interface PackagePair {
 }
 
 /**
+ * Start a corpse, a risen, and (optionally) an upstream fixed-version process,
+ * run `body`, then always terminate every child and remove the temporary child
+ * module — even when `body` throws. The upstream process is used only by the
+ * advisory-fix oracle check (revenant-hardening Requirement 11.4-11.6); when no
+ * oracle is supplied only corpse and risen are started, so the common path is
+ * unchanged.
+ */
+export async function withPackageTrio<T>(
+  corpseDir: string,
+  corpseEntry: string,
+  risenDir: string,
+  risenEntry: string,
+  upstream: { dir: string; entry: string } | undefined,
+  body: (trio: { corpse: PackageProcess; risen: PackageProcess; upstream?: PackageProcess }) => Promise<T>,
+): Promise<T> {
+  const built = buildChildModule();
+  let corpse: PackageProcess | undefined;
+  let risen: PackageProcess | undefined;
+  let up: PackageProcess | undefined;
+  try {
+    [corpse, risen] = await Promise.all([
+      PackageProcess.start(built.path, corpseDir, corpseEntry),
+      PackageProcess.start(built.path, risenDir, risenEntry),
+    ]);
+    if (upstream) {
+      up = await PackageProcess.start(built.path, upstream.dir, upstream.entry);
+    }
+    return await body({ corpse, risen, upstream: up });
+  } finally {
+    corpse?.dispose();
+    risen?.dispose();
+    up?.dispose();
+    built.cleanup();
+  }
+}
+
+/**
  * Start a corpse and a risen process, run `body`, then always terminate both
  * children and remove the temporary child module — even when `body` throws.
  *

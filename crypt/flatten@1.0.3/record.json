@@ -1,0 +1,87 @@
+{
+  "corpse": {
+    "name": "flatten",
+    "version": "1.0.3"
+  },
+  "risen": {
+    "source": "crypt/flatten@1.0.3/risen",
+    "publishedAs": null
+  },
+  "status": "risen",
+  "stages": [
+    {
+      "stage": "exhume",
+      "startedAt": "2026-11-12T06:48:41.106Z",
+      "endedAt": "2026-11-12T06:48:41.131Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "autopsy",
+      "startedAt": "2026-11-12T06:48:41.131Z",
+      "endedAt": "2026-11-12T06:50:21.560Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "modernize",
+      "startedAt": "2026-11-12T06:50:21.560Z",
+      "endedAt": "2026-11-12T06:51:40.939Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "trial",
+      "startedAt": "2026-11-12T06:51:40.939Z",
+      "endedAt": "2026-11-12T06:51:40.994Z",
+      "outcome": "ok"
+    }
+  ],
+  "trial": {
+    "seed": 42,
+    "isolation": "child-process",
+    "functionsVerified": 1,
+    "functionsUnverified": 0,
+    "inputsRun": 200,
+    "possessions": [],
+    "exorcisms": [],
+    "unverifiedSurface": [],
+    "selfAgreement": [
+      {
+        "fn": "default",
+        "agreed": true
+      }
+    ],
+    "coverage": {
+      "perFunction": [
+        {
+          "name": "default",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "default",
+            "exercised": [
+              0,
+              1
+            ],
+            "omitted": []
+          }
+        }
+      ],
+      "functionsVerified": 1,
+      "functionsUnverified": 0,
+      "fullyCovered": true
+    },
+    "witnessFailures": [],
+    "coronerAttempts": 2,
+    "groundTruthExports": [
+      {
+        "name": "default",
+        "arity": 2
+      }
+    ],
+    "advisoryAccounting": {
+      "known": true,
+      "supplied": [],
+      "dispositions": []
+    }
+  },
+  "kiroCliVersion": "kiro-cli 2.0.1"
+}

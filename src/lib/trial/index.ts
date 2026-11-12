@@ -10,10 +10,10 @@
 // are reported as unverified and not counted (Requirement 7.6).
 
 import fc from "fast-check";
-import { argsArbitrary, generateInputs } from "./arbitraries";
+import { argsArbitrary, generateAttackInputs, generateInputs } from "./arbitraries";
 import { summarizeCoverage } from "./coverage";
 import { classify, outcomesAgree } from "./diff";
-import { PackageProcess, withPackagePair, DEFAULT_CALL_TIMEOUT_MS } from "./runner";
+import { PackageProcess, withPackageTrio, DEFAULT_CALL_TIMEOUT_MS } from "./runner";
 import {
   parseSurface,
   partitionSurface,
@@ -28,7 +28,10 @@ import type {
   Possession,
   SelfAgreement,
   TrialResult,
+  WitnessFailure,
 } from "./types";
+import { witnessValid } from "../advisories";
+import type { AttackInput, OracleResult, UpstreamComparison } from "../oracle";
 
 /** Inputs generated per exported function (Requirement 7.2: at least 200). */
 export const INPUTS_PER_FUNCTION = 200;
@@ -39,6 +42,30 @@ export interface TrialOptions {
   numRuns?: number;
   /** Per-call timeout in milliseconds. */
   callTimeoutMs?: number;
+}
+
+/** One advisory the necromancer claimed `fixed`, mapped to the affected export
+ *  and the witnesses declared for it, for the upstream-oracle check
+ *  (revenant-hardening Requirement 11.4). */
+export interface OracleAdvisory {
+  id: string;
+  /** The affected export to compare across corpse, risen, and upstream. */
+  fn: string;
+  /** Witness inputs declared for this advisory (from its exorcisms). */
+  witnesses: unknown[][];
+}
+
+/** The upstream fixed version to check `fixed` claims against (revenant-
+ *  hardening Requirement 11.1, 11.4-11.6). Absent when no oracle was exhumed.
+ *  `dir`/`entry` locate the exhumed upstream package for a third child
+ *  process; `exports` are its ground-truth export names so the trial only
+ *  compares exports the oracle actually exposes. */
+export interface OracleSpec {
+  version: string;
+  dir: string;
+  entry: string;
+  exports: string[];
+  advisories: OracleAdvisory[];
 }
 
 /** Outcome pair for one input, used when accumulating per-function results. */
@@ -197,6 +224,125 @@ async function selfAgrees(
 }
 
 /**
+ * Validate every declared exorcism's witnesses against the corpse/risen pair
+ * (revenant-hardening Requirement 10.5). For each witness, the exorcism's
+ * predicate must match it AND the corpse and risen outcomes must really differ
+ * on it (decided with the trial's own `outcomesAgree`, so the witness check and
+ * the trial share one notion of agreement). A witness that agrees, or whose
+ * predicate does not match, is a `WitnessFailure`: a claimed fix that changes
+ * nothing observable is not a real fix. Returns the list of failures (empty
+ * when every witness is a genuine difference).
+ */
+async function checkWitnesses(
+  pair: { corpse: PackageProcess; risen: PackageProcess },
+  exorcisms: Exorcism[],
+  opts: Required<TrialOptions>,
+): Promise<WitnessFailure[]> {
+  const failures: WitnessFailure[] = [];
+  for (const ex of exorcisms) {
+    for (const witness of ex.witnesses) {
+      const [corpse, risen, predicateMatched] = await Promise.all([
+        pair.corpse.call(ex.fn, witness, opts.callTimeoutMs),
+        pair.risen.call(ex.fn, witness, opts.callTimeoutMs),
+        pair.risen.evaluatePredicate(ex.when, witness, opts.callTimeoutMs),
+      ]);
+      const agreed = outcomesAgree(corpse, risen);
+      if (!witnessValid(predicateMatched, agreed)) {
+        failures.push({
+          fn: ex.fn,
+          input: witness,
+          why: !predicateMatched
+            ? "exorcism predicate does not match its own witness"
+            : "corpse and risen agree on the witness: the claimed fix changes nothing observable",
+        });
+      }
+    }
+  }
+  return failures;
+}
+
+/**
+ * Run the upstream-oracle check for every advisory the necromancer claimed
+ * `fixed` (revenant-hardening Requirement 11.4-11.6). For each such advisory,
+ * when the oracle exposes the affected export:
+ *
+ *  - every declared witness is run against corpse, risen, and upstream, and the
+ *    witness is classified *risen agrees with upstream fix* or *risen diverges*
+ *    (Requirement 11.4) — witness-level only, never whole-API equivalence;
+ *  - attack inputs are searched for by generating security-biased inputs for
+ *    the affected export and keeping those on which the corpse and the upstream
+ *    fixed version differ (Requirement 11.5); for each, whether the risen
+ *    package still behaves like the corpse (`risenEqualsCorpse`) is recorded
+ *    (Requirement 11.6).
+ *
+ * An advisory whose affected export the oracle does not expose is recorded with
+ * `hasOracle: false` (Requirement 11.3): the absence of a comparable export is
+ * never evidence the fix is correct. The upstream child runs untrusted code
+ * only in its own process, exactly as the corpse and risen do.
+ */
+async function checkOracle(
+  trio: { corpse: PackageProcess; risen: PackageProcess; upstream: PackageProcess },
+  oracle: OracleSpec,
+  surface: Surface,
+  opts: Required<TrialOptions>,
+): Promise<OracleResult[]> {
+  const exposed = new Set(oracle.exports);
+  const results: OracleResult[] = [];
+
+  for (const adv of oracle.advisories) {
+    if (!exposed.has(adv.fn)) {
+      results.push({
+        id: adv.id,
+        hasOracle: false,
+        why: `upstream ${oracle.version} does not expose the affected export ${adv.fn}`,
+      });
+      continue;
+    }
+
+    // Witnesses: risen vs upstream on each declared witness (Requirement 11.4).
+    const witnesses: UpstreamComparison[] = [];
+    for (const witness of adv.witnesses) {
+      const [risen, upstream] = await Promise.all([
+        trio.risen.call(adv.fn, witness, opts.callTimeoutMs),
+        trio.upstream.call(adv.fn, witness, opts.callTimeoutMs),
+      ]);
+      witnesses.push({ input: witness, risenAgreesWithUpstream: outcomesAgree(risen, upstream) });
+    }
+
+    // Attack inputs: inputs on which corpse and upstream differ, with whether
+    // risen still behaves like the corpse there (Requirement 11.5, 11.6).
+    const attackInputs: AttackInput[] = [];
+    const exp = surface.exports.find((e) => e.name === adv.fn);
+    const verifiable: VerifiableExport | undefined = exp
+      ? { name: exp.name, arity: exp.arity, params: exp.params }
+      : undefined;
+    if (verifiable) {
+      const inputs = generateAttackInputs(verifiable, opts.seed, opts.numRuns);
+      for (const input of inputs) {
+        const [corpse, upstream] = await Promise.all([
+          trio.corpse.call(adv.fn, input, opts.callTimeoutMs),
+          trio.upstream.call(adv.fn, input, opts.callTimeoutMs),
+        ]);
+        if (outcomesAgree(corpse, upstream)) continue; // not an attack input
+        const risen = await trio.risen.call(adv.fn, input, opts.callTimeoutMs);
+        attackInputs.push({ input, risenEqualsCorpse: outcomesAgree(risen, corpse) });
+      }
+    }
+
+    results.push({
+      id: adv.id,
+      hasOracle: true,
+      upstreamVersion: oracle.version,
+      export: adv.fn,
+      witnesses,
+      attackInputs,
+    });
+  }
+
+  return results;
+}
+
+/**
  * Run the full trial against a started corpse/risen pair. Pure orchestration
  * over the two processes; does no spawning itself (callers use
  * `withPackagePair`). Returns the trial counts and detail.
@@ -212,6 +358,7 @@ export async function runTrial(
   surface: Surface,
   exorcisms: Exorcism[],
   options: TrialOptions,
+  oracle?: { spec: OracleSpec; upstream: PackageProcess },
 ): Promise<TrialResult> {
   const opts: Required<TrialOptions> = {
     seed: options.seed,
@@ -264,6 +411,23 @@ export async function runTrial(
   const plans = surface.exports.map(planExport);
   const coverage = summarizeCoverage(plans, selfAgreed);
 
+  // Witness check (revenant-hardening Requirement 10.5): every declared
+  // exorcism must demonstrate a genuine corpse-vs-risen difference on each of
+  // its witnesses. A failure here means a claimed fix is not real.
+  const witnessFailures = await checkWitnesses(pair, exorcisms, opts);
+
+  // Upstream-oracle check (revenant-hardening Requirement 11.4-11.6): judge
+  // every `fixed` claim against the upstream fixed version the advisory names.
+  // Only runs when an oracle was exhumed and a third child was started.
+  const oracleResults = oracle
+    ? await checkOracle(
+        { corpse: pair.corpse, risen: pair.risen, upstream: oracle.upstream },
+        oracle.spec,
+        surface,
+        opts,
+      )
+    : undefined;
+
   return {
     seed: opts.seed,
     isolation: "child-process",
@@ -275,6 +439,8 @@ export async function runTrial(
     unverifiedSurface,
     selfAgreement,
     coverage,
+    witnessFailures,
+    ...(oracleResults ? { oracleResults } : {}),
   };
 }
 
@@ -283,6 +449,11 @@ export async function runTrial(
  * and always terminate the children afterwards. `surfaceJson` is the raw
  * parsed `surface.json`; `exorcisms` is the parsed `exorcisms.json` (may be
  * empty).
+ *
+ * When `oracle` is supplied, a third child process is started for the upstream
+ * fixed version and the advisory-fix oracle check runs against it (revenant-
+ * hardening Requirement 11.4-11.6). Without it only corpse and risen run, so
+ * the common path is unchanged.
  */
 export async function trial(
   corpseDir: string,
@@ -290,13 +461,22 @@ export async function trial(
   surfaceJson: unknown,
   exorcisms: Exorcism[],
   options: TrialOptions,
+  oracle?: OracleSpec,
 ): Promise<TrialResult> {
   const surface = parseSurface(surfaceJson);
-  return withPackagePair(
+  return withPackageTrio(
     corpseDir,
     surface.entry,
     risenDir,
     surface.entry,
-    (pair) => runTrial(pair, surface, exorcisms, options),
+    oracle ? { dir: oracle.dir, entry: oracle.entry } : undefined,
+    (trio) =>
+      runTrial(
+        { corpse: trio.corpse, risen: trio.risen },
+        surface,
+        exorcisms,
+        options,
+        oracle && trio.upstream ? { spec: oracle, upstream: trio.upstream } : undefined,
+      ),
   );
 }
