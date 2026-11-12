@@ -97,20 +97,20 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x]* 9.8 Property test: a package agrees with itself
     - **Property 10** — _Validates: 7.3_
 
-- [ ] 10. Resurrection worker
-  - [ ] 10.1 Implement `runKiro` (spawn `kiro-cli chat --no-interactive`, limited tool trust, timeout, captured output)
+- [x] 10. Resurrection worker
+  - [x] 10.1 Implement `runKiro` (spawn `kiro-cli chat --no-interactive`, limited tool trust, timeout, captured output)
     - _Requirements: 6.2, 6.3, 6.4_
-  - [ ] 10.2 Implement `exhume.ts` (download, integrity check, safe extraction, license gate)
+  - [x] 10.2 Implement `exhume.ts` (download, integrity check, safe extraction, license gate)
     - _Requirements: 6.1, 6.5, 5.1, 5.2, 5.3_
-  - [ ] 10.3 Implement `autopsy.ts` using the `coroner` agent
+  - [x] 10.3 Implement `autopsy.ts` using the `coroner` agent
     - _Requirements: 6.2_
-  - [ ] 10.4 Implement `modernize.ts` using the `necromancer` agent
+  - [x] 10.4 Implement `modernize.ts` using the `necromancer` agent
     - _Requirements: 6.3_
-  - [ ] 10.5 Implement `rise.ts` (crypt record; publish and PR decisions behind flags)
+  - [x] 10.5 Implement `rise.ts` (crypt record; publish and PR decisions behind flags)
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 6.6_
-  - [ ]* 10.6 Property test: possessed is never publishable
+  - [x]* 10.6 Property test: possessed is never publishable
     - **Property 13** — _Validates: 8.2, 8.3_
-  - [ ] 10.7 Implement the `npm run resurrect` CLI wiring all stages with the stage log
+  - [x] 10.7 Implement the `npm run resurrect` CLI wiring all stages with the stage log
     - _Requirements: 6.4, 6.6_
 
 - [ ] 11. Checkpoint: resurrect one small dead package end to end locally; commit its crypt record
