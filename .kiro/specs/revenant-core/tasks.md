@@ -123,10 +123,10 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 12.3 Resurrect button behaviour for packages without a record
     - _Requirements: 10.3_
 
-- [ ] 13. MCP server
-  - [ ] 13.1 Implement `revenant_verdict` and `revenant_scan` over stdio with error results
+- [x] 13. MCP server
+  - [x] 13.1 Implement `revenant_verdict` and `revenant_scan` over stdio with error results
     - _Requirements: 9.1, 9.2, 9.3_
-  - [ ] 13.2 Register the server in `.kiro/settings/mcp.json` and document usage in the README
+  - [x] 13.2 Register the server in `.kiro/settings/mcp.json` and document usage in the README
     - _Requirements: 9.1_
 
 - [ ] 14. Final checkpoint: all tests pass, production build succeeds, deployed URL scans a public repository
