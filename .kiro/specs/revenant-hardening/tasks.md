@@ -150,5 +150,19 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x]* 13.3 Property test: a death mark is produced iff the verdict is in the allowed set, and never for `alive`
     - **Property 19** — _Validates: 12.1, 12.2, 12.6_
 
-- [ ] 14. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [ ] 14. Justify every exorcism by an applicable advisory
+  - [ ] 14.1 Add pure `corpseVulnerable(outcome)`, `securityPropertyNames()`, and `classifyDivergence(predicateMatched, corpseVulnerable)` to `src/lib/oracle.ts` with example tests (vulnerable outcome ⇒ exorcised when matched; non-vulnerable match ⇒ possession; no match ⇒ possession)
+    - _Requirements: 13.1, 13.2, 13.7_
+  - [ ] 14.2 Wire the justification check into `src/lib/trial/index.ts` (`runExport` and `shrinkPossession`): when an exorcism predicate matches a divergence, label it `exorcised` only when the corpse is advisory-vulnerable on that input, else record it as a possession (drift)
+    - _Requirements: 13.1, 13.3_
+  - [ ] 14.3 Add a bounded repair loop in `src/worker/resurrect.ts`/`modernize.ts`: when the trial reports drift possessions, re-run the necromancer with the counterexamples (`repair-input.json`) to restore corpse behaviour there while keeping the security fix, reusing the existing stage functions; cap at `MAX_REPAIR_ROUNDS`; record the honest possessed outcome if drift remains
+    - _Requirements: 13.4, 13.5_
+  - [ ] 14.4 Tighten the `necromancer` agent prompt: port the minimal security fix only; never import unrelated upstream behaviour changes, features, or refactors bundled into the same release
+    - _Requirements: 13.6_
+  - [ ]* 14.5 Property test: an exorcism is justified iff predicate-matched and the corpse is advisory-vulnerable; otherwise possession
+    - **Property 20** — _Validates: 13.1, 13.3, 13.7_
+  - [ ] 14.6 Re-run the `querystringify@0.0.4` resurrection through the worker with the justification check and repair loop (no `--publish`, no `--open-pr`, no hand edits); commit the regenerated record; verify with node that `parse('a=b+c')` matches the corpse, `parse('toString=pwned').toString` is the native function, and `Object.prototype` is not polluted; report the honest outcome
+    - _Requirements: 13.1, 13.3, 13.4, 13.5, 8.5, 8.7_
+
+- [ ] 15. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_
