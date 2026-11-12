@@ -19,6 +19,38 @@ Open-source packages die quietly. A CMU study (ICSE 2025) found about 15% of wid
 3. **Trial** – property-based tests run the corpse and the risen version side by side on generated inputs. Any behavioural difference is reported as a *possession*. Intended differences (a security fix) must be declared as an *exorcism* with a reason.
 4. **Rise** – the output is a fork ready to publish and a pull request swapping the dependency in your repo.
 
+## MCP server
+
+Revenant ships an MCP server (stdio) so a Kiro agent can ask whether a dependency is dead while you code. It exposes two tools, both backed by the same pure library the web app uses:
+
+| Tool | Input | Returns |
+|---|---|---|
+| `revenant_verdict` | `{ name, range }` | the verdict (`alive`/`dormant`/`dying`/`dead`) and the reasons behind it |
+| `revenant_scan` | `{ path }` | the full graveyard for a local `package.json`, one verdict per dependency |
+
+A failed call returns an MCP error result describing the problem; the server keeps running.
+
+Run it directly:
+
+```bash
+npm run mcp     # starts the stdio server (JSON-RPC on stdout, logs on stderr)
+```
+
+It is already registered for this workspace in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json):
+
+```json
+{
+  "mcpServers": {
+    "revenant": {
+      "command": "node",
+      "args": ["scripts/mcp.mjs"],
+      "disabled": false,
+      "autoApprove": ["revenant_verdict", "revenant_scan"]
+    }
+  }
+}
+```
+
 ## Status
 
 Under construction for Kiroween 2026. The spec lives in [`.kiro/specs/revenant-core`](.kiro/specs/revenant-core); implementation follows its `tasks.md`.
