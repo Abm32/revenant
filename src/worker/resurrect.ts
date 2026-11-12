@@ -36,7 +36,7 @@ import type { Known } from "../lib/types";
 import { prepareScratchAgents } from "./agents";
 import { autopsy } from "./autopsy";
 import { exhume, type FetchLike } from "./exhume";
-import { modernize, type OracleSourceRef } from "./modernize";
+import { modernize, MAX_REPAIR_ROUNDS, type DriftCounterexample, type OracleSourceRef } from "./modernize";
 import { probeExports } from "../lib/trial/exports";
 import { parseSurface } from "../lib/trial/surface";
 import { rise, writeCryptRecord, type CryptRecord, type RiseFlags } from "./rise";
@@ -214,45 +214,94 @@ export async function runResurrection(
       now,
     });
 
-    const { risenDir, exorcisms, advisoryAccounting } = await log.run(
-      "modernize",
-      async () => modernize(spawn, scratchDir, advisories, { oracleSources: oracle.sources }),
-      now,
-    );
+    // Modernize, then trial — in a bounded repair loop (revenant-hardening
+    // Requirement 13.4, 13.5). The first round is an ordinary modernize. When
+    // the trial reports possessions (which, after the justification check,
+    // include drift — a divergence a declared exorcism matched on an input the
+    // advisory did not make the corpse vulnerable on), the drift
+    // counterexamples are fed back to the necromancer, which must restore
+    // corpse behaviour on exactly those inputs while keeping the security fix,
+    // and the trial re-runs. At most MAX_REPAIR_ROUNDS extra rounds run; if
+    // possessions remain the resurrection is recorded truthfully as possessed,
+    // never relabelled (Requirement 13.5). Each round reuses the existing
+    // `modernize`/trial stage functions and the same stage log.
+    let risenDir = "";
+    let exorcisms: Exorcism[] = [];
+    let advisoryAccounting: AdvisoryAccounting = { known: false, why: "modernize not run" };
+    let trialResult: TrialResult | undefined;
 
-    // Build the oracle spec for the trial: map each advisory the necromancer
-    // claimed `fixed` to its affected export and witnesses (from the exorcisms
-    // that name the advisory id), so the trial can compare risen against the
-    // upstream fixed version on exactly those exports (Requirement 11.4-11.6).
-    const oracleSpec = buildOracleSpec(oracle, advisoryAccounting, exorcisms);
+    for (let round = 0; round <= MAX_REPAIR_ROUNDS; round++) {
+      const repair: DriftCounterexample[] =
+        round === 0 || !trialResult
+          ? []
+          : trialResult.possessions.map((p) => ({
+              fn: p.fn,
+              input: p.input,
+              corpse: p.corpse.kind === "return" ? p.corpse.value : null,
+              risen: p.risen.kind === "return" ? p.risen.value : null,
+            }));
 
-    const trialResult = await log.run(
-      "trial",
-      () =>
-        runTrialHarness(
-          join(scratchDir, "corpse"),
-          risenDir,
-          surfaceJson,
-          exorcisms,
-          { seed: args.seed, numRuns: deps.numRuns },
-          oracleSpec,
-        ),
-      now,
-    );
+      const modernizeResult = await log.run(
+        "modernize",
+        async () =>
+          modernize(spawn, scratchDir, advisories, {
+            oracleSources: oracle.sources,
+            ...(repair.length > 0 ? { repair } : {}),
+          }),
+        now,
+      );
+      risenDir = modernizeResult.risenDir;
+      exorcisms = modernizeResult.exorcisms;
+      advisoryAccounting = modernizeResult.advisoryAccounting;
+
+      // Build the oracle spec for the trial: map each advisory the necromancer
+      // claimed `fixed` to its affected export and witnesses (from the
+      // exorcisms that name the advisory id), so the trial can compare risen
+      // against the upstream fixed version on exactly those exports
+      // (Requirement 11.4-11.6).
+      const oracleSpec = buildOracleSpec(oracle, advisoryAccounting, exorcisms);
+
+      // Advisory ids this resurrection carries, so the trial can tell an
+      // advisory-backed exorcism (subject to the vulnerability gate) from a
+      // non-advisory one (revenant-hardening Requirement 13.1).
+      const advisoryIds = advisories.known ? advisories.value.map((a) => a.id) : [];
+
+      trialResult = await log.run(
+        "trial",
+        () =>
+          runTrialHarness(
+            join(scratchDir, "corpse"),
+            risenDir,
+            surfaceJson,
+            exorcisms,
+            { seed: args.seed, numRuns: deps.numRuns, advisoryIds },
+            oracleSpec,
+          ),
+        now,
+      );
+
+      // Clean trial (no possessions): nothing to repair, stop here.
+      if (trialResult.possessions.length === 0) break;
+      // Possessions remain and the repair budget is exhausted: leave the
+      // result as-is; `resurrectionStatus` records it possessed.
+    }
+
+    // trialResult is always set: the loop runs at least once.
+    const finalTrial = trialResult!;
 
     // The pipeline — not the necromancer — decides every `fixed` disposition
     // from the upstream-oracle evidence (Requirement 11.7, 11.8). A `fixed`
     // claim with a surviving attack input becomes `not-fixed`; a `fixed` claim
     // with no oracle becomes `fix-claimed-unverified`. Either way the
     // resurrection is no longer advisory-clear, so it is never publishable.
-    const checkedAccounting = reviseAccounting(advisoryAccounting, trialResult.oracleResults);
+    const checkedAccounting = reviseAccounting(advisoryAccounting, finalTrial.oracleResults);
 
     // Carry the autopsy's reconciliation evidence into the trial result so the
     // crypt record records how the surface was established (revenant-hardening
     // Requirement 3.5, 2.4). The trial itself does not run the coroner, so
     // these fields are attached here where both sources are in scope.
     const trialWithProvenance: TrialResult = {
-      ...trialResult,
+      ...finalTrial,
       coronerAttempts,
       groundTruthExports: groundTruth.exports,
       advisoryAccounting: checkedAccounting,

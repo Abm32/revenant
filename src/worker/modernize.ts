@@ -33,6 +33,27 @@ import type { Known } from "../lib/types";
  *  autopsy: the necromancer may install deps and run tests. */
 export const DEFAULT_MODERNIZE_TIMEOUT_MS = 20 * 60_000;
 
+/** Bounded number of extra necromancer repair rounds when the trial reports
+ *  drift — a divergence a declared exorcism matched but the corpse was not
+ *  advisory-vulnerable on (revenant-hardening Requirement 13.4, 13.5). The
+ *  first modernize is round 0; up to this many repair rounds follow. */
+export const MAX_REPAIR_ROUNDS = 2;
+
+/** One drift counterexample fed back to the necromancer for repair: the
+ *  function, the exact input, and the corpse's correct behaviour on it. The
+ *  necromancer must restore corpse behaviour on this input while keeping the
+ *  security fix (revenant-hardening Requirement 13.4). */
+export interface DriftCounterexample {
+  fn: string;
+  input: unknown[];
+  corpse: unknown;
+  risen: unknown;
+}
+
+/** File the worker writes with the drift counterexamples so the necromancer
+ *  repairs exactly those inputs (revenant-hardening Requirement 13.4). */
+export const REPAIR_INPUT_FILE = "repair-input.json";
+
 /** The necromancer edits files and runs the package's own tests, so it needs
  *  shell in addition to file read/write — and nothing more. */
 export const NECROMANCER_TRUST_TOOLS = ["fs_read", "fs_write", "execute_bash"];
@@ -45,8 +66,27 @@ const NECROMANCER_PROMPT =
   "id it lists, and never reason about any advisory not in that file. For each advisory it also names, " +
   "where available, the corpse source and the upstream fixed-version source (`upstreamSourceDir`): read " +
   "the upstream fix and port it faithfully rather than inventing your own — your claimed fix will be " +
-  "checked against that upstream version. Every exorcism must carry one or more `witnesses`. Do not " +
+  "checked against that upstream version. Port the MINIMAL security fix only: never import unrelated " +
+  "upstream behaviour changes, features, or refactors, even when the upstream release that carries the " +
+  "fix bundles them. Every exorcism must carry one or more `witnesses`. Do not " +
   "modify `corpse/`. Do not publish or push.";
+
+/** Repair-mode prompt (revenant-hardening Requirement 13.4). Run when a trial
+ *  round found drift — a divergence a declared exorcism matched but on an input
+ *  the advisory did not make the corpse vulnerable on. The necromancer must
+ *  restore corpse behaviour on exactly those inputs while keeping the security
+ *  fix, and must NOT widen any exorcism to relabel the drift. */
+const REPAIR_PROMPT =
+  "The trial found DRIFT in your `risen/` package: inputs on which risen diverges from the corpse but " +
+  "the carried advisory does NOT make the corpse vulnerable, so the divergence is not a security fix — " +
+  "it is an unrelated behaviour change that must be removed. `repair-input.json` in this directory lists " +
+  "each drift input with the corpse's correct result and risen's wrong result. Edit `risen/` so that on " +
+  "EACH of those inputs the risen package reproduces the corpse's result EXACTLY, while keeping the " +
+  "security fix for the advisories in `advisories-input.json` intact (the attack inputs the advisory " +
+  "makes the corpse vulnerable on must still be fixed). Do NOT widen or add an exorcism to relabel the " +
+  "drift: an exorcism may cover only inputs on which the advisory makes the corpse vulnerable. Keep " +
+  "`risen/advisories.json` and `risen/exorcisms.json` consistent with the minimal fix. Do not modify " +
+  "`corpse/`. Do not publish or push.";
 
 /** File the worker writes with the advisories affecting the corpse version so
  *  the necromancer uses the real data verbatim instead of its own memory
@@ -79,16 +119,32 @@ export async function modernize(
   spawn: Spawner,
   scratchDir: string,
   advisories: Known<AdvisoryRecord[]> = { known: true, value: [] },
-  options: { timeoutMs?: number; model?: string; oracleSources?: OracleSourceRef[] } = {},
+  options: {
+    timeoutMs?: number;
+    model?: string;
+    oracleSources?: OracleSourceRef[];
+    /** Drift counterexamples from a previous trial round. When present the
+     *  necromancer is run in repair mode: it must restore corpse behaviour on
+     *  exactly these inputs while keeping the security fix (revenant-hardening
+     *  Requirement 13.4). */
+    repair?: DriftCounterexample[];
+  } = {},
 ): Promise<ModernizeResult> {
   // Hand the necromancer the real advisory data verbatim, together with the
   // corpse and upstream fixed-version source paths so it can port the real fix
   // (revenant-hardening Requirement 10.1, 11.2).
   writeAdvisoriesInput(scratchDir, advisories, options.oracleSources ?? []);
 
+  // In repair mode, hand the necromancer the drift counterexamples and switch
+  // to the repair prompt (revenant-hardening Requirement 13.4).
+  const repairing = (options.repair?.length ?? 0) > 0;
+  if (repairing) {
+    writeRepairInput(scratchDir, options.repair!);
+  }
+
   await runKiro(spawn, {
     agent: "necromancer",
-    prompt: NECROMANCER_PROMPT,
+    prompt: repairing ? REPAIR_PROMPT : NECROMANCER_PROMPT,
     cwd: scratchDir,
     timeoutMs: options.timeoutMs ?? DEFAULT_MODERNIZE_TIMEOUT_MS,
     trustTools: NECROMANCER_TRUST_TOOLS,
@@ -134,6 +190,14 @@ function writeAdvisoriesInput(
     ? { known: true, advisories: advisories.value, oracleSources }
     : { known: false, why: advisories.why, advisories: [], oracleSources: [] };
   writeFileSync(path, JSON.stringify(payload, null, 2) + "\n", "utf8");
+}
+
+/** Write the drift counterexamples to `repair-input.json` so the necromancer
+ *  restores corpse behaviour on exactly those inputs (revenant-hardening
+ *  Requirement 13.4). */
+function writeRepairInput(scratchDir: string, drift: DriftCounterexample[]): void {
+  const path = join(scratchDir, REPAIR_INPUT_FILE);
+  writeFileSync(path, JSON.stringify({ drift }, null, 2) + "\n", "utf8");
 }
 
 /**
