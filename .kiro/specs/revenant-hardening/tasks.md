@@ -58,17 +58,17 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 6.8 Add a `querystring@0.2.1` regression example test: an optional structured first argument yields 4 verified functions, not 2
     - _Requirements: 4.2, 4.4, 6.4_
 
-- [ ] 7. Carry coverage into the trial result, crypt record, and UI
-  - [ ] 7.1 Add optional `coverage`, `coronerAttempts`, `groundTruthExports` to `TrialResult`; thread coverage through `runTrial`
+- [x] 7. Carry coverage into the trial result, crypt record, and UI
+  - [x] 7.1 Add optional `coverage`, `coronerAttempts`, `groundTruthExports` to `TrialResult`; thread coverage through `runTrial`
     - _Requirements: 6.1, 6.2, 3.5_
-  - [ ] 7.2 Keep `src/lib/crypt.ts` loading old records; treat missing coverage as unknown (never full)
+  - [x] 7.2 Keep `src/lib/crypt.ts` loading old records; treat missing coverage as unknown (never full)
     - _Requirements: 6.6, 7.1, 7.2, 7.3_
-  - [ ]* 7.3 Property test: old crypt records still parse
+  - [x]* 7.3 Property test: old crypt records still parse
     - **Property 9** — _Validates: 6.6, 7.1, 7.2_
-  - [ ] 7.4 Present per-function/per-parameter coverage in `TrialReport`; show "partial coverage" unless `fullyCovered`, never labelling partial results full equivalence
+  - [x] 7.4 Present per-function/per-parameter coverage in `TrialReport`; show "partial coverage" unless `fullyCovered`, never labelling partial results full equivalence
     - _Requirements: 6.2, 6.3, 6.4_
 
-- [ ] 8. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
+- [x] 8. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
 
 - [ ] 9. Graveyard scene
   - [ ] 9.1 Add pure `sceneDepthFor` (and any new placement helper) to `src/lib/presentation.ts` with unit tests
