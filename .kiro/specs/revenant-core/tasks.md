@@ -79,22 +79,22 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 8.6 Shareable scan URL (`/?repo=owner/name`)
     - _Requirements: 4.7_
 
-- [ ] 9. Trial harness
-  - [ ] 9.1 Implement `diff.ts` (`classify`) with example tests
+- [x] 9. Trial harness
+  - [x] 9.1 Implement `diff.ts` (`classify`) with example tests
     - _Requirements: 7.3, 7.4, 7.5_
-  - [ ]* 9.2 Property test: classification is symmetric in agreement
+  - [x]* 9.2 Property test: classification is symmetric in agreement
     - **Property 11** — _Validates: 7.3, 7.4_
-  - [ ] 9.3 Implement `surface.ts` and `arbitraries.ts` (parameter kinds to arbitraries, boundary values, unverified marking)
+  - [x] 9.3 Implement `surface.ts` and `arbitraries.ts` (parameter kinds to arbitraries, boundary values, unverified marking)
     - _Requirements: 7.2, 7.6_
-  - [ ]* 9.4 Property test: seeded trials repeat
+  - [x]* 9.4 Property test: seeded trials repeat
     - **Property 12** — _Validates: 7.9_
-  - [ ] 9.5 Implement `runner.ts` (two child processes, per-call timeout, crash as outcome)
+  - [x] 9.5 Implement `runner.ts` (two child processes, per-call timeout, crash as outcome)
     - _Requirements: 7.1, 7.7_
-  - [ ] 9.6 Implement the trial entry producing counts, shrunk possessions, exorcisms, unverified surface
+  - [x] 9.6 Implement the trial entry producing counts, shrunk possessions, exorcisms, unverified surface
     - _Requirements: 7.4, 7.5, 7.6, 7.8_
-  - [ ] 9.7 Add two fixture package pairs (identical; seeded difference) and example tests
+  - [x] 9.7 Add two fixture package pairs (identical; seeded difference) and example tests
     - _Requirements: 7.3, 7.4_
-  - [ ]* 9.8 Property test: a package agrees with itself
+  - [x]* 9.8 Property test: a package agrees with itself
     - **Property 10** — _Validates: 7.3_
 
 - [ ] 10. Resurrection worker

@@ -1,0 +1,210 @@
+// Trial entry: run the old-vs-new equivalence trial (task 9.6).
+// Contract: see .kiro/specs/revenant-core/design.md ("Trial harness") and
+// Requirement 7.3-7.9.
+//
+// Given a corpse and a risen package plus the coroner's surface and any
+// declared exorcisms, this runs each verifiable exported function in both
+// child processes on the same seeded inputs, classifies each pair, and reports
+// counts, shrunk possessions, exorcisms, and unverified surface
+// (Requirement 7.8). Exported functions whose arguments cannot be generated
+// are reported as unverified and not counted (Requirement 7.6).
+
+import fc from "fast-check";
+import { argsArbitrary, generateInputs } from "./arbitraries";
+import { classify, outcomesAgree } from "./diff";
+import { PackageProcess, withPackagePair, DEFAULT_CALL_TIMEOUT_MS } from "./runner";
+import { parseSurface, partitionSurface, type Surface, type VerifiableExport } from "./surface";
+import type { Exorcism, ExorcismReport, Outcome, Possession, TrialResult } from "./types";
+
+/** Inputs generated per exported function (Requirement 7.2: at least 200). */
+export const INPUTS_PER_FUNCTION = 200;
+
+export interface TrialOptions {
+  seed: number;
+  /** Inputs per function. Defaults to `INPUTS_PER_FUNCTION` (≥ 200). */
+  numRuns?: number;
+  /** Per-call timeout in milliseconds. */
+  callTimeoutMs?: number;
+}
+
+/** Outcome pair for one input, used when accumulating per-function results. */
+interface PairOutcome {
+  input: unknown[];
+  corpse: Outcome;
+  risen: Outcome;
+}
+
+/** Return the first declared exorcism for `fn` whose predicate matches `args`,
+ *  evaluated inside the risen child process. `undefined` when none match. */
+async function matchingExorcism(
+  risen: PackageProcess,
+  exorcisms: Exorcism[],
+  fn: string,
+  args: unknown[],
+  timeoutMs: number,
+): Promise<Exorcism | undefined> {
+  for (const ex of exorcisms) {
+    if (ex.fn !== fn) continue;
+    if (await risen.evaluatePredicate(ex.when, args, timeoutMs)) return ex;
+  }
+  return undefined;
+}
+
+/** Run one verifiable export over its seeded inputs, accumulating counts and
+ *  the detail for possessions/exorcisms. */
+async function runExport(
+  pair: { corpse: PackageProcess; risen: PackageProcess },
+  exp: VerifiableExport,
+  exorcisms: Exorcism[],
+  opts: Required<TrialOptions>,
+): Promise<{
+  inputsRun: number;
+  possessions: Possession[];
+  exorcisms: ExorcismReport[];
+}> {
+  const inputs = generateInputs(exp, opts.seed, opts.numRuns);
+  const possessions: Possession[] = [];
+  const exorcismReports: ExorcismReport[] = [];
+  let firstDisagreement: PairOutcome | undefined;
+
+  for (const args of inputs) {
+    const [corpse, risen] = await Promise.all([
+      pair.corpse.call(exp.name, args, opts.callTimeoutMs),
+      pair.risen.call(exp.name, args, opts.callTimeoutMs),
+    ]);
+
+    if (outcomesAgree(corpse, risen)) continue;
+
+    const ex = await matchingExorcism(
+      pair.risen,
+      exorcisms,
+      exp.name,
+      args,
+      opts.callTimeoutMs,
+    );
+    const verdict = classify(corpse, risen, ex !== undefined);
+    if (verdict === "exorcised" && ex) {
+      exorcismReports.push({ fn: exp.name, input: args, reason: ex.reason });
+    } else if (verdict === "possession" && !firstDisagreement) {
+      firstDisagreement = { input: args, corpse, risen };
+    }
+  }
+
+  // Shrink the first possession to a minimal input (Requirement 7.4). Re-run
+  // the same seeded arbitrary through fast-check so it reports the minimal
+  // counterexample; the property fails exactly when outcomes disagree and no
+  // exorcism covers them.
+  if (firstDisagreement) {
+    const shrunk = await shrinkPossession(pair, exp, exorcisms, opts);
+    possessions.push(shrunk ?? {
+      fn: exp.name,
+      input: firstDisagreement.input,
+      corpse: firstDisagreement.corpse,
+      risen: firstDisagreement.risen,
+    });
+  }
+
+  return { inputsRun: inputs.length, possessions, exorcisms: exorcismReports };
+}
+
+/** Use fast-check shrinking to find the minimal possession input for `exp`. */
+async function shrinkPossession(
+  pair: { corpse: PackageProcess; risen: PackageProcess },
+  exp: VerifiableExport,
+  exorcisms: Exorcism[],
+  opts: Required<TrialOptions>,
+): Promise<Possession | undefined> {
+  let captured: Possession | undefined;
+  const run = await fc.check(
+    fc.asyncProperty(argsArbitrary(exp), async (args) => {
+      const [corpse, risen] = await Promise.all([
+        pair.corpse.call(exp.name, args, opts.callTimeoutMs),
+        pair.risen.call(exp.name, args, opts.callTimeoutMs),
+      ]);
+      if (outcomesAgree(corpse, risen)) return true;
+      const ex = await matchingExorcism(
+        pair.risen,
+        exorcisms,
+        exp.name,
+        args,
+        opts.callTimeoutMs,
+      );
+      if (ex) return true; // exorcised differences are not possessions
+      captured = { fn: exp.name, input: args, corpse, risen };
+      return false;
+    }),
+    { seed: opts.seed, numRuns: opts.numRuns },
+  );
+  // On failure fast-check leaves `captured` holding the last (minimal) input.
+  if (run.failed && run.counterexample) {
+    const [minArgs] = run.counterexample as [unknown[]];
+    return captured
+      ? { ...captured, input: minArgs }
+      : undefined;
+  }
+  return captured;
+}
+
+/**
+ * Run the full trial against a started corpse/risen pair. Pure orchestration
+ * over the two processes; does no spawning itself (callers use
+ * `withPackagePair`). Returns the trial counts and detail.
+ */
+export async function runTrial(
+  pair: { corpse: PackageProcess; risen: PackageProcess },
+  surface: Surface,
+  exorcisms: Exorcism[],
+  options: TrialOptions,
+): Promise<TrialResult> {
+  const opts: Required<TrialOptions> = {
+    seed: options.seed,
+    numRuns: options.numRuns ?? INPUTS_PER_FUNCTION,
+    callTimeoutMs: options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS,
+  };
+
+  const { verifiable, unverified } = partitionSurface(surface);
+  const possessions: Possession[] = [];
+  const exorcismReports: ExorcismReport[] = [];
+  let inputsRun = 0;
+
+  for (const exp of verifiable) {
+    const r = await runExport(pair, exp, exorcisms, opts);
+    inputsRun += r.inputsRun;
+    possessions.push(...r.possessions);
+    exorcismReports.push(...r.exorcisms);
+  }
+
+  return {
+    seed: opts.seed,
+    isolation: "child-process",
+    functionsVerified: verifiable.length,
+    functionsUnverified: unverified.length,
+    inputsRun,
+    possessions,
+    exorcisms: exorcismReports,
+    unverifiedSurface: unverified,
+  };
+}
+
+/**
+ * High-level trial: start the corpse and risen child processes, run the trial,
+ * and always terminate the children afterwards. `surfaceJson` is the raw
+ * parsed `surface.json`; `exorcisms` is the parsed `exorcisms.json` (may be
+ * empty).
+ */
+export async function trial(
+  corpseDir: string,
+  risenDir: string,
+  surfaceJson: unknown,
+  exorcisms: Exorcism[],
+  options: TrialOptions,
+): Promise<TrialResult> {
+  const surface = parseSurface(surfaceJson);
+  return withPackagePair(
+    corpseDir,
+    surface.entry,
+    risenDir,
+    surface.entry,
+    (pair) => runTrial(pair, surface, exorcisms, options),
+  );
+}

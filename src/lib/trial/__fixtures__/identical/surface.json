@@ -1,0 +1,8 @@
+{
+  "entry": "index.mjs",
+  "exports": [
+    { "name": "add", "arity": 2, "params": ["number", "number"] },
+    { "name": "concat", "arity": 2, "params": ["string", "string"] },
+    { "name": "lengthOf", "arity": 1, "params": ["array"] }
+  ]
+}
