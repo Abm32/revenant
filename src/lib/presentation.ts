@@ -154,6 +154,49 @@ export function isTombstone(verdict: VerdictResult): boolean {
   return verdict.verdict === "dead" || verdict.verdict === "dying";
 }
 
+// --- Death mark (arch cross + year, hardening Requirement 12) ---------------
+//
+// The death mark is the engraved cross (†) and the death year on a tombstone's
+// arch. It is a visual encoding and, by the .kiro/steering/product.md theme
+// rule, must carry a true datum: *this package has died*. Only `dead` and
+// `dying` carry that meaning. An `alive` package has not died, and a `dormant`
+// one (inactive, not confirmed dead) has not either — so the allowed set is
+// exactly { dead, dying }, matching `isTombstone`. The earlier untruthful bug
+// (react † 2024) came from carving the mark on every stone regardless of
+// verdict; keeping the rule in this one pure helper pins it with a property
+// test so it can never drift back.
+
+/** The verdicts for which a death mark is truthful. Single source of truth,
+ *  shared in spirit with `isTombstone`. */
+export const DEATH_MARK_VERDICTS: readonly Verdict[] = ["dead", "dying"];
+
+export interface DeathMark {
+  /** The engraved line for the arch, e.g. "† 2024" or "† year unknown". */
+  text: string;
+  /** The four-digit death year, or null when the resolved date is unknown
+   *  (Requirement 12.3: the mark still shows, bearing "year unknown"). */
+  year: number | null;
+}
+
+/**
+ * The death mark for a stone, or `null` when none should be engraved.
+ *
+ * A death mark is produced IF AND ONLY IF the verdict is in the allowed set
+ * { dead, dying } (Requirement 12.1); it is never produced for `alive`
+ * (Requirement 12.1) nor for `dormant` (Requirement 12.2). When the verdict is
+ * in the set but the resolved version's year is unknown, the mark still bears
+ * the cross and an explicit "year unknown" rather than inventing a year
+ * (Requirement 12.3).
+ *
+ * Pure: it consults only the verdict and the facts (via the pure
+ * `deathYear`), reads no clock, and does no I/O (Requirement 12.6).
+ */
+export function deathMarkFor(verdict: Verdict, facts: DependencyFacts): DeathMark | null {
+  if (!DEATH_MARK_VERDICTS.includes(verdict)) return null;
+  const year = deathYear(facts);
+  return { year, text: year !== null ? `† ${year}` : "† year unknown" };
+}
+
 // --- Engraving helpers (arch area of the stele) -----------------------------
 //
 // The arched top of a tombstone is reserved for the package name and an

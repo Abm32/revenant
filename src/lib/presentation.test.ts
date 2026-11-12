@@ -11,6 +11,8 @@ import {
   NAME_ENGRAVE_MAX,
   SCENE_ROWS,
   cracksFor,
+  DEATH_MARK_VERDICTS,
+  deathMarkFor,
   deathYear,
   engraveName,
   glowFor,
@@ -217,6 +219,50 @@ describe("deathYear (engraved year on the arch)", () => {
     const f = base();
     f.resolvedPublishedAt = { known: true, value: "not-a-date" };
     expect(deathYear(f)).toBeNull();
+  });
+});
+
+describe("deathMarkFor (arch death mark, hardening Requirement 12)", () => {
+  it("engraves a cross and year for a dead package", () => {
+    const f = base();
+    f.resolvedPublishedAt = { known: true, value: "2020-02-11T00:00:00.000Z" };
+    const mark = deathMarkFor("dead", f);
+    expect(mark).not.toBeNull();
+    expect(mark!.year).toBe(2020);
+    expect(mark!.text).toBe("† 2020");
+  });
+
+  it("engraves a cross and year for a dying package", () => {
+    const f = base();
+    f.resolvedPublishedAt = { known: true, value: "2021-06-01T00:00:00.000Z" };
+    const mark = deathMarkFor("dying", f);
+    expect(mark).not.toBeNull();
+    expect(mark!.text).toBe("† 2021");
+  });
+
+  it("produces no death mark for an alive package (the react † 2024 defect)", () => {
+    const f = base();
+    f.resolvedPublishedAt = { known: true, value: "2024-04-01T00:00:00.000Z" };
+    expect(deathMarkFor("alive", f)).toBeNull();
+  });
+
+  it("produces no death mark for a dormant package (not confirmed dead)", () => {
+    const f = base();
+    f.resolvedPublishedAt = { known: true, value: "2019-01-01T00:00:00.000Z" };
+    expect(deathMarkFor("dormant", f)).toBeNull();
+  });
+
+  it("still marks an in-set verdict whose year is unknown, without inventing one", () => {
+    const f = base();
+    f.resolvedPublishedAt = { known: false, why: "registry failed" };
+    const mark = deathMarkFor("dead", f);
+    expect(mark).not.toBeNull();
+    expect(mark!.year).toBeNull();
+    expect(mark!.text).toBe("† year unknown");
+  });
+
+  it("exposes the allowed set as exactly dead and dying", () => {
+    expect([...DEATH_MARK_VERDICTS].sort()).toEqual(["dead", "dying"]);
   });
 });
 
