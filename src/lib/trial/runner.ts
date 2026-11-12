@@ -15,21 +15,48 @@
 // (already present as a Vitest dependency) and that file is forked.
 
 import { type ChildProcess, fork } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
-import { readFileSync } from "node:fs";
 import type { CallReply, Outcome } from "./types";
 
 /** Default time budget for a single function call before it is a `timeout`. */
 export const DEFAULT_CALL_TIMEOUT_MS = 2000;
 
+/** Locate the `child.ts` source. Under Vitest / ts transpilation this module
+ *  runs from its own source directory, so the sibling `./child.ts` resolves
+ *  directly. When the worker is bundled by esbuild (the `npm run resurrect`
+ *  bootstrap collapses `src/worker` and `src/lib` into one file), `import.meta`
+ *  points at the bundle, which has no sibling `child.ts`; in that case we walk
+ *  up from this module and from the current working directory to find the
+ *  original `src/lib/trial/child.ts` in the project tree. */
+export function locateChildSource(): string {
+  const sibling = fileURLToPath(new URL("./child.ts", import.meta.url));
+  if (existsSync(sibling)) return sibling;
+
+  const rel = join("src", "lib", "trial", "child.ts");
+  const starts = [dirname(fileURLToPath(import.meta.url)), process.cwd()];
+  for (const start of starts) {
+    let dir = start;
+    for (;;) {
+      const candidate = join(dir, rel);
+      if (existsSync(candidate)) return candidate;
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  throw new Error(
+    `trial child source not found: looked for ${sibling} and ${rel} walking up from ${starts.join(", ")}`,
+  );
+}
+
 /** Transpile `child.ts` to a temporary `.mjs` and return its path plus a
  *  cleanup function. Done once per process pair. */
 function buildChildModule(): { path: string; cleanup: () => void } {
-  const childTs = fileURLToPath(new URL("./child.ts", import.meta.url));
+  const childTs = locateChildSource();
   const source = readFileSync(childTs, "utf8");
   const { code } = transformSync(source, {
     loader: "ts",
