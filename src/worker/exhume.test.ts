@@ -52,11 +52,21 @@ function sri(bytes: Buffer): string {
   return "sha512-" + createHash("sha512").update(bytes).digest("base64");
 }
 
+/** Copy a Buffer's bytes into a fresh, non-shared ArrayBuffer. With
+ *  @types/node 26, `Buffer.buffer` is typed `ArrayBufferLike` (it may be a
+ *  SharedArrayBuffer), so a plain `.slice()` no longer satisfies the
+ *  `Promise<ArrayBuffer>` that `FetchLike.arrayBuffer` promises. */
+function toArrayBuffer(bytes: Buffer): ArrayBuffer {
+  const out = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(out).set(bytes);
+  return out;
+}
+
 function fakeFetch(bytes: Buffer, ok = true, status = 200): FetchLike {
   return async () => ({
     ok,
     status,
-    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    arrayBuffer: async () => toArrayBuffer(bytes),
   });
 }
 
