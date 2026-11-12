@@ -228,16 +228,54 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
       )}
 
       {state.plots.length > 0 && (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Dependencies">
-          {state.plots.map((plot) => {
-            const key = `${plot.facts.name}@${plot.facts.resolvedVersion}`;
-            return (
-              <li key={key}>
-                <Tombstone plot={plot} now={scanTime} risen={risenSet.has(key)} />
-              </li>
-            );
-          })}
-        </ul>
+        <div
+          className="relative overflow-hidden rounded-lg border border-[#2a3350] bg-gradient-to-b from-[#0b0f1a] via-[#0d1322] to-[#141b2e] p-4 sm:p-6"
+        >
+          {/* Night-graveyard backdrop, palette from docs/banner.svg. Purely
+              atmospheric layers are aria-hidden; they carry no datum, so they
+              stay minimal (Requirement 9.6: no decoration that encodes nothing
+              — these only set the scene the data-bearing tombstones stand in,
+              matching the banner's sky/ground/fog). */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {/* Stars */}
+            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1280 400" preserveAspectRatio="xMidYMid slice">
+              <g fill="#c9d4f0">
+                <circle cx="120" cy="60" r="1.3" opacity="0.7" />
+                <circle cx="430" cy="48" r="1.4" opacity="0.6" />
+                <circle cx="820" cy="54" r="1.2" opacity="0.6" />
+                <circle cx="1120" cy="70" r="1.3" opacity="0.6" />
+                <circle cx="640" cy="90" r="1" opacity="0.5" />
+                <circle cx="260" cy="110" r="1" opacity="0.5" />
+                <circle cx="980" cy="120" r="1" opacity="0.45" />
+              </g>
+              {/* Thin crescent moon, top-right, matching the banner. */}
+              <g transform="translate(1210,60)">
+                <mask id="graveyard-moon">
+                  <circle cx="0" cy="0" r="24" fill="#fff" />
+                  <circle cx="10" cy="-3" r="23" fill="#000" />
+                </mask>
+                <circle cx="0" cy="0" r="24" fill="#eef3ff" opacity="0.85" mask="url(#graveyard-moon)" />
+              </g>
+              {/* Ground line and mounds. */}
+              <rect x="0" y="300" width="1280" height="100" fill="#0b1120" opacity="0.6" />
+              <path d="M0,300 Q 320,286 640,300 T 1280,300 L1280,400 L0,400 Z" fill="#070a12" opacity="0.7" />
+            </svg>
+          </div>
+
+          <ul
+            className="relative grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3"
+            aria-label="Dependencies"
+          >
+            {state.plots.map((plot, i) => {
+              const key = `${plot.facts.name}@${plot.facts.resolvedVersion}`;
+              return (
+                <li key={key} className="flex">
+                  <Tombstone plot={plot} now={scanTime} risen={risenSet.has(key)} index={i} />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       {state.skipped.length > 0 && (
