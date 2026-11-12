@@ -115,12 +115,12 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
 
 - [x] 11. Checkpoint: resurrect one small dead package end to end locally; commit its crypt record
 
-- [ ] 12. Trial report and risen state in the UI
-  - [ ] 12.1 Load crypt records at build time; mark risen tombstones
+- [x] 12. Trial report and risen state in the UI
+  - [x] 12.1 Load crypt records at build time; mark risen tombstones
     - _Requirements: 4.6, 10.2_
-  - [ ] 12.2 Build the `TrialReport` page
+  - [x] 12.2 Build the `TrialReport` page
     - _Requirements: 7.8, 4.6_
-  - [ ] 12.3 Resurrect button behaviour for packages without a record
+  - [x] 12.3 Resurrect button behaviour for packages without a record
     - _Requirements: 10.3_
 
 - [ ] 13. MCP server
