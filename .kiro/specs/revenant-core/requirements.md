@@ -52,6 +52,7 @@ Revenant scans an npm project for dead dependencies, shows them as a graveyard, 
 5. THE SYSTEM SHALL return, with every verdict, the list of reasons that produced it, each naming the fact and its source.
 6. WHEN a fact needed by a criterion is `unknown` THE SYSTEM SHALL treat that criterion as not satisfied and SHALL include an "unknown" note in the reasons.
 7. THE SYSTEM SHALL compute the verdict as a deterministic function of the dependency facts and the scan time only.
+8. WHEN the scan time is not a valid instant THE SYSTEM SHALL treat the package age as `unknown`, SHALL satisfy no age-based criterion (so it never returns `dying` or `dormant` on that basis), and SHALL include an "unknown" note naming the invalid scan time; a `dead` verdict from criterion 1 is unaffected.
 
 ### Requirement 4: Show the graveyard
 

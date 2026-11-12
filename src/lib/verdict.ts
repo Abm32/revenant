@@ -104,10 +104,22 @@ export function verdict(facts: DependencyFacts, now: Date): VerdictResult {
     return { verdict: "dead", reasons };
   }
 
+  // An invalid scan time means the package age cannot be computed, so the age
+  // is unknown: no age-based criterion is satisfied and we note the invalid
+  // scan time (Requirement 3.6: unknown never condemns). The dead path above
+  // does not depend on `now`, so deprecated/archived still yields dead.
+  const nowValid = !Number.isNaN(now.getTime());
+
   // Age of the package's most recent publish, shared by dying and dormant.
   const latest = facts.latestPublishedAt;
   let ageDays: number | null = null;
-  if (latest.known) {
+  if (!nowValid) {
+    reasons.push({
+      fact: "latestPublishedAt",
+      source: sourceFor("latestPublishedAt"),
+      note: `unknown: invalid scan time ${String(now.valueOf())}`,
+    });
+  } else if (latest.known) {
     ageDays = daysSince(latest.value, now);
     if (ageDays === null) {
       reasons.push({
