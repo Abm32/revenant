@@ -123,9 +123,25 @@ export function glowFor(facts: DependencyFacts): GlowEncoding {
   };
 }
 
-/** The resolved-version publish date as a short human string, or "unknown". */
+/** The resolved-version publish date as a short human string, or "unknown".
+ *  This is the date the version the project actually depends on was published
+ *  — NOT the package's newest version. Shown under the label
+ *  "This version published". */
 export function resolvedPublishText(facts: DependencyFacts): string {
   const p = facts.resolvedPublishedAt;
+  if (!p.known) return "publish date unknown";
+  const t = Date.parse(p.value);
+  if (Number.isNaN(t)) return "publish date unknown";
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/** The package's newest-version publish date as a short human string, or
+ *  "unknown". This is the whole package's last publish, which may be far more
+ *  recent than the resolved version the project depends on. Shown under the
+ *  label "Package last published" so it never implies the dependency itself is
+ *  fresh. */
+export function latestPublishText(facts: DependencyFacts): string {
+  const p = facts.latestPublishedAt;
   if (!p.known) return "publish date unknown";
   const t = Date.parse(p.value);
   if (Number.isNaN(t)) return "publish date unknown";
@@ -147,14 +163,18 @@ export function isTombstone(verdict: VerdictResult): boolean {
 // for the element's `title`/accessible name. These are pure string helpers so
 // the truncation rule is pinned by tests and never drifts.
 
-/** The four-digit year a package "died", taken from its most recent publish
- *  date — the same datum the moss encodes (staleness). `null` when the date is
- *  unknown or unparseable, so the engraving can omit the year honestly rather
- *  than invent one. */
+/** The four-digit year the depended-on version was published — the engraving
+ *  must describe the resolved version the project actually depends on, not the
+ *  package's newest release. Using the resolved version's publish date keeps
+ *  the engraving truthful: a project pinned to an old, deprecated version is
+ *  engraved with that version's year even if the package shipped a release last
+ *  month. `null` when the resolved version's publish date is unknown or
+ *  unparseable, so the engraving omits the year honestly rather than inventing
+ *  one (the caller carves nothing instead of a guess). */
 export function deathYear(facts: DependencyFacts): number | null {
-  const latest = facts.latestPublishedAt;
-  if (!latest.known) return null;
-  const t = Date.parse(latest.value);
+  const resolved = facts.resolvedPublishedAt;
+  if (!resolved.known) return null;
+  const t = Date.parse(resolved.value);
   if (Number.isNaN(t)) return null;
   return new Date(t).getUTCFullYear();
 }

@@ -14,6 +14,7 @@ import {
   deathYear,
   engraveName,
   glowFor,
+  latestPublishText,
   mossFor,
   resolvedPublishText,
   sceneDepthFor,
@@ -128,6 +129,19 @@ describe("resolvedPublishText", () => {
   });
 });
 
+describe("latestPublishText", () => {
+  it("formats the package's newest-version date as YYYY-MM-DD", () => {
+    const f = base();
+    f.latestPublishedAt = { known: true, value: "2026-10-10T00:00:00.000Z" };
+    expect(latestPublishText(f)).toBe("2026-10-10");
+  });
+  it("states unknown when missing", () => {
+    const f = base();
+    f.latestPublishedAt = { known: false, why: "x" };
+    expect(latestPublishText(f)).toMatch(/unknown/);
+  });
+});
+
 describe("sceneDepthFor (graveyard scene depth, task 9.1)", () => {
   it("puts the first ordered plot in the front row at full scale", () => {
     const d = sceneDepthFor(0);
@@ -174,21 +188,34 @@ describe("sceneDepthFor (graveyard scene depth, task 9.1)", () => {
 });
 
 describe("deathYear (engraved year on the arch)", () => {
-  it("takes the UTC year of the most recent publish date", () => {
+  it("takes the UTC year of the resolved version's publish date", () => {
     const f = base();
-    f.latestPublishedAt = { known: true, value: "2020-02-11T00:00:00.000Z" };
+    f.resolvedPublishedAt = { known: true, value: "2020-02-11T00:00:00.000Z" };
     expect(deathYear(f)).toBe(2020);
   });
 
-  it("is null when the date is unknown", () => {
+  it("engraves the resolved version's year, not the package's latest release", () => {
+    // The uuid@3.4.0 / rimraf@2.7.1 defect: the depended-on version is old and
+    // deprecated, but the package shipped a new release weeks ago. The engraving
+    // must describe the resolved version, so it stays on the old year.
     const f = base();
-    f.latestPublishedAt = { known: false, why: "registry failed" };
+    f.resolvedVersion = "3.4.0";
+    f.resolvedPublishedAt = { known: true, value: "2020-01-16T00:00:00.000Z" };
+    f.latestPublishedAt = { known: true, value: "2026-10-10T00:00:00.000Z" };
+    expect(deathYear(f)).toBe(2020);
+  });
+
+  it("is null when the resolved version's date is unknown (engrave nothing, not a guess)", () => {
+    const f = base();
+    f.resolvedPublishedAt = { known: false, why: "registry failed" };
+    // Even with a known latest date, no year is invented.
+    f.latestPublishedAt = { known: true, value: "2026-10-10T00:00:00.000Z" };
     expect(deathYear(f)).toBeNull();
   });
 
-  it("is null when the date is unparseable", () => {
+  it("is null when the resolved version's date is unparseable", () => {
     const f = base();
-    f.latestPublishedAt = { known: true, value: "not-a-date" };
+    f.resolvedPublishedAt = { known: true, value: "not-a-date" };
     expect(deathYear(f)).toBeNull();
   });
 });
