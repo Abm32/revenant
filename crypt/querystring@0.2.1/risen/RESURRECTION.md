@@ -73,21 +73,26 @@ deprecated APIs, so it is byte-for-byte identical except for being a fresh copy.
 
 ## Security advisories addressed
 
-**None — and no exorcism was declared.**
+**None — `advisories-input.json` lists zero advisories (`known: true`, empty `advisories` array).**
 
-- The autopsy reports **no known advisory evidence** in the shipped files.
+Per the pipeline rules, `advisories-input.json` is the only source of truth about
+advisories for this version. It reports `known: true` with an **empty** `advisories`
+array, i.e. advisory data was available and there are no advisories affecting
+`querystring@0.2.1`.
+
+- `risen/advisories.json` is written as an **empty array `[]`** — exactly one entry per
+  supplied advisory id, and there are zero ids. No advisory id is invented or reasoned
+  about.
+- Because there is no advisory to fix, **no security fix changes observable behaviour**,
+  so **`risen/exorcisms.json` is intentionally absent.** Creating an exorcism without a
+  genuine advisory would be using it to mask an undeclared difference — prohibited.
 - The obvious candidate for this family of packages is prototype pollution via a
   `__proto__` key in `decode`. This was investigated directly: in the corpse,
   `decode("__proto__=polluted")` returns `{}`, does **not** create an own `__proto__`
   property, and does **not** mutate `Object.prototype` (assigning a *string* through the
-  `__proto__` setter on a plain object literal is a silent no-op). The risen code
-  behaves identically. There is therefore no vulnerability here to fix, and
-  manufacturing a "fix" would itself be a silent, unjustified behaviour change —
-  prohibited by rule 4.
-
-Because no security fix alters observable behaviour, **`risen/exorcisms.json` is
-intentionally absent.** Creating it with no genuine advisory would violate the rule
-against using an exorcism to mask an undeclared difference.
+  `__proto__` setter on a plain object literal is a silent no-op). The risen code behaves
+  identically (verified above). There is no advisory in `advisories-input.json` covering
+  this and no observable vulnerability to fix, so behaviour is preserved unchanged.
 
 ## The package's own tests
 

@@ -60,11 +60,16 @@ methods.
 
 ## Advisories addressed
 
-None. No security advisory is evidenced in the corpse, and the autopsy
-confirms the cause of abandonment is obsolescence rather than a vulnerability.
-Because no security or correctness fix changes behaviour, `risen/exorcisms.json`
-is an empty array `[]` — there is nothing to declare, and no difference is being
-hidden.
+The sole source of truth is `advisories-input.json` in the working directory.
+It reads `{ "known": true, "advisories": [] }` — advisory data was available
+and lists **zero** advisories for this version. Accordingly:
+
+- `risen/advisories.json` is an empty array `[]`. Rule 4a requires exactly one
+  entry per supplied advisory id; zero ids are supplied, so there are zero
+  entries. No advisory id is invented or reasoned about.
+- `risen/exorcisms.json` is an empty array `[]`. No security or correctness fix
+  changes observable behaviour, so there is nothing to declare and no
+  difference is being hidden.
 
 ## Could not modernize / notes
 

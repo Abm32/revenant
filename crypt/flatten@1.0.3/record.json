@@ -11,26 +11,26 @@
   "stages": [
     {
       "stage": "exhume",
-      "startedAt": "2026-11-12T06:08:28.687Z",
-      "endedAt": "2026-11-12T06:08:28.722Z",
+      "startedAt": "2026-11-12T06:48:41.106Z",
+      "endedAt": "2026-11-12T06:48:41.131Z",
       "outcome": "ok"
     },
     {
       "stage": "autopsy",
-      "startedAt": "2026-11-12T06:08:28.722Z",
-      "endedAt": "2026-11-12T06:10:06.186Z",
+      "startedAt": "2026-11-12T06:48:41.131Z",
+      "endedAt": "2026-11-12T06:50:21.560Z",
       "outcome": "ok"
     },
     {
       "stage": "modernize",
-      "startedAt": "2026-11-12T06:10:06.186Z",
-      "endedAt": "2026-11-12T06:11:55.195Z",
+      "startedAt": "2026-11-12T06:50:21.560Z",
+      "endedAt": "2026-11-12T06:51:40.939Z",
       "outcome": "ok"
     },
     {
       "stage": "trial",
-      "startedAt": "2026-11-12T06:11:55.195Z",
-      "endedAt": "2026-11-12T06:11:55.252Z",
+      "startedAt": "2026-11-12T06:51:40.939Z",
+      "endedAt": "2026-11-12T06:51:40.994Z",
       "outcome": "ok"
     }
   ],
@@ -69,13 +69,19 @@
       "functionsUnverified": 0,
       "fullyCovered": true
     },
+    "witnessFailures": [],
     "coronerAttempts": 2,
     "groundTruthExports": [
       {
         "name": "default",
         "arity": 2
       }
-    ]
+    ],
+    "advisoryAccounting": {
+      "known": true,
+      "supplied": [],
+      "dispositions": []
+    }
   },
   "kiroCliVersion": "kiro-cli 2.0.1"
 }
