@@ -5,7 +5,7 @@
 - `main` is always green (tests pass, app builds). No direct feature work on `main`.
 - One branch per spec task or focused change, named `<type>/<short-kebab-description>`:
   - `feat/verdict-engine`, `fix/osv-timeout`, `docs/spec-revenant-core`, `chore/kiro-hooks`, `test/trial-properties`
-- Merge into `main` with a merge commit (`git merge --no-ff`) so each task stays visible in history. Delete the branch after merging.
+- Merge into `main` with a merge commit (`git merge --no-ff`) so each task stays visible in history. Keep merged branches and push them, so every task branch stays visible on GitHub.
 
 ## Commits
 
