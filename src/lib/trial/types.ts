@@ -1,0 +1,72 @@
+// Trial outcome types and exorcism model (task 9.1, 9.5, 9.6).
+// Contract: see .kiro/specs/revenant-core/design.md ("Trial harness") and
+// Requirement 7.3-7.8.
+//
+// An `Outcome` is the serializable result of calling one exported function
+// with one argument list, in either the corpse or the risen child process.
+// Two outcomes are compared by `classify` in `diff.ts`. These types cross the
+// process boundary (JSON over IPC), so they hold only plain data.
+
+/** The serializable result of a single call in a child process. Either the
+ *  call returned a value, or it threw an error of a named class, or it timed
+ *  out (an outcome of its own, design.md), or it crashed the process. */
+export type Outcome =
+  | { kind: "return"; value: unknown }
+  | { kind: "throw"; errorClass: string; message: string }
+  | { kind: "timeout" }
+  | { kind: "crash"; message: string };
+
+/** How a single input was classified when corpse and risen outcomes are
+ *  compared (Requirement 7.3-7.5). */
+export type Classification = "agree" | "exorcised" | "possession";
+
+/** A declared, justified intended difference (Requirement 7.5). Read from
+ *  `.morgue/<name>@<version>/risen/exorcisms.json`. `when` is JavaScript
+ *  predicate source over the argument array `args`; it is evaluated only
+ *  inside the trial child process (security note in design.md), never here. */
+export interface Exorcism {
+  fn: string;
+  when: string;
+  reason: string;
+}
+
+/** A recorded unexplained difference (Requirement 7.4): the function, the
+ *  minimal shrunk input that triggered it, and both outcomes. */
+export interface Possession {
+  fn: string;
+  input: unknown[];
+  corpse: Outcome;
+  risen: Outcome;
+}
+
+/** An exorcised difference recorded for the report (Requirement 7.5, 7.8). */
+export interface ExorcismReport {
+  fn: string;
+  input: unknown[];
+  reason: string;
+}
+
+/** The counts and detail of a finished trial (Requirement 7.8). */
+export interface TrialResult {
+  seed: number;
+  isolation: "child-process";
+  functionsVerified: number;
+  functionsUnverified: number;
+  inputsRun: number;
+  possessions: Possession[];
+  exorcisms: ExorcismReport[];
+  unverifiedSurface: { name: string; reason: string }[];
+}
+
+/** One message sent from the harness to a package child process. */
+export interface CallRequest {
+  id: number;
+  fn: string;
+  args: unknown[];
+}
+
+/** One reply from a package child process, echoing the request id. */
+export interface CallReply {
+  id: number;
+  outcome: Outcome;
+}
