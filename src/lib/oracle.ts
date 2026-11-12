@@ -10,6 +10,9 @@
 // trial gathers the oracle evidence by running the corpse, risen, and upstream
 // child processes; this module only decides what that evidence means.
 
+import type { Outcome } from "./trial/types";
+
+
 /**
  * How the risen package compares to the upstream fixed version on one witness
  * input (Requirement 11.4). `risenAgreesWithUpstream` is the trial's own
@@ -178,4 +181,104 @@ export function oracleDispositionLine(result: OracleResult): string {
     return `${result.id}: open — risen diverges from the upstream fix on a declared witness`;
   }
   return `${result.id}: fixed (checked against upstream ${result.upstreamVersion})`;
+}
+
+// --- exorcism justification (revenant-hardening Requirement 13) ----------
+//
+// A declared exorcism may legalise a corpse-vs-risen divergence ONLY on inputs
+// where the carried advisory makes the corpse vulnerable. A divergence a
+// predicate matches on an input the advisory does not touch is drift — a
+// possession — whatever the necromancer declared (Requirement 13.1, 13.3).
+// "Advisory-vulnerable" is measured from behaviour the trial already has: the
+// corpse's own outcome exhibiting the advisory's vulnerability class. These
+// decisions are pure (no I/O, no clock), so Property 20 exercises them
+// directly, and they never read the necromancer's self-declared reason.
+
+/**
+ * The security-relevant property names whose presence on a parsed result
+ * demonstrates a built-in-override / prototype-pollution vulnerability: the own
+ * names of `Object.prototype` (for example `toString`, `valueOf`,
+ * `hasOwnProperty`, `constructor`, `isPrototypeOf`, `propertyIsEnumerable`,
+ * `toLocaleString`) plus `__proto__` and `prototype`. This is the same set the
+ * attack-input search biases toward (`securityStrings()` in `arbitraries.ts`),
+ * so the justification check and the attack search agree on what "security
+ * relevant" means. Pure and deterministic (the set is fixed).
+ */
+export function securityPropertyNames(): Set<string> {
+  const names = new Set<string>(Object.getOwnPropertyNames(Object.prototype));
+  names.add("__proto__");
+  names.add("constructor");
+  names.add("prototype");
+  return names;
+}
+
+const SECURITY_PROPERTY_NAMES = securityPropertyNames();
+
+/**
+ * Whether the corpse's outcome on one input exhibits the advisory's
+ * vulnerability class (Requirement 13.2) — the behavioural witness that the
+ * corpse is attackable there, used to decide whether a divergence on that input
+ * is a justified exorcism or drift.
+ *
+ * For the prototype-pollution / built-in-override class the corpse is
+ * vulnerable when it returned an object that either
+ *   - carries an own property whose name is security-relevant (a built-in /
+ *     `Object.prototype` member the corpse let a query key shadow), or
+ *   - has had its prototype polluted (its prototype is no longer
+ *     `Object.prototype`, or it owns a `__proto__` property).
+ *
+ * A throw, timeout, crash, a non-object return, or a plain object with only
+ * ordinary keys is NOT advisory-vulnerable: the corpse behaves safely there, so
+ * any risen divergence on such an input is drift, not a security fix. Pure:
+ * reads only the plain `Outcome` value the child process already returned.
+ */
+export function corpseVulnerable(corpse: Outcome): boolean {
+  if (corpse.kind !== "return") return false;
+  const value = corpse.value;
+  if (value === null || typeof value !== "object") return false;
+
+  // Prototype pollution: the result no longer has the ordinary object
+  // prototype, or it owns a `__proto__` property (a crafted key reached the
+  // prototype chain).
+  const proto = Object.getPrototypeOf(value as object);
+  if (proto !== Object.prototype && proto !== null) return true;
+  if (Object.prototype.hasOwnProperty.call(value, "__proto__")) return true;
+
+  // Built-in override: the result owns a property whose name is a built-in /
+  // security-relevant name, i.e. a query key shadowed an `Object.prototype`
+  // member on the result object.
+  for (const key of Object.getOwnPropertyNames(value as object)) {
+    if (SECURITY_PROPERTY_NAMES.has(key)) return true;
+  }
+  return false;
+}
+
+/**
+ * Classify one corpse-vs-risen divergence (Requirement 13.1, 13.7). The trial
+ * has already established that the corpse and risen outcomes differ (by its own
+ * `outcomesAgree`); this function decides whether that difference is a justified
+ * exorcism or drift.
+ *
+ * A divergence is `"exorcised"` only when a declared exorcism's predicate
+ * matched the input. For an exorcism that is backed by a specific applicable
+ * advisory (its reason names a supplied advisory id), the divergence is
+ * justified ONLY where that advisory makes the corpse vulnerable — a predicate
+ * match on a non-vulnerable input is drift, recorded as a possession
+ * (Requirement 13.1, 13.3). For an exorcism that is NOT advisory-backed (there
+ * is no applicable advisory to check it against — for example a purely
+ * synthetic or correctness exorcism), the advisory-vulnerability gate does not
+ * apply and a predicate match is exorcised, preserving the `revenant-core`
+ * Requirement 7.5 behaviour.
+ *
+ * Pure: it reads only these three behavioural/structural facts, never the
+ * exorcism's self-declared reason text.
+ */
+export function classifyDivergence(
+  predicateMatched: boolean,
+  corpseIsVulnerable: boolean,
+  advisoryBacked = true,
+): "exorcised" | "possession" {
+  if (!predicateMatched) return "possession";
+  if (!advisoryBacked) return "exorcised";
+  return corpseIsVulnerable ? "exorcised" : "possession";
 }
