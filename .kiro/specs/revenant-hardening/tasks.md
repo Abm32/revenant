@@ -1,0 +1,92 @@
+# Implementation plan: Revenant hardening
+
+Tasks marked `*` are property-based test tasks. Each task lists the requirements it satisfies. Tasks are ordered so each can reach `main` on its own with a green build (tests, typecheck, production build), per `.kiro/steering/git-conventions.md`.
+
+- [ ] 1. Upgrade dependencies to current stable releases
+  - Upgrade `next`, `react`, `react-dom`, `typescript`, `vitest`, `fast-check`, `tailwindcss`, the `@types/*` packages, and lint tooling to current stable releases; add no new runtime dependency
+  - Make the smallest code changes needed to keep `npm test`, `tsc --noEmit`, and `npm run build` green
+  - Verify `npm audit` reports zero `high` or `critical` advisories
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
+
+- [ ] 2. Ground-truth export probe
+  - [ ] 2.1 Implement `probe-child.ts` (load resolved entry, same interop unwrap as `child.ts`, report `{ name, arity }` per function export, invoke nothing) and the parent fork in a probe helper with a timeout
+    - _Requirements: 2.1, 2.2, 2.3, 2.5_
+  - [ ] 2.2 Implement pure `reconcile(surface, truth)` and the `GroundTruthExport`/`Reconciliation` types in `src/lib/trial/exports.ts` with example tests (missing, extra, arity mismatch, ok)
+    - _Requirements: 2.4, 3.2_
+  - [ ]* 2.3 Property test: ground truth is a superset of the trial surface
+    - **Property 1** — _Validates: 2.4, 3.2_
+  - [ ]* 2.4 Property test: reconciliation is exact on arity
+    - **Property 2** — _Validates: 3.2_
+
+- [ ] 3. Surface validation and coroner reconciliation loop
+  - [ ] 3.1 Extend the surface schema and reconcile the coroner's `surface.json` against ground truth in `src/worker/autopsy.ts`, with bounded retries passing the specific errors to the coroner
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6_
+  - [ ] 3.2 Record coroner attempt count and final reconciliation outcome into the autopsy result for the crypt record
+    - _Requirements: 3.5_
+  - [ ] 3.3 Update the `coroner` agent instructions so it annotates only exports present in the supplied ground-truth list
+    - _Requirements: 3.6_
+
+- [ ] 4. Richer parameter specs
+  - [ ] 4.1 Extend `ParamSpec` (optional, object keys, literals) in `src/lib/trial/surface.ts`; keep `parseSurface` accepting the legacy flat `params` form; replace `partitionSurface` with pure `planExport`
+    - _Requirements: 4.1, 4.5, 4.6_
+  - [ ] 4.2 Example tests for `planExport`: required-unknown ⇒ unverified; optional-ungeneratable ⇒ exercised with param omitted and still verified; all-generatable ⇒ verified
+    - _Requirements: 4.2, 4.3, 4.4, 4.5_
+  - [ ]* 4.3 Property test: legacy surface files still parse
+    - **Property 10** — _Validates: 7 (backward compatibility), 3.1_
+  - [ ]* 4.4 Property test: omitting an optional parameter never reduces the verified set
+    - **Property 3** — _Validates: 4.2, 4.4_
+  - [ ] 4.5 Map the new specs to arbitraries in `src/lib/trial/arbitraries.ts` (literals, object-with-keys, optional present/absent, variable-length argument tuple), keeping values JSON-serializable and seeding unchanged
+    - _Requirements: 4.1, 4.2_
+
+- [ ] 5. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
+
+- [ ] 6. Self-agreement check and coverage model
+  - [ ] 6.1 Add the corpse-vs-corpse self-agreement pass in `src/lib/trial/index.ts`, reusing `outcomesAgree`; move non-deterministic exports to unverified surface and carry per-export self-agreement status
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
+  - [ ]* 6.2 Property test: a function that disagrees with itself is never verified
+    - **Property 5** — _Validates: 5.2, 5.3_
+  - [ ]* 6.3 Property test: self-agreement uses the trial's own agreement
+    - **Property 6** — _Validates: 5.4_
+  - [ ] 6.4 Implement pure `summarizeCoverage` and the `Coverage`/`ParamCoverage` types in `src/lib/trial/coverage.ts` with example tests (fully covered, partially covered)
+    - _Requirements: 6.1, 6.2, 6.5_
+  - [ ]* 6.5 Property test: coverage records every parameter exactly once
+    - **Property 4** — _Validates: 6.1, 4.3_
+  - [ ]* 6.6 Property test: coverage totals add up
+    - **Property 7** — _Validates: 6.4, 6.5_
+  - [ ]* 6.7 Property test: full equivalence requires full coverage
+    - **Property 8** — _Validates: 6.3, 6.4_
+  - [ ] 6.8 Add a `querystring@0.2.1` regression example test: an optional structured first argument yields 4 verified functions, not 2
+    - _Requirements: 4.2, 4.4, 6.4_
+
+- [ ] 7. Carry coverage into the trial result, crypt record, and UI
+  - [ ] 7.1 Add optional `coverage`, `coronerAttempts`, `groundTruthExports` to `TrialResult`; thread coverage through `runTrial`
+    - _Requirements: 6.1, 6.2, 3.5_
+  - [ ] 7.2 Keep `src/lib/crypt.ts` loading old records; treat missing coverage as unknown (never full)
+    - _Requirements: 6.6, 7.1, 7.2, 7.3_
+  - [ ]* 7.3 Property test: old crypt records still parse
+    - **Property 9** — _Validates: 6.6, 7.1, 7.2_
+  - [ ] 7.4 Present per-function/per-parameter coverage in `TrialReport`; show "partial coverage" unless `fullyCovered`, never labelling partial results full equivalence
+    - _Requirements: 6.2, 6.3, 6.4_
+
+- [ ] 8. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
+
+- [ ] 9. Graveyard scene
+  - [ ] 9.1 Add pure `sceneDepthFor` (and any new placement helper) to `src/lib/presentation.ts` with unit tests
+    - _Requirements: 9.2, 9.6_
+  - [ ] 9.2 Render a tombstone silhouette (inline SVG, no raster asset, no new dependency) in `Tombstone.tsx`, keeping all `revenant-core` 4.2 data and text equivalents for every encoding
+    - _Requirements: 9.1, 9.2, 9.6, 9.7_
+  - [ ] 9.3 Compose the night-graveyard scene in `Graveyard.tsx` consistent with `docs/banner.svg`
+    - _Requirements: 9.1, 9.2_
+  - [ ] 9.4 Preserve keyboard operation, accessible names, and reduced-motion support; keep the layout working at phone width with no horizontal overflow
+    - _Requirements: 9.3, 9.4, 9.5_
+
+- [ ] 10. Re-run querystring and broaden the evidence
+  - [ ] 10.1 Re-run the resurrection of `querystring@0.2.1` through the worker and commit the updated crypt record (never edited by hand)
+    - _Requirements: 8.1, 8.5, 8.7_
+  - [ ] 10.2 Select two further packages the Revenant scan judges `dead`/`dying`, permissive-licensed and mostly pure, verified from live npm-registry and OSV data at selection time; where available, pick at least one with a behaviour-changing advisory for a real exorcism, otherwise record that none was found
+    - _Requirements: 8.2, 8.3, 8.4_
+  - [ ] 10.3 Resurrect each selected package through the worker with a bounded attempt budget; commit each crypt record; report any failure honestly; publish nothing and open no pull request
+    - _Requirements: 8.2, 8.5, 8.6, 8.7_
+
+- [ ] 11. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; three crypt records committed; confirm the deployed URL renders the new graveyard scene
+  - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1_
