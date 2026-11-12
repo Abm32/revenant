@@ -1,0 +1,334 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" role="img"
+     aria-label="Revenant: a night graveyard of dead npm packages. A scan sweep marks request, left-pad, and node-uuid as dead; the request tombstone glows green and a ghost rises; a trial reports 200 inputs with 0 possessions.">
+
+  <!-- =====================================================================
+       REVENANT animated banner
+       Self-contained: no JS, no external fonts/images/CSS, no foreignObject.
+       Animation driven entirely by inline CSS @keyframes.
+       Loop length: 12s. Theme rule: every lit label / glow encodes real data
+       (package name, real death year, the trial verdict).
+       ===================================================================== -->
+
+  <!-- ===================== Styles & keyframes ======================= -->
+  <style>
+    /* Font stacks: monospace for engraved code, serif for the title. */
+    .mono  { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", Menlo, monospace; }
+    .title { font-family: ui-serif, Georgia, "Times New Roman", serif; }
+    .sans  { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+    /* --- Fog: two soft bands drifting sideways, always on, subtle. --- */
+    .fog   { animation: fogDrift 24s linear infinite; }
+    .fog2  { animation: fogDrift2 31s linear infinite; }
+    @keyframes fogDrift  { from { transform: translateX(-120px); } to { transform: translateX(120px); } }
+    @keyframes fogDrift2 { from { transform: translateX(110px);  } to { transform: translateX(-110px); } }
+
+    /* --- Scan sweep: a vertical lantern glow crossing left to right once
+           per loop, early in the timeline (beat 2). --- */
+    .scan { animation: scanSweep 12s ease-in-out infinite; }
+    @keyframes scanSweep {
+      0%, 8%   { transform: translateX(-260px); opacity: 0; }
+      14%      { opacity: 0.9; }
+      30%      { transform: translateX(1180px); opacity: 0.9; }
+      34%, 100%{ transform: translateX(1180px); opacity: 0; }
+    }
+
+    /* --- Red "dead" labels: appear as the sweep passes each stone,
+           then hold. Staggered to match sweep direction. --- */
+    .dead { opacity: 0; }
+    .dead.d1 { animation: deadOn 12s ease-out infinite; animation-delay: -0.0s; }
+    .dead.d2 { animation: deadOn 12s ease-out infinite; animation-delay: 0.9s; }
+    .dead.d3 { animation: deadOn 12s ease-out infinite; animation-delay: 1.8s; }
+    /* delays are negative-safe because the base animation repeats every 12s */
+    @keyframes deadOn {
+      0%, 16%  { opacity: 0; }
+      22%      { opacity: 1; }
+      88%      { opacity: 1; }
+      96%,100% { opacity: 0; }
+    }
+
+    /* --- Resurrection of the request stone: red label fades, green takes
+           over (beat 3). --- */
+    .revive-green { opacity: 0; }
+    .revive-red   { }
+    @keyframes greenOn {
+      0%, 40%  { opacity: 0; }
+      48%      { opacity: 1; }
+      88%      { opacity: 1; }
+      96%,100% { opacity: 0; }
+    }
+    @keyframes redFade {
+      0%, 16%  { opacity: 0; }
+      22%      { opacity: 1; }
+      42%      { opacity: 1; }
+      48%,100% { opacity: 0; }   /* request's red yields to green */
+    }
+    .revive-green { animation: greenOn 12s ease-out infinite; }
+    .request-red  { animation: redFade 12s ease-out infinite; }
+
+    /* --- Green glow pulse on the risen stone --- */
+    .risen-glow { opacity: 0; animation: risenGlow 12s ease-in-out infinite; }
+    @keyframes risenGlow {
+      0%, 40%  { opacity: 0; }
+      50%      { opacity: 0.85; }
+      70%      { opacity: 0.45; }
+      88%      { opacity: 0.7; }
+      96%,100% { opacity: 0; }
+    }
+
+    /* --- Ghost rising from the request stone (beat 3) --- */
+    .ghost { opacity: 0; }
+    @keyframes ghostRise {
+      0%, 42%  { opacity: 0; transform: translateY(20px); }
+      54%      { opacity: 0.9; transform: translateY(-6px); }
+      82%      { opacity: 0.85; transform: translateY(-20px); }
+      92%      { opacity: 0;   transform: translateY(-34px); }
+      100%     { opacity: 0;   transform: translateY(-34px); }
+    }
+    .ghost { animation: ghostRise 12s ease-in-out infinite; }
+    .ghost-bob { animation: ghostBob 3s ease-in-out infinite; }
+    @keyframes ghostBob { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-4px);} }
+
+    /* --- Trial check marks ticking in one by one (beat 4) --- */
+    .tick { opacity: 0; }
+    .tick.t1 { animation: tickIn 12s steps(1) infinite; animation-delay: 0s; }
+    .tick.t2 { animation: tickIn 12s steps(1) infinite; animation-delay: 0.25s; }
+    .tick.t3 { animation: tickIn 12s steps(1) infinite; animation-delay: 0.5s; }
+    .tick.t4 { animation: tickIn 12s steps(1) infinite; animation-delay: 0.75s; }
+    .tick.t5 { animation: tickIn 12s steps(1) infinite; animation-delay: 1.0s; }
+    @keyframes tickIn {
+      0%, 55%  { opacity: 0; }
+      60%      { opacity: 1; }
+      90%      { opacity: 1; }
+      96%,100% { opacity: 0; }
+    }
+    .trial-label { opacity: 0; animation: trialLabel 12s ease-out infinite; }
+    @keyframes trialLabel {
+      0%, 62%  { opacity: 0; }
+      68%      { opacity: 1; }
+      90%      { opacity: 1; }
+      96%,100% { opacity: 0; }
+    }
+
+    /* --- Moon: very faint breathing glow, always on --- */
+    .moonglow { animation: moonBreathe 10s ease-in-out infinite; }
+    @keyframes moonBreathe { 0%,100%{ opacity: 0.35;} 50%{ opacity: 0.55;} }
+
+    /* =============== Reduced-motion: show final lit frame ===============
+       With reduced motion we freeze everything at the fully-informative
+       state: all three stones marked dead, request risen green with ghost,
+       all trial ticks and the verdict label visible. No movement. */
+    @media (prefers-reduced-motion: reduce) {
+      .fog, .fog2, .scan, .dead, .revive-green, .request-red,
+      .risen-glow, .ghost, .ghost-bob, .tick, .trial-label, .moonglow {
+        animation: none !important;
+      }
+      .scan        { opacity: 0 !important; }
+      .dead        { opacity: 1 !important; }
+      .request-red { opacity: 0 !important; }  /* yielded to green */
+      .revive-green{ opacity: 1 !important; }
+      .risen-glow  { opacity: 0.7 !important; }
+      .ghost       { opacity: 0.9 !important; transform: translateY(-20px) !important; }
+      .tick        { opacity: 1 !important; }
+      .trial-label { opacity: 1 !important; }
+      .moonglow    { opacity: 0.5 !important; }
+    }
+  </style>
+
+  <!-- ========================= Defs ========================= -->
+  <defs>
+    <!-- Night sky gradient -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"   stop-color="#0b0f1a"/>
+      <stop offset="0.55" stop-color="#0d1322"/>
+      <stop offset="1"   stop-color="#141b2e"/>
+    </linearGradient>
+
+    <!-- Ground gradient -->
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10172a"/>
+      <stop offset="1" stop-color="#070a12"/>
+    </linearGradient>
+
+    <!-- Stone gradient -->
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3142"/>
+      <stop offset="1" stop-color="#1b2130"/>
+    </linearGradient>
+
+    <!-- Lantern / scan glow -->
+    <radialGradient id="scanGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"   stop-color="#9fd0ff" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#6aa6e8" stop-opacity="0.22"/>
+      <stop offset="1"   stop-color="#6aa6e8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Green resurrection glow -->
+    <radialGradient id="greenGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"   stop-color="#39ff9e" stop-opacity="0.7"/>
+      <stop offset="0.6" stop-color="#1f9d63" stop-opacity="0.25"/>
+      <stop offset="1"   stop-color="#1f9d63" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Moon glow -->
+    <radialGradient id="moon" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"   stop-color="#eef3ff"/>
+      <stop offset="0.7" stop-color="#cdd7ee"/>
+      <stop offset="1"   stop-color="#cdd7ee" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft fog blob -->
+    <radialGradient id="fogBlob" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8793ad" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#8793ad" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Reusable tombstone shape: rounded top slab on a base. -->
+    <g id="tombstone">
+      <rect x="-55" y="-150" width="110" height="200" rx="55" fill="url(#stone)" stroke="#39425a" stroke-width="2"/>
+      <rect x="-70" y="40"  width="140" height="22" rx="6" fill="#171d2b"/>
+    </g>
+
+    <!-- Rounded clip for the whole banner -->
+    <clipPath id="round"><rect x="0" y="0" width="1280" height="400" rx="20"/></clipPath>
+  </defs>
+
+  <!-- ===================== Scene ===================== -->
+  <g clip-path="url(#round)">
+
+    <!-- Own dark background so text stays readable on light & dark GitHub -->
+    <rect x="0" y="0" width="1280" height="400" fill="url(#sky)"/>
+
+    <!-- Stars (static speckle) -->
+    <g fill="#c9d4f0">
+      <circle cx="120" cy="60"  r="1.3" opacity="0.7"/>
+      <circle cx="260" cy="110" r="1"   opacity="0.5"/>
+      <circle cx="430" cy="48"  r="1.4" opacity="0.6"/>
+      <circle cx="640" cy="90"  r="1"   opacity="0.5"/>
+      <circle cx="820" cy="54"  r="1.2" opacity="0.6"/>
+      <circle cx="980" cy="120" r="1"   opacity="0.45"/>
+      <circle cx="1120" cy="70" r="1.3" opacity="0.6"/>
+      <circle cx="1210" cy="140" r="1"  opacity="0.4"/>
+      <circle cx="540" cy="150" r="0.9" opacity="0.4"/>
+      <circle cx="360" cy="170" r="0.9" opacity="0.4"/>
+    </g>
+
+    <!-- Thin crescent moon, top-right corner, clear of the rightmost
+         tombstone's labels, with a faint breathing glow -->
+    <g transform="translate(1210,60)">
+      <circle class="moonglow" r="40" fill="url(#moon)"/>
+      <!-- Thin crescent: a lit disc masked by an offset disc so only a slim
+           sliver on the left edge stays lit; the rest is transparent. -->
+      <defs>
+        <mask id="moonMask">
+          <circle cx="0" cy="0" r="28" fill="#fff"/>
+          <circle cx="11" cy="-3" r="27" fill="#000"/>
+        </mask>
+      </defs>
+      <circle cx="0" cy="0" r="28" fill="#eef3ff" opacity="0.95" mask="url(#moonMask)"/>
+    </g>
+
+    <!-- Ground -->
+    <rect x="0" y="300" width="1280" height="100" fill="url(#ground)"/>
+    <path d="M0,300 Q 320,286 640,300 T 1280,300 L1280,400 L0,400 Z" fill="#0b1120" opacity="0.6"/>
+
+    <!-- Drifting fog bands (always on, subtle) -->
+    <g class="fog">
+      <ellipse cx="300" cy="312" rx="320" ry="40" fill="url(#fogBlob)"/>
+      <ellipse cx="900" cy="320" rx="360" ry="46" fill="url(#fogBlob)"/>
+    </g>
+    <g class="fog2">
+      <ellipse cx="620" cy="330" rx="420" ry="52" fill="url(#fogBlob)"/>
+    </g>
+
+    <!-- ============== Tombstones (the Graveyard) ==============
+         Each stone is engraved with a REAL dead npm package name and its
+         real year of death (the data the theme rule requires). -->
+
+    <!-- Stone 1: left-pad 2018 -->
+    <g transform="translate(710,252)">
+      <use href="#tombstone"/>
+      <text class="mono" x="0" y="-70" text-anchor="middle" fill="#aeb8cf" font-size="20" font-weight="700">left-pad</text>
+      <text class="mono" x="0" y="-44" text-anchor="middle" fill="#7d879c" font-size="15">&#8224; 2018</text>
+      <!-- red dead label, lights as the scan passes -->
+      <g class="dead d1">
+        <rect x="-36" y="-18" width="72" height="26" rx="13" fill="#2a0e12" stroke="#ff5a5a" stroke-width="1.5"/>
+        <text class="mono" x="0" y="0" text-anchor="middle" fill="#ff6b6b" font-size="14" font-weight="700" dominant-baseline="middle">dead</text>
+      </g>
+    </g>
+
+    <!-- Stone 2: node-uuid 2015 -->
+    <g transform="translate(920,252)">
+      <use href="#tombstone"/>
+      <text class="mono" x="0" y="-70" text-anchor="middle" fill="#aeb8cf" font-size="19" font-weight="700">node-uuid</text>
+      <text class="mono" x="0" y="-44" text-anchor="middle" fill="#7d879c" font-size="15">&#8224; 2015</text>
+      <g class="dead d3">
+        <rect x="-36" y="-18" width="72" height="26" rx="13" fill="#2a0e12" stroke="#ff5a5a" stroke-width="1.5"/>
+        <text class="mono" x="0" y="0" text-anchor="middle" fill="#ff6b6b" font-size="14" font-weight="700" dominant-baseline="middle">dead</text>
+      </g>
+    </g>
+
+    <!-- Stone 3: request 2020  (this one gets resurrected) -->
+    <g transform="translate(1130,252)">
+      <!-- green resurrection glow behind the stone -->
+      <ellipse class="risen-glow" cx="0" cy="-60" rx="150" ry="170" fill="url(#greenGlow)"/>
+      <use href="#tombstone"/>
+      <text class="mono" x="0" y="-70" text-anchor="middle" fill="#aeb8cf" font-size="20" font-weight="700">request</text>
+      <text class="mono" x="0" y="-44" text-anchor="middle" fill="#7d879c" font-size="15">&#8224; 2020</text>
+
+      <!-- red dead label: appears with the sweep, then yields to green -->
+      <g class="dead d2 request-red">
+        <rect x="-36" y="-18" width="72" height="26" rx="13" fill="#2a0e12" stroke="#ff5a5a" stroke-width="1.5"/>
+        <text class="mono" x="0" y="0" text-anchor="middle" fill="#ff6b6b" font-size="14" font-weight="700" dominant-baseline="middle">dead</text>
+      </g>
+      <!-- green risen label: takes over at beat 3 -->
+      <g class="revive-green">
+        <rect x="-40" y="-18" width="80" height="26" rx="13" fill="#0c2a1c" stroke="#39ff9e" stroke-width="1.5"/>
+        <text class="mono" x="0" y="0" text-anchor="middle" fill="#55ffb0" font-size="13" font-weight="700" dominant-baseline="middle">risen</text>
+      </g>
+
+      <!-- Ghostly package shape rising from the stone -->
+      <g class="ghost">
+        <g class="ghost-bob" transform="translate(0,-170)">
+          <!-- ghost body: a package/box silhouette with a wavy hem -->
+          <path d="M -34,-30 L 34,-30 L 34,28 Q 24,40 17,28 Q 10,40 0,28 Q -10,40 -17,28 Q -24,40 -34,28 Z"
+                fill="#eafff4" opacity="0.85"/>
+          <!-- box tape seam, nods to a package -->
+          <line x1="0" y1="-30" x2="0" y2="22" stroke="#9fe8c6" stroke-width="2" opacity="0.6"/>
+          <line x1="-34" y1="-6" x2="34" y2="-6" stroke="#9fe8c6" stroke-width="2" opacity="0.5"/>
+          <!-- eyes -->
+          <circle cx="-11" cy="-8" r="4" fill="#0c2a1c"/>
+          <circle cx="11"  cy="-8" r="4" fill="#0c2a1c"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- Scan / lantern sweep: a vertical glow column crossing the scene -->
+    <g class="scan">
+      <rect x="0" y="120" width="120" height="220" fill="url(#scanGlow)"/>
+      <line x1="60" y1="120" x2="60" y2="340" stroke="#bfe0ff" stroke-width="1" opacity="0.4"/>
+    </g>
+
+    <!-- ============== Trial report (beat 4) ==============
+         Ticks in beside the risen request stone. Real verdict text:
+         200 generated inputs, 0 possessions. -->
+    <g transform="translate(760,352)">
+      <g fill="none" stroke="#55ffb0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path class="tick t1" d="M 0,0 l 6,7 l 12,-15"/>
+        <path class="tick t2" d="M 26,0 l 6,7 l 12,-15"/>
+        <path class="tick t3" d="M 52,0 l 6,7 l 12,-15"/>
+        <path class="tick t4" d="M 78,0 l 6,7 l 12,-15"/>
+        <path class="tick t5" d="M 104,0 l 6,7 l 12,-15"/>
+      </g>
+      <text class="mono trial-label" x="126" y="0" fill="#8ff0c4" font-size="13" dominant-baseline="middle">trial: 200 inputs, 0 possessions</text>
+    </g>
+
+    <!-- ============== Title block ============== -->
+    <text class="title" x="64" y="130" fill="#f3f6ff" font-size="76" font-weight="700" letter-spacing="6">REVENANT</text>
+    <text class="sans"  x="66" y="178" fill="#c6a2ff" font-size="20" font-style="italic">Your package.json is haunted.</text>
+    <text class="sans"  x="66" y="210" fill="#9aa6c4" font-size="16">Find the dead dependencies. Raise them.</text>
+    <text class="sans"  x="66" y="232" fill="#9aa6c4" font-size="16">Prove the risen package behaves like the corpse.</text>
+
+    <!-- Subtle rounded border on top of everything -->
+    <rect x="1" y="1" width="1278" height="398" rx="20" fill="none" stroke="#2a3350" stroke-width="2"/>
+  </g>
+</svg>
