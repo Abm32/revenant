@@ -3,17 +3,6 @@
 var has = Object.prototype.hasOwnProperty;
 
 /**
- * Decode a URI encoded string.
- *
- * @param {String} input The URI encoded string.
- * @returns {String} The decoded string.
- * @api private
- */
-function decode(input) {
-  return decodeURIComponent(input.replace(/\+/g, ' '));
-}
-
-/**
  * Simple query string parser.
  *
  * @param {String} query The query string that needs to be parsed.
@@ -25,24 +14,35 @@ function querystring(query) {
     , result = {}
     , part;
 
+  //
+  // Little nifty parsing hack, leverage the fact that RegExp.exec increments
+  // the lastIndex property so we can continue executing this loop until we've
+  // parsed all results.
+  //
   while (part = parser.exec(query)) {
-    var key = decode(part[1])
-      , value = decode(part[2]);
+    var key = decodeURIComponent(part[1])
+      , value = decodeURIComponent(part[2]);
 
     //
-    // Prevent overriding of existing properties. This ensures that build-in
-    // methods like `toString` or __proto__ are not overriden by malicious
-    // querystrings.
+    // Prevent overriding of built-in / inherited properties. This ensures that
+    // methods like `toString`, `valueOf`, `hasOwnProperty`, `constructor` or
+    // `__proto__` cannot be overridden by a malicious query string.
     //
-    // Security fix for GHSA-hxcm-v35h-mg2x (Prototype Pollution in
-    // querystringify before 2.0.0). Because `result` is a plain object, every
-    // name inherited from `Object.prototype` (`__proto__`, `toString`,
-    // `valueOf`, `hasOwnProperty`, `constructor`, `isPrototypeOf`,
-    // `propertyIsEnumerable`, `toLocaleString`) satisfies `key in result`, so
-    // those keys can never be assigned or used to reach the prototype chain.
-    // Ported verbatim from the upstream fixed version 2.0.0.
+    // Security fix for GHSA-hxcm-v35h-mg2x (Prototype Pollution), modelled on
+    // querystringify@2.0.0. The advisory is specifically about *overriding
+    // built-in properties* of the result object. A key is dangerous exactly
+    // when it is not yet an own property of `result` but still resolves on the
+    // prototype chain (`key in result`) — i.e. it names an inherited built-in
+    // such as `toString` or the special `__proto__` setter. We skip only those
+    // keys. Ordinary keys (including `prototype`, which is not inherited by a
+    // plain object) are assigned normally, so last-write-wins semantics for
+    // duplicate ordinary keys (e.g. `a=1&a=2` -> `{ a: "2" }`) are preserved
+    // exactly as in the corpse. Upstream 2.0.0 used a broader `key in result`
+    // guard that also flipped duplicate ordinary keys to first-write-wins; that
+    // is an unrelated behaviour change the advisory does not require, so it is
+    // deliberately NOT ported.
     //
-    if (key in result) continue;
+    if (!has.call(result, key) && (key in result)) continue;
     result[key] = value;
   }
 

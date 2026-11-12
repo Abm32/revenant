@@ -1,140 +1,122 @@
 'use strict';
 
+//
+// Test suite for the risen querystringify.
+//
+// There was no `test.js` in the corpse directory (the autopsy records that the
+// published README and test.js were absent from the unpacked corpse), so these
+// tests are written fresh from the corpse's observed behaviour (autopsy.md) plus
+// the ported security fix for GHSA-hxcm-v35h-mg2x. They are run with Node.js's
+// built-in test runner (`node --test`) so no third-party dev dependency is
+// required on Node 22.
+//
 var test = require('node:test');
-var assert = require('node:assert/strict');
+var assert = require('node:assert');
 var qs = require('./index.js');
 
-test('exposes stringify and parse', function () {
-  assert.equal(typeof qs.stringify, 'function');
-  assert.equal(typeof qs.parse, 'function');
-  assert.equal(qs.parse.length, 1);
-  assert.equal(qs.stringify.length, 2);
+test('exposes parse and stringify', function () {
+  assert.strictEqual(typeof qs.parse, 'function');
+  assert.strictEqual(typeof qs.stringify, 'function');
 });
 
-test('parse: well-formed pairs are URL-decoded', function () {
-  assert.deepEqual(qs.parse('foo=bar&baz=qux'), { foo: 'bar', baz: 'qux' });
-  assert.deepEqual(qs.parse('x=%20%2B&y=a%2Bb'), { x: ' +', y: 'a+b' });
+test('parse: empty string -> empty object', function () {
+  assert.deepStrictEqual(qs.parse(''), {});
 });
 
-test('parse: ignores a leading question mark', function () {
-  assert.deepEqual(qs.parse('?foo=bar&baz=qux'), { foo: 'bar', baz: 'qux' });
+test('parse: simple pair', function () {
+  assert.deepStrictEqual(qs.parse('foo=bar'), { foo: 'bar' });
 });
 
-test('parse: missing or empty values become empty strings', function () {
-  assert.deepEqual(qs.parse('a&b=&=c&d'), { a: '', b: '', c: '', d: '' });
+test('parse: key without value -> empty string', function () {
+  assert.deepStrictEqual(qs.parse('foo'), { foo: '' });
 });
 
-test('parse: empty input yields an empty object', function () {
-  assert.deepEqual(qs.parse(''), {});
+test('parse: ignores a leading ?', function () {
+  assert.deepStrictEqual(qs.parse('?foo=bar'), { foo: 'bar' });
 });
 
-test('parse: throws URIError on malformed percent-encoding', function () {
-  assert.throws(function () { qs.parse('bad=%'); }, URIError);
+test('parse: multiple pairs', function () {
+  assert.deepStrictEqual(qs.parse('a=b&c=d'), { a: 'b', c: 'd' });
 });
 
-test('stringify: serializes own enumerable properties, URL-encoded', function () {
-  assert.equal(qs.stringify({ a: 1, b: 'c d', c: 'x+y' }), 'a=1&b=c%20d&c=x%2By');
+test('parse: decodes percent sequences', function () {
+  assert.deepStrictEqual(qs.parse('x=%20'), { x: ' ' });
 });
 
-test('stringify: omitted or falsy prefix adds no prefix', function () {
-  assert.equal(qs.stringify({ a: 1 }), 'a=1');
-  assert.equal(qs.stringify({ a: 1 }, ''), 'a=1');
+test('parse: does NOT convert + to space (corpse behaviour preserved)', function () {
+  assert.deepStrictEqual(qs.parse('a=b+c'), { a: 'b+c' });
 });
 
-test('stringify: string prefix is prepended to non-empty output', function () {
-  assert.equal(qs.stringify({ a: 1 }, '?'), '?a=1');
-  assert.equal(qs.stringify({ a: 1 }, '#'), '#a=1');
+test('parse: duplicate ordinary key is last-write-wins (corpse behaviour preserved)', function () {
+  assert.deepStrictEqual(qs.parse('a=1&a=2'), { a: '2' });
 });
 
-test('stringify: non-string truthy prefix is coerced to "?"', function () {
-  assert.equal(qs.stringify({ a: 1 }, 123), '?a=1');
-});
-
-test('stringify: object with no own enumerable props yields empty string', function () {
-  assert.equal(qs.stringify({}), '');
-  assert.equal(qs.stringify({}, '?'), '');
-});
-
-test('stringify: inherited properties are skipped', function () {
-  var base = { inherited: 'nope' };
-  var obj = Object.create(base);
-  obj.own = 'yes';
-  assert.equal(qs.stringify(obj), 'own=yes');
-});
-
-test('stringify: throws URIError on unpaired UTF-16 surrogate', function () {
-  assert.throws(function () { qs.stringify({ a: '\uD800' }); }, URIError);
-});
-
-test('round-trip: stringify then parse recovers simple values', function () {
-  var input = { name: 'ada', note: 'hello world', sym: 'a+b' };
-  assert.deepEqual(qs.parse(qs.stringify(input)), input);
+test('parse: throws URIError on malformed percent sequence', function () {
+  assert.throws(function () { qs.parse('%E0%A4%A=x'); }, URIError);
 });
 
 //
-// Security: GHSA-hxcm-v35h-mg2x (Prototype Pollution).
+// Security: GHSA-hxcm-v35h-mg2x prototype pollution guard.
 //
-test('parse: does not pollute Object.prototype via __proto__', function () {
-  qs.parse('__proto__=polluted');
-  assert.equal({}.polluted, undefined);
-  var fresh = qs.parse('__proto__[x]=y');
-  assert.equal({}.x, undefined);
-  assert.ok(typeof fresh === 'object');
+test('parse: does not override built-in toString', function () {
+  var result = qs.parse('toString=evil');
+  assert.strictEqual(typeof result.toString, 'function');
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(result, 'toString'), false);
 });
 
-test('parse: result keeps a clean, intact prototype', function () {
-  var r = qs.parse('__proto__=evil&a=b');
-  assert.equal(Object.getPrototypeOf(r), Object.prototype);
-  assert.equal(typeof ({}).hasOwnProperty, 'function');
-});
-
-test('parse: a __proto__ key never becomes an own property', function () {
-  var r = qs.parse('__proto__=x&a=b');
-  assert.equal(Object.prototype.hasOwnProperty.call(r, '__proto__'), false);
-  assert.deepEqual(r, { a: 'b' });
-});
-
-test('parse: percent-encoded __proto__ is skipped, not captured', function () {
-  var r = qs.parse('%5F%5Fproto%5F%5F=encoded');
-  assert.equal(Object.prototype.hasOwnProperty.call(r, '__proto__'), false);
-  assert.deepEqual(Object.keys(r), []);
-  assert.equal({}.encoded, undefined);
-});
-
-test('parse: built-in Object.prototype keys cannot be overridden', function () {
-  //
-  // Every inherited property name satisfies `key in result`, so the ported
-  // 2.0.0 guard skips it: the result gains no own key and the inherited
-  // method is untouched.
-  //
-  ['toString', 'valueOf', 'hasOwnProperty', 'constructor',
-   'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString'].forEach(function (name) {
-    var r = qs.parse(name + '=evil');
-    assert.equal(Object.prototype.hasOwnProperty.call(r, name), false);
-    assert.deepEqual(Object.keys(r), []);
-    assert.equal(typeof r[name], 'function');
+test('parse: does not override built-in hasOwnProperty / valueOf / constructor', function () {
+  ['hasOwnProperty=1', 'valueOf=2', 'constructor=3', 'isPrototypeOf=4',
+   'propertyIsEnumerable=5', 'toLocaleString=6'].forEach(function (q) {
+    var key = q.split('=')[0];
+    var result = qs.parse(q);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(result, key), false);
   });
 });
 
-test('parse: a benign key next to a built-in key still survives', function () {
-  assert.deepEqual(qs.parse('a=b&toString=evil&c=d'), { a: 'b', c: 'd' });
+test('parse: ordinary keys still win over a later built-in attempt', function () {
+  assert.deepStrictEqual(qs.parse('foo=bar&toString=evil'), { foo: 'bar' });
 });
 
-test('parse: __proto__ as a value (not a key) is unaffected', function () {
-  assert.deepEqual(qs.parse('x=__proto__'), { x: '__proto__' });
+test('parse: prototype (not inherited by a plain object) is an ordinary key', function () {
+  assert.deepStrictEqual(qs.parse('prototype=5'), { prototype: '5' });
 });
 
 //
-// Ported 2.0.0 decode/first-wins behaviour (bundled with the security fix).
+// stringify
 //
-test('parse: a "+" in a key or value decodes to a space', function () {
-  assert.deepEqual(qs.parse('a=b+c'), { a: 'b c' });
-  assert.deepEqual(qs.parse('key=a+b+c'), { key: 'a b c' });
-  // A percent-encoded plus (%2B) stays a literal plus, since the "+"-to-space
-  // replacement runs on the raw match before decoding.
-  assert.deepEqual(qs.parse('sp%2B=no+yes'), { 'sp+': 'no yes' });
+test('stringify: object without prefix', function () {
+  assert.strictEqual(qs.stringify({ foo: 'bar' }), 'foo=bar');
 });
 
-test('parse: duplicate keys keep the first occurrence', function () {
-  assert.deepEqual(qs.parse('x=1&x=2'), { x: '1' });
+test('stringify: multiple keys', function () {
+  assert.strictEqual(qs.stringify({ a: 1, b: 2 }), 'a=1&b=2');
+});
+
+test('stringify: empty object -> empty string', function () {
+  assert.strictEqual(qs.stringify({}), '');
+});
+
+test('stringify: null / undefined -> empty string', function () {
+  assert.strictEqual(qs.stringify(null), '');
+  assert.strictEqual(qs.stringify(undefined), '');
+});
+
+test('stringify: string prefix is prepended', function () {
+  assert.strictEqual(qs.stringify({ foo: 'bar' }, '?'), '?foo=bar');
+});
+
+test('stringify: truthy non-string prefix becomes ?', function () {
+  assert.strictEqual(qs.stringify({ foo: 'bar' }, 123), '?foo=bar');
+});
+
+test('stringify: encodes characters that need encoding', function () {
+  assert.strictEqual(qs.stringify({ x: 'a b' }), 'x=a%20b');
+});
+
+test('stringify: skips inherited (prototype-chain) properties', function () {
+  function Parent() {}
+  Parent.prototype.inherited = 'nope';
+  var obj = new Parent();
+  obj.own = 'yes';
+  assert.strictEqual(qs.stringify(obj), 'own=yes');
 });

@@ -2,7 +2,7 @@
   {
     "id": "GHSA-hxcm-v35h-mg2x",
     "status": "fixed",
-    "exorcism": "parse when the corpse and the ported (upstream 2.0.0) parse produce different results",
-    "rationale": "Ported the fix from the upstream fixed version 2.0.0 (oracle/corpse) verbatim: parse now guards every assignment with `if (key in result) continue`, so no parsed key can overwrite or reach any property already present on the result object, including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString). The security-relevant observable changes (built-in keys are no longer captured, duplicate keys keep the first occurrence) and the '+'-to-space normalization that the same upstream version bundles into its `decode` helper are declared in risen/exorcisms.json; all other inputs are byte-for-byte identical to the corpse. Verified against upstream 2.0.0 over 500k randomized inputs (including every Object.prototype property name) with zero behavioural differences."
+    "exorcism": "GHSA-hxcm-v35h-mg2x",
+    "rationale": "Prototype-pollution fix ported from querystringify@2.0.0: parse now skips any key that is not yet an own property of the result but already resolves on its prototype chain, preventing a malicious query string from overriding built-in properties (toString, valueOf, hasOwnProperty, constructor, etc.) of the returned object. The observable behaviour change (the result no longer carries the overridden built-in as an own property) is declared in exorcisms.json. Only the minimal security guard was ported; the unrelated '+'-to-space decoding change that upstream 2.0.0 bundled into the same release was deliberately NOT ported, and the broad `key in result` guard was narrowed so that last-write-wins semantics for ordinary duplicate keys are preserved exactly as in the corpse."
   }
 ]

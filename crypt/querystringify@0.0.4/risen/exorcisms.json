@@ -1,22 +1,21 @@
 [
   {
     "fn": "parse",
-    "when": "(args) => { function cp(query){var parser=/([^=?&]+)=?([^&]*)/g,result={},part;for(;part=parser.exec(query);result[decodeURIComponent(part[1])]=decodeURIComponent(part[2]));return result;} function dc(input){return decodeURIComponent(input.replace(/\\+/g,' '));} function rp(query){var parser=/([^=?&]+)=?([^&]*)/g,result={},part;while(part=parser.exec(query)){var key=dc(part[1]),value=dc(part[2]);if(key in result)continue;result[key]=value;}return result;} function eqp(a,b){if(a==='T'||b==='T')return a===b;if(Object.getPrototypeOf(a)!==Object.getPrototypeOf(b))return false;var ka=Object.keys(a).sort(),kb=Object.keys(b).sort();if(ka.length!==kb.length)return false;for(var i=0;i<ka.length;i++){if(ka[i]!==kb[i])return false;if(a[ka[i]]!==b[kb[i]])return false;}if(Object.prototype.hasOwnProperty.call(a,'__proto__')!==Object.prototype.hasOwnProperty.call(b,'__proto__'))return false;return true;} var q=args[0]; if(typeof q!=='string')return false; var c,r; try{c=cp(q);}catch(e){c='T';} try{r=rp(q);}catch(e){r='T';} return !eqp(c,r); }",
-    "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify before 2.0.0). The corpse assigns every parsed pair with a bracket assignment that overwrites any existing property, so a crafted query can shadow or reach the result object's built-in properties. The risen parse is a faithful port of the upstream fixed version 2.0.0: it guards each assignment with `if (key in result) continue`, which refuses to assign any name already present on the result object -- including every Object.prototype member (__proto__, toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString) -- and therefore keeps the first occurrence of a duplicate key. The same upstream fix normalizes '+' to a space before URI-decoding (the `decode` helper), which is bundled into the version that remediates this advisory. The predicate selects exactly the inputs on which the corpse and the risen (= upstream 2.0.0) parse produce different results: it re-runs both algorithms and reports whether their outputs differ in own keys, values, or prototype shape. This covers the whole affected class (built-in-key hardening, first-wins duplicates, and '+'-normalization) and nothing else; on every other input the two agree.",
+    "when": "(args) => { var query = args[0]; if (typeof query !== 'string') return false; var parser = /([^=?&]+)=?([^&]*)/g, probe = {}, part, over = false; while (part = parser.exec(query)) { var key, value; try { key = decodeURIComponent(part[1]); value = decodeURIComponent(part[2]); } catch (e) { return false; } var ownBefore = Object.prototype.hasOwnProperty.call(probe, key); if (!ownBefore && (key in probe) && key !== '__proto__') over = true; probe[key] = value; } return over; }",
+    "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify): the corpse assigns every decoded key directly onto the result object, so a query string naming an inherited built-in property (e.g. toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString, __defineGetter__, __defineSetter__, __lookupGetter__, __lookupSetter__) overrides that built-in on the returned object. The fix, ported from querystringify@2.0.0, skips assignment of any key that is not yet an own property of the result but already resolves on its prototype chain, so built-ins can no longer be overridden. The predicate simulates the corpse's decode-key-and-value loop (returning false if decoding throws, since corpse and risen both throw identically there) and selects exactly those inputs on which the corpse reaches and performs such an override. __proto__ is excluded because assigning a string to __proto__ is ignored by the prototype setter, so the corpse is not actually vulnerable there and corpse and risen agree.",
     "witnesses": [
-      ["toString=y"],
-      ["valueOf=v"],
-      ["hasOwnProperty=z"],
-      ["constructor=c"],
-      ["isPrototypeOf=i"],
-      ["propertyIsEnumerable=p"],
-      ["toLocaleString=t"],
-      ["a=b&toString=evil&c=d"],
-      ["%5F%5Fproto%5F%5F=encoded&toString=x"],
-      ["x=1&x=2"],
-      ["a=b+c"],
-      ["key=a+b+c"],
-      ["sp%2B=no+yes"]
+      ["toString=1"],
+      ["valueOf=2"],
+      ["hasOwnProperty=3"],
+      ["constructor=4"],
+      ["isPrototypeOf=5"],
+      ["propertyIsEnumerable=6"],
+      ["toLocaleString=7"],
+      ["__defineGetter__=8"],
+      ["__defineSetter__=9"],
+      ["__lookupGetter__=10"],
+      ["__lookupSetter__=11"],
+      ["foo=bar&toString=evil"]
     ]
   }
 ]
