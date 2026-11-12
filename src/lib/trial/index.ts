@@ -31,6 +31,7 @@ import type {
   WitnessFailure,
 } from "./types";
 import { witnessValid } from "../advisories";
+import { corpseVulnerable, classifyDivergence } from "../oracle";
 import type { AttackInput, OracleResult, UpstreamComparison } from "../oracle";
 
 /** Inputs generated per exported function (Requirement 7.2: at least 200). */
@@ -42,7 +43,18 @@ export interface TrialOptions {
   numRuns?: number;
   /** Per-call timeout in milliseconds. */
   callTimeoutMs?: number;
+  /** The advisory ids this resurrection carries (revenant-hardening
+   *  Requirement 13.1). An exorcism whose `reason` names one of these is
+   *  advisory-backed and is subject to the advisory-vulnerability gate; an
+   *  exorcism naming none keeps the `revenant-core` Requirement 7.5 behaviour.
+   *  Defaults to empty, so a trial run without advisories behaves as before. */
+  advisoryIds?: string[];
 }
+
+/** Resolved per-call options with every timing default filled in. `advisoryIds`
+ *  is handled separately in `runTrial` (built into a Set), so it is omitted
+ *  here and the helper functions never carry it. */
+type ResolvedTrialOptions = Required<Omit<TrialOptions, "advisoryIds">>;
 
 /** One advisory the necromancer claimed `fixed`, mapped to the affected export
  *  and the witnesses declared for it, for the upstream-oracle check
@@ -91,13 +103,27 @@ async function matchingExorcism(
   return undefined;
 }
 
+/** Whether a declared exorcism is backed by a specific applicable advisory:
+ *  its `reason` names one of the advisory ids the resurrection carries
+ *  (revenant-hardening Requirement 13.1). Only advisory-backed exorcisms are
+ *  subject to the advisory-vulnerability gate; an exorcism naming no known
+ *  advisory keeps the `revenant-core` Requirement 7.5 behaviour. Pure. */
+function isAdvisoryBacked(ex: Exorcism, advisoryIds: ReadonlySet<string>): boolean {
+  if (advisoryIds.size === 0) return false;
+  for (const id of advisoryIds) {
+    if (ex.reason.includes(id)) return true;
+  }
+  return false;
+}
+
 /** Run one verifiable export over its seeded inputs, accumulating counts and
  *  the detail for possessions/exorcisms. */
 async function runExport(
   pair: { corpse: PackageProcess; risen: PackageProcess },
   exp: VerifiableExport,
   exorcisms: Exorcism[],
-  opts: Required<TrialOptions>,
+  advisoryIds: ReadonlySet<string>,
+  opts: ResolvedTrialOptions,
 ): Promise<{
   inputsRun: number;
   possessions: Possession[];
@@ -123,7 +149,20 @@ async function runExport(
       args,
       opts.callTimeoutMs,
     );
-    const verdict = classify(corpse, risen, ex !== undefined);
+    // A declared exorcism justifies a divergence ONLY where the corpse is
+    // advisory-vulnerable on this input (revenant-hardening Requirement 13.1,
+    // 13.3). A predicate match on a non-vulnerable input is drift — a
+    // possession — whatever the necromancer declared. `corpseVulnerable` reads
+    // only the corpse's own outcome, so the justification is measured from
+    // behaviour, not from the exorcism's self-declared reason.
+    const verdict =
+      ex !== undefined
+        ? classifyDivergence(
+            true,
+            corpseVulnerable(corpse),
+            isAdvisoryBacked(ex, advisoryIds),
+          )
+        : classify(corpse, risen, false);
     if (verdict === "exorcised" && ex) {
       exorcismReports.push({ fn: exp.name, input: args, reason: ex.reason });
     } else if (verdict === "possession" && !firstDisagreement) {
@@ -136,7 +175,7 @@ async function runExport(
   // counterexample; the property fails exactly when outcomes disagree and no
   // exorcism covers them.
   if (firstDisagreement) {
-    const shrunk = await shrinkPossession(pair, exp, exorcisms, opts);
+    const shrunk = await shrinkPossession(pair, exp, exorcisms, advisoryIds, opts);
     possessions.push(shrunk ?? {
       fn: exp.name,
       input: firstDisagreement.input,
@@ -153,7 +192,8 @@ async function shrinkPossession(
   pair: { corpse: PackageProcess; risen: PackageProcess },
   exp: VerifiableExport,
   exorcisms: Exorcism[],
-  opts: Required<TrialOptions>,
+  advisoryIds: ReadonlySet<string>,
+  opts: ResolvedTrialOptions,
 ): Promise<Possession | undefined> {
   let captured: Possession | undefined;
   const run = await fc.check(
@@ -170,7 +210,13 @@ async function shrinkPossession(
         args,
         opts.callTimeoutMs,
       );
-      if (ex) return true; // exorcised differences are not possessions
+      // Only a justified exorcism (predicate matched AND corpse
+      // advisory-vulnerable here) excuses the divergence; drift — a predicate
+      // match on a non-vulnerable input — is still a possession and must shrink
+      // like any other (revenant-hardening Requirement 13.1, 13.3).
+      if (ex && classifyDivergence(true, corpseVulnerable(corpse), isAdvisoryBacked(ex, advisoryIds)) === "exorcised") {
+        return true; // justified exorcism: not a possession
+      }
       captured = { fn: exp.name, input: args, corpse, risen };
       return false;
     }),
@@ -210,7 +256,7 @@ export function selfAgreesOnPair(a: Outcome, b: Outcome): boolean {
 async function selfAgrees(
   corpse: PackageProcess,
   exp: VerifiableExport,
-  opts: Required<TrialOptions>,
+  opts: ResolvedTrialOptions,
 ): Promise<boolean> {
   const inputs = generateInputs(exp, opts.seed, opts.numRuns);
   for (const args of inputs) {
@@ -236,7 +282,7 @@ async function selfAgrees(
 async function checkWitnesses(
   pair: { corpse: PackageProcess; risen: PackageProcess },
   exorcisms: Exorcism[],
-  opts: Required<TrialOptions>,
+  opts: ResolvedTrialOptions,
 ): Promise<WitnessFailure[]> {
   const failures: WitnessFailure[] = [];
   for (const ex of exorcisms) {
@@ -284,7 +330,7 @@ async function checkOracle(
   trio: { corpse: PackageProcess; risen: PackageProcess; upstream: PackageProcess },
   oracle: OracleSpec,
   surface: Surface,
-  opts: Required<TrialOptions>,
+  opts: ResolvedTrialOptions,
 ): Promise<OracleResult[]> {
   const exposed = new Set(oracle.exports);
   const results: OracleResult[] = [];
@@ -360,7 +406,7 @@ export async function runTrial(
   options: TrialOptions,
   oracle?: { spec: OracleSpec; upstream: PackageProcess },
 ): Promise<TrialResult> {
-  const opts: Required<TrialOptions> = {
+  const opts: ResolvedTrialOptions = {
     seed: options.seed,
     numRuns: options.numRuns ?? INPUTS_PER_FUNCTION,
     callTimeoutMs: options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS,
@@ -390,8 +436,16 @@ export async function runTrial(
   const exorcismReports: ExorcismReport[] = [];
   let inputsRun = 0;
 
+  // Advisory ids this resurrection carries (revenant-hardening Requirement
+  // 13.1). Prefer the explicit list from the options; fall back to the ids on
+  // the oracle spec so a worker that wires the oracle but not the id list still
+  // gates advisory-backed exorcisms. Empty ⇒ no advisory gate (legacy 7.5).
+  const advisoryIds = new Set<string>(
+    options.advisoryIds ?? oracle?.spec.advisories.map((a) => a.id) ?? [],
+  );
+
   for (const exp of deterministic) {
-    const r = await runExport(pair, exp, exorcisms, opts);
+    const r = await runExport(pair, exp, exorcisms, advisoryIds, opts);
     inputsRun += r.inputsRun;
     possessions.push(...r.possessions);
     exorcismReports.push(...r.exorcisms);
