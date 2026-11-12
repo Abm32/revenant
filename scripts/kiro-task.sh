@@ -29,4 +29,11 @@ Rules:
    and any place where the design had to be adjusted.
 ${extra}"
 
-exec kiro-cli chat --no-interactive --trust-all-tools "$prompt"
+# Default: Kiro may only read and write files; it cannot run shell commands.
+# Run installs and tests yourself afterwards, or opt in to shell access with
+# KIRO_TRUST=all scripts/kiro-task.sh <task>
+if [ "${KIRO_TRUST:-files}" = "all" ]; then
+  exec kiro-cli chat --no-interactive --trust-all-tools "$prompt"
+fi
+exec kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write "$prompt
+You cannot run shell commands in this session. Write every file needed (including package.json with exact scripts and dependencies) and list, at the end, the exact commands the human must run to install and test."
