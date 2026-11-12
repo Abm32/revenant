@@ -26,19 +26,19 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 3.3 Update the `coroner` agent instructions so it annotates only exports present in the supplied ground-truth list
     - _Requirements: 3.6_
 
-- [ ] 4. Richer parameter specs
-  - [ ] 4.1 Extend `ParamSpec` (optional, object keys, literals) in `src/lib/trial/surface.ts`; keep `parseSurface` accepting the legacy flat `params` form; replace `partitionSurface` with pure `planExport`
+- [x] 4. Richer parameter specs
+  - [x] 4.1 Extend `ParamSpec` (optional, object keys, literals) in `src/lib/trial/surface.ts`; keep `parseSurface` accepting the legacy flat `params` form; replace `partitionSurface` with pure `planExport`
     - _Requirements: 4.1, 4.5, 4.6_
-  - [ ] 4.2 Example tests for `planExport`: required-unknown ⇒ unverified; optional-ungeneratable ⇒ exercised with param omitted and still verified; all-generatable ⇒ verified
+  - [x] 4.2 Example tests for `planExport`: required-unknown ⇒ unverified; optional-ungeneratable ⇒ exercised with param omitted and still verified; all-generatable ⇒ verified
     - _Requirements: 4.2, 4.3, 4.4, 4.5_
-  - [ ]* 4.3 Property test: legacy surface files still parse
+  - [x]* 4.3 Property test: legacy surface files still parse
     - **Property 10** — _Validates: 7 (backward compatibility), 3.1_
-  - [ ]* 4.4 Property test: omitting an optional parameter never reduces the verified set
+  - [x]* 4.4 Property test: omitting an optional parameter never reduces the verified set
     - **Property 3** — _Validates: 4.2, 4.4_
-  - [ ] 4.5 Map the new specs to arbitraries in `src/lib/trial/arbitraries.ts` (literals, object-with-keys, optional present/absent, variable-length argument tuple), keeping values JSON-serializable and seeding unchanged
+  - [x] 4.5 Map the new specs to arbitraries in `src/lib/trial/arbitraries.ts` (literals, object-with-keys, optional present/absent, variable-length argument tuple), keeping values JSON-serializable and seeding unchanged
     - _Requirements: 4.1, 4.2_
 
-- [ ] 5. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
+- [x] 5. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
 
 - [ ] 6. Self-agreement check and coverage model
   - [ ] 6.1 Add the corpse-vs-corpse self-agreement pass in `src/lib/trial/index.ts`, reusing `outcomesAgree`; move non-deterministic exports to unverified surface and carry per-export self-agreement status
