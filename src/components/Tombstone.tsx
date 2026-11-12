@@ -33,7 +33,7 @@ import {
   VERDICT_LABEL,
   VERDICT_MEANING,
   cracksFor,
-  deathYear,
+  deathMarkFor,
   engraveName,
   glowFor,
   isTombstone,
@@ -91,7 +91,11 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
   const grave = isTombstone(verdict);
 
   const engraved = engraveName(facts.name);
-  const year = deathYear(facts);
+  // The death mark (cross + year) is engraved only when the verdict means the
+  // package is dead or dying (hardening Requirement 12); it is null for alive
+  // and dormant stones, which therefore show no cross and no death year.
+  const deathMark = deathMarkFor(verdict.verdict, facts);
+  const living = verdict.verdict === "alive";
 
   const edge = VERDICT_EDGE[verdict.verdict];
   const glowBlur = glow.intensity ? GLOW_BLUR[glow.intensity] : 0;
@@ -147,6 +151,17 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
           stroke={edge}
           strokeWidth="2.5"
         />
+        {/* Living treatment: an alive package has not died, so instead of moss
+            and cracks it gets a soft living-green wash over the top of the
+            stele (the banner's living/risen green). This is a restyle of the
+            same silhouette — no layout change — and it is redundant with the
+            "Alive" text label, so it carries no datum the text does not already
+            state (theme rule). */}
+        {living && (
+          <g clipPath={`url(#body-${index})`}>
+            <rect x="18" y="4" width="184" height="150" fill="#1f6b43" fillOpacity="0.16" />
+          </g>
+        )}
         {/* Moss: creeping growth confined to the bottom of the stone, clipped
             to the body and kept to the lower ~70px so it sits BEHIND the
             fact-list area only and never reaches the engraving or verdict.
@@ -199,7 +214,19 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
             <span className="ml-1 font-normal text-stone-400">@{facts.resolvedVersion}</span>
           </h3>
           <p className="mt-1 font-mono text-xs text-stone-400">
-            {year !== null ? `† ${year}` : "† year unknown"}
+            {deathMark ? (
+              deathMark.text
+            ) : living ? (
+              // Living treatment: an alive package has not died, so no cross
+              // and no year are shown; a short living label takes the arch slot
+              // instead (redundant with the "Alive" verdict label below, so it
+              // carries no datum the text does not already state). The green
+              // tone is the banner's living/risen family.
+              <span className="text-emerald-300/90">still living</span>
+            ) : (
+              // Dormant: inactive but not confirmed dead, so no death cross.
+              <span className="text-stone-500">dormant</span>
+            )}
           </p>
         </div>
 
