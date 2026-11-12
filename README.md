@@ -53,13 +53,17 @@ It is already registered for this workspace in [`.kiro/settings/mcp.json`](.kiro
 
 ## Status
 
-Under construction for Kiroween 2026. The spec lives in [`.kiro/specs/revenant-core`](.kiro/specs/revenant-core); implementation follows its `tasks.md`.
+Live: **https://revenant-fawn.vercel.app**
+
+Both specs are implemented. Three real resurrections are in [`crypt/`](crypt): `querystring@0.2.1`, `flatten@1.0.3`, and `querystringify@0.0.4` (advisory GHSA-hxcm-v35h-mg2x fixed and checked against upstream). The deployed site scans and serves trial reports; resurrections run locally with `kiro-cli`.
 
 ## How this repo uses Kiro
 
+Full write-up: [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md).
+
 | Kiro feature | Where | Role |
 |---|---|---|
-| Specs | `.kiro/specs/revenant-core/` | Requirements (EARS), design with correctness properties, task plan |
+| Specs | `.kiro/specs/revenant-core/`, `.kiro/specs/revenant-hardening/` | Requirements (EARS), design with correctness properties, task plan |
 | Steering | `.kiro/steering/` | Product, tech, structure, testing, and git conventions |
 | Hooks | `.kiro/hooks/` | Tests on save, spec traceability after each task, data-source scaffolding |
 | Custom agents | `.kiro/agents/` | `coroner` (reverse-spec) and `necromancer` (modernize) run inside the product |
