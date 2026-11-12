@@ -58,11 +58,11 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
 - [x] 6. Checkpoint: run `npm test` and `npm run build`; fix anything failing before continuing
 
 - [ ] 7. Scan API
-  - [ ] 7.1 Implement `POST /api/scan` streaming NDJSON with concurrency 8, including repo-URL manifest fetch
+  - [x] 7.1 Implement `POST /api/scan` streaming NDJSON with concurrency 8, including repo-URL manifest fetch
     - _Requirements: 1.2, 1.3, 1.4, 4.4_
-  - [ ] 7.2 Add the per-address rate limit with `Retry-After`
+  - [x] 7.2 Add the per-address rate limit with `Retry-After`
     - _Requirements: 10.1, 10.4_
-  - [ ] 7.3 Route tests: invalid input makes no source calls, empty manifest, truncation notice
+  - [x] 7.3 Route tests: invalid input makes no source calls, empty manifest, truncation notice
     - _Requirements: 1.3, 1.4, 1.6_
 
 - [ ] 8. Graveyard UI

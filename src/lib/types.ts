@@ -94,3 +94,14 @@ export interface RepoRef {
   owner: string;
   repo: string;
 }
+
+// --- Scan streaming protocol (src/app/api/scan) ---
+
+/** One newline-delimited JSON line emitted by `POST /api/scan`. A `plot` line
+ *  carries one resolved dependency and its verdict; the final `done` line
+ *  reports the skipped entries and whether the 200-entry cap truncated the
+ *  scan (design.md, Requirement 4.4). */
+export type ScanLine =
+  | { type: "plot"; facts: DependencyFacts; verdict: VerdictResult }
+  | { type: "done"; skipped: Skipped[]; truncated: boolean; scanned: number };
+
