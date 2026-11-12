@@ -123,9 +123,25 @@ export function glowFor(facts: DependencyFacts): GlowEncoding {
   };
 }
 
-/** The resolved-version publish date as a short human string, or "unknown". */
+/** The resolved-version publish date as a short human string, or "unknown".
+ *  This is the date the version the project actually depends on was published
+ *  — NOT the package's newest version. Shown under the label
+ *  "This version published". */
 export function resolvedPublishText(facts: DependencyFacts): string {
   const p = facts.resolvedPublishedAt;
+  if (!p.known) return "publish date unknown";
+  const t = Date.parse(p.value);
+  if (Number.isNaN(t)) return "publish date unknown";
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/** The package's newest-version publish date as a short human string, or
+ *  "unknown". This is the whole package's last publish, which may be far more
+ *  recent than the resolved version the project depends on. Shown under the
+ *  label "Package last published" so it never implies the dependency itself is
+ *  fresh. */
+export function latestPublishText(facts: DependencyFacts): string {
+  const p = facts.latestPublishedAt;
   if (!p.known) return "publish date unknown";
   const t = Date.parse(p.value);
   if (Number.isNaN(t)) return "publish date unknown";
@@ -136,6 +152,62 @@ export function resolvedPublishText(facts: DependencyFacts): string {
  *  (dormant/alive). Requirement 4.2 details tombstones for dead and dying. */
 export function isTombstone(verdict: VerdictResult): boolean {
   return verdict.verdict === "dead" || verdict.verdict === "dying";
+}
+
+// --- Engraving helpers (arch area of the stele) -----------------------------
+//
+// The arched top of a tombstone is reserved for the package name and an
+// engraved death year (the banner engraves "left-pad † 2018"). The name can be
+// arbitrarily long (scoped names like `@babel/plugin-transform-runtime`), so it
+// is truncated with an ellipsis for the carved line while the full name is kept
+// for the element's `title`/accessible name. These are pure string helpers so
+// the truncation rule is pinned by tests and never drifts.
+
+/** The four-digit year the depended-on version was published — the engraving
+ *  must describe the resolved version the project actually depends on, not the
+ *  package's newest release. Using the resolved version's publish date keeps
+ *  the engraving truthful: a project pinned to an old, deprecated version is
+ *  engraved with that version's year even if the package shipped a release last
+ *  month. `null` when the resolved version's publish date is unknown or
+ *  unparseable, so the engraving omits the year honestly rather than inventing
+ *  one (the caller carves nothing instead of a guess). */
+export function deathYear(facts: DependencyFacts): number | null {
+  const resolved = facts.resolvedPublishedAt;
+  if (!resolved.known) return null;
+  const t = Date.parse(resolved.value);
+  if (Number.isNaN(t)) return null;
+  return new Date(t).getUTCFullYear();
+}
+
+/** Default number of characters kept on the carved name line before an
+ *  ellipsis is added. Chosen so a scoped name still fits the arch at the
+ *  narrowest (single-column, 375px) layout without colliding with the curve. */
+export const NAME_ENGRAVE_MAX = 22;
+
+export interface EngravedName {
+  /** The text to carve on the arch: the name, or a truncated name with an
+   *  ellipsis when it is longer than `max`. */
+  display: string;
+  /** True when the name was shortened, so the caller knows to expose the full
+   *  name via a `title` attribute. */
+  truncated: boolean;
+  /** The full, untruncated name, for the `title`/accessible name. */
+  full: string;
+}
+
+/**
+ * Prepare a package name for the carved arch line. When the name is at most
+ * `max` characters it is used as-is; otherwise it is cut to `max - 1`
+ * characters and a single ellipsis character is appended (so the result is
+ * exactly `max` characters) and `truncated` is set. The ellipsis is the single
+ * "…" code point, not three dots, so the carved line length is predictable.
+ */
+export function engraveName(name: string, max: number = NAME_ENGRAVE_MAX): EngravedName {
+  const limit = Math.max(1, Math.floor(max));
+  if (name.length <= limit) {
+    return { display: name, truncated: false, full: name };
+  }
+  return { display: `${name.slice(0, limit - 1)}…`, truncated: true, full: name };
 }
 
 // --- Graveyard scene depth (task 9.1) ---------------------------------------

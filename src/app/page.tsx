@@ -13,15 +13,17 @@ export default function Home() {
   );
   return (
     <main className="mx-auto max-w-5xl px-6 py-12">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-stone-100">
-          Revenant
+      <header className="mb-10 overflow-hidden rounded-xl border border-[#2a3350] bg-gradient-to-b from-[#0b0f1a] via-[#0d1322] to-[#141b2e] px-6 py-8 sm:px-8 sm:py-10">
+        <h1 className="font-serif text-4xl font-bold tracking-[0.2em] text-[#f3f6ff] sm:text-5xl">
+          REVENANT
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-stone-400">
-          Your <code className="font-mono text-stone-300">package.json</code> is
-          haunted. Revenant finds the dead dependencies and shows them as a
-          graveyard — each tombstone encodes real data: age in moss, advisories
-          in cracks, lingering downloads in glow.
+        <p className="mt-3 text-base italic text-[#c6a2ff]">
+          Your <code className="font-mono not-italic text-[#d8c4ff]">package.json</code> is haunted.
+        </p>
+        <p className="mt-2 max-w-2xl text-sm text-[#9aa6c4]">
+          Find the dead dependencies and read them as a graveyard. Each tombstone
+          engraves real data: age in moss, advisories in cracks, lingering
+          downloads in glow — every mark has a written equivalent.
         </p>
       </header>
       <Graveyard risenKeys={risenKeys} />

@@ -61,7 +61,7 @@ Revenant scans an npm project for dead dependencies, shows them as a graveyard, 
 #### Acceptance criteria
 
 1. WHEN a scan completes THE SYSTEM SHALL display one plot per dependency, ordered `dead`, `dying`, `dormant`, `alive`, then by weekly downloads descending.
-2. WHEN a dependency is `dead` or `dying` THE SYSTEM SHALL display a tombstone showing package name, resolved version, date of last publish, weekly downloads, number of open advisories, and the verdict reasons.
+2. WHEN a dependency is `dead` or `dying` THE SYSTEM SHALL display a tombstone showing package name, resolved version, the resolved version's publish date labelled "This version published", the package's newest-version publish date labelled "Package last published", weekly downloads, number of open advisories, and the verdict reasons; the two publish dates SHALL be labelled distinctly so the resolved version is never implied to be as fresh as the newest release.
 3. THE SYSTEM SHALL express every visual distinction between verdicts in text as well as in colour or imagery.
 4. WHEN a scan is in progress THE SYSTEM SHALL show progress and SHALL render results incrementally as dependencies resolve.
 5. THE SYSTEM SHALL be operable by keyboard alone and SHALL give every interactive element an accessible name.
