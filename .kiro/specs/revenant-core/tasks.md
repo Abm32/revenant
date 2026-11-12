@@ -27,10 +27,10 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x]* 2.8 Property test: every verdict is explained
     - **Property 5** — _Validates: 3.5_
 
-- [ ] 3. License gate
-  - [ ] 3.1 Implement `licenseGate` in `src/lib/license.ts` with example tests
+- [x] 3. License gate
+  - [x] 3.1 Implement `licenseGate` in `src/lib/license.ts` with example tests
     - _Requirements: 5.1, 5.2_
-  - [ ]* 3.2 Property test: license gate is closed by default
+  - [x]* 3.2 Property test: license gate is closed by default
     - **Property 9** — _Validates: 5.1, 5.2_
 
 - [ ] 4. Manifest parsing
