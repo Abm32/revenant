@@ -12,6 +12,7 @@ import {
   glowFor,
   mossFor,
   resolvedPublishText,
+  trialCoverage,
 } from "@/lib/presentation";
 
 const now = new Date("2026-01-01T00:00:00.000Z");
@@ -119,5 +120,30 @@ describe("resolvedPublishText", () => {
     const f = base();
     f.resolvedPublishedAt = { known: false, why: "x" };
     expect(resolvedPublishText(f)).toMatch(/unknown/);
+  });
+});
+
+describe("trialCoverage (task 12.2: honest verification)", () => {
+  it("is full only when nothing is unverified and something was verified", () => {
+    const c = trialCoverage(3, 0);
+    expect(c).toMatchObject({ verified: 3, unverified: 0, total: 3, fullyVerified: true });
+  });
+
+  it("is never full when any function is unverified", () => {
+    // The querystring record's real shape: 2 verified, 2 unverified.
+    const c = trialCoverage(2, 2);
+    expect(c.total).toBe(4);
+    expect(c.fullyVerified).toBe(false);
+  });
+
+  it("is never full when nothing was verified", () => {
+    expect(trialCoverage(0, 0).fullyVerified).toBe(false);
+    expect(trialCoverage(0, 5).fullyVerified).toBe(false);
+  });
+
+  it("clamps negative or fractional counts", () => {
+    const c = trialCoverage(-1, 2.9);
+    expect(c.verified).toBe(0);
+    expect(c.unverified).toBe(2);
   });
 });

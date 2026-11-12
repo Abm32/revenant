@@ -11,8 +11,8 @@
 // (npm publish, gh pr create) go through the injected `Spawner`; tests pass a
 // fake and no real publish/PR is attempted.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import type { TrialResult } from "../lib/trial/types";
 import type { Spawner, StageLogEntry } from "./types";
 
@@ -70,8 +70,16 @@ export function pullRequestDecision(status: ResurrectionStatus, flags: RiseFlags
 
 export interface RiseInput {
   corpse: { name: string; version: string };
-  /** Source location of the risen package (e.g. the scratch `risen/` dir). */
+  /** Source location of the risen package in the scratch directory (e.g. the
+   *  `.morgue/<name>@<version>/risen` dir). This is copied into the crypt so
+   *  the committed record is portable; it is never stored as an absolute path
+   *  in the record (see the `risen.source` field, which is repo-relative). */
   risenSource: string;
+  /** Path to the autopsy markdown in the scratch directory
+   *  (`.morgue/<name>@<version>/autopsy.md`). Copied into the crypt when it
+   *  exists so the record carries the reverse-written spec. Optional: a failed
+   *  resurrection may have none. */
+  autopsyPath?: string;
   trial: TrialResult;
   stages: StageLogEntry[];
   kiroCliVersion: string;
@@ -107,9 +115,21 @@ export async function rise(spawn: Spawner, input: RiseInput): Promise<RiseResult
     await openPullRequest(spawn, input);
   }
 
+  // Copy the risen source (and the autopsy) into the crypt so the committed
+  // record is portable: `risen.source` is a repository-relative path, never an
+  // absolute path on the machine that ran the resurrection (task 12 extra).
+  const cryptDir = cryptDirFor(input.repoRoot, input.corpse);
+  const risenCryptDir = copyRisenIntoCrypt(input.risenSource, cryptDir);
+  if (input.autopsyPath && existsSync(input.autopsyPath)) {
+    cpSync(input.autopsyPath, join(cryptDir, "autopsy.md"));
+  }
+  // Store the path relative to the repository root with forward slashes so the
+  // record reads the same on every machine and OS.
+  const relativeSource = toPosix(relative(input.repoRoot, risenCryptDir));
+
   const record: CryptRecord = {
     corpse: input.corpse,
-    risen: { source: input.risenSource, publishedAs },
+    risen: { source: relativeSource, publishedAs },
     status,
     stages: input.stages,
     trial: input.trial,
@@ -118,6 +138,37 @@ export async function rise(spawn: Spawner, input: RiseInput): Promise<RiseResult
 
   const recordPath = writeCryptRecord(input.repoRoot, input.corpse, record);
   return { record, recordPath, published: mayPublish, pullRequestOpened: mayOpenPr };
+}
+
+/** The crypt directory for a corpse: `<repoRoot>/crypt/<name>@<version>`. */
+function cryptDirFor(repoRoot: string, corpse: { name: string; version: string }): string {
+  return join(repoRoot, "crypt", `${corpse.name}@${corpse.version}`);
+}
+
+/**
+ * Copy the risen package source into `<cryptDir>/risen`, excluding
+ * `node_modules` (build output and installed deps must never be committed — see
+ * .kiro/steering/structure.md and git-conventions.md). Returns the destination
+ * directory. Pure filesystem copy; no process spawn.
+ */
+function copyRisenIntoCrypt(risenSource: string, cryptDir: string): string {
+  const dest = join(cryptDir, "risen");
+  mkdirSync(cryptDir, { recursive: true });
+  cpSync(risenSource, dest, {
+    recursive: true,
+    filter: (src) => !isInNodeModules(src),
+  });
+  return dest;
+}
+
+/** True when a path contains a `node_modules` segment. */
+function isInNodeModules(path: string): boolean {
+  return path.split(sep).includes("node_modules");
+}
+
+/** Normalize a path to forward slashes so records are identical across OSes. */
+function toPosix(path: string): string {
+  return path.split(sep).join("/");
 }
 
 /** Write `crypt/<name>@<version>/record.json` and return its path. */

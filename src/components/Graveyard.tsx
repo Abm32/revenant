@@ -18,7 +18,7 @@
 //   - On mount, a `?repo=owner/name` query parameter triggers an automatic
 //     scan so a scan URL is shareable (Requirement 4.7).
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScanLine, Skipped } from "@/lib/types";
 import { orderPlots, type Plot } from "@/lib/order";
 import { NdjsonDecoder } from "@/lib/ndjson";
@@ -46,12 +46,15 @@ export interface GraveyardProps {
   /** Scan time used for staleness encodings; defaults to now. Injectable for
    *  deterministic rendering/tests. */
   now?: Date;
-  /** Keys (`name@version`) with a crypt record, marked risen (Requirement 4.6).
-   *  Supplied at build time by the page; empty until task 12 wires it up. */
-  risenKeys?: ReadonlySet<string>;
+  /** Keys (`name@version`) that have a crypt record, marked risen
+   *  (Requirement 4.6). Supplied at build time by the page from
+   *  `loadCryptRecords`. An array (not a Set) so it serializes cleanly across
+   *  the server/client boundary; it is turned into a Set here. */
+  risenKeys?: readonly string[];
 }
 
 export function Graveyard({ now, risenKeys }: GraveyardProps) {
+  const risenSet = useMemo(() => new Set(risenKeys ?? []), [risenKeys]);
   const [input, setInput] = useState("");
   const [state, setState] = useState<GraveyardState>(INITIAL);
   const abortRef = useRef<AbortController | null>(null);
@@ -230,7 +233,7 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
             const key = `${plot.facts.name}@${plot.facts.resolvedVersion}`;
             return (
               <li key={key}>
-                <Tombstone plot={plot} now={scanTime} risen={risenKeys?.has(key) ?? false} />
+                <Tombstone plot={plot} now={scanTime} risen={risenSet.has(key)} />
               </li>
             );
           })}

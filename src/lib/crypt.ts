@@ -1,0 +1,128 @@
+// Build-time loader for committed crypt records (task 12.1).
+// Contract: see .kiro/specs/revenant-core/design.md ("Crypt record") and
+// Requirements 4.6, 10.2 in .kiro/specs/revenant-core/requirements.md.
+//
+// Finished resurrections are committed as JSON under
+// `crypt/<name>@<version>/record.json` (there is no database — see
+// .kiro/steering/tech.md). The web app reads them at build time: the graveyard
+// marks a tombstone risen when a record exists for it (Requirement 4.6), and
+// the trial-report page renders a single record (Requirement 7.8). A visitor
+// who asks to resurrect a package that already has a record sees the recorded
+// result without a new run (Requirement 10.2).
+//
+// Reading the filesystem is I/O, so it is confined here, at the edge. The two
+// pure helpers — `cryptKey` and `risenKeySet` — carry no I/O and are tested
+// directly; the directory scan is tested against a temp fixture tree.
+
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { TrialResult } from "./trial/types";
+
+/** One stage of a resurrection as stored in the record (mirror of the worker's
+ *  stage-log entry; duplicated here so the web app never imports the worker). */
+export interface CryptStage {
+  stage: "exhume" | "autopsy" | "modernize" | "trial" | "rise";
+  startedAt: string;
+  endedAt: string;
+  outcome: "ok" | "failed";
+}
+
+/** The committed crypt record (design.md "Crypt record"). `risen.source` is a
+ *  repository-relative path (see the rise stage), so a record is portable. */
+export interface CryptRecord {
+  corpse: { name: string; version: string };
+  risen: { source: string; publishedAs: string | null };
+  status: "risen" | "possessed" | "failed";
+  stages: CryptStage[];
+  trial: TrialResult;
+  kiroCliVersion: string;
+}
+
+/** The directory key for a corpse: `<name>@<version>`. Pure. Used both to find
+ *  a record on disk and to match a scanned dependency to its record. */
+export function cryptKey(name: string, version: string): string {
+  return `${name}@${version}`;
+}
+
+/**
+ * The set of `name@version` keys that have a crypt record. Pure over the given
+ * records. The graveyard uses it to mark tombstones risen (Requirement 4.6)
+ * without re-reading the disk per tombstone.
+ */
+export function risenKeySet(records: readonly CryptRecord[]): Set<string> {
+  return new Set(records.map((r) => cryptKey(r.corpse.name, r.corpse.version)));
+}
+
+/** Validate the minimum shape of a parsed record. Keeps a malformed or partial
+ *  file from being surfaced as a real resurrection. */
+function isCryptRecord(value: unknown): value is CryptRecord {
+  if (typeof value !== "object" || value === null) return false;
+  const r = value as Record<string, unknown>;
+  const corpse = r.corpse as Record<string, unknown> | undefined;
+  const risen = r.risen as Record<string, unknown> | undefined;
+  return (
+    typeof corpse?.name === "string" &&
+    typeof corpse?.version === "string" &&
+    typeof risen?.source === "string" &&
+    typeof r.status === "string" &&
+    typeof r.trial === "object" &&
+    r.trial !== null
+  );
+}
+
+/** Default crypt directory: `<repoRoot>/crypt`. The repo root is the process
+ *  working directory at build time. */
+export function defaultCryptDir(): string {
+  return join(process.cwd(), "crypt");
+}
+
+/**
+ * Read every committed crypt record under `cryptDir`. Returns an empty list
+ * when the directory is absent (fresh checkout with no resurrections yet).
+ * Subdirectories without a readable, valid `record.json` are skipped rather
+ * than throwing, so one bad record never breaks the whole build.
+ */
+export function loadCryptRecords(cryptDir: string = defaultCryptDir()): CryptRecord[] {
+  if (!existsSync(cryptDir)) return [];
+
+  const records: CryptRecord[] = [];
+  for (const entry of readdirSync(cryptDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const recordPath = join(cryptDir, entry.name, "record.json");
+    if (!existsSync(recordPath)) continue;
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(recordPath, "utf8"));
+      if (isCryptRecord(parsed)) records.push(parsed);
+    } catch {
+      // Unreadable or invalid JSON: skip this plot rather than fail the build.
+    }
+  }
+  // Stable order: dead/possessed interest first is not meaningful here, so sort
+  // by key for deterministic output across machines.
+  records.sort((a, b) =>
+    cryptKey(a.corpse.name, a.corpse.version).localeCompare(
+      cryptKey(b.corpse.name, b.corpse.version),
+    ),
+  );
+  return records;
+}
+
+/**
+ * Find one crypt record by corpse name and version, or `null` when none is
+ * committed. Used by the trial-report page and by the resurrect-request path
+ * (Requirement 10.2, 10.3).
+ */
+export function findCryptRecord(
+  name: string,
+  version: string,
+  cryptDir: string = defaultCryptDir(),
+): CryptRecord | null {
+  const recordPath = join(cryptDir, cryptKey(name, version), "record.json");
+  if (!existsSync(recordPath)) return null;
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(recordPath, "utf8"));
+    return isCryptRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
