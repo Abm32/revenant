@@ -19,6 +19,7 @@
 
 import Link from "next/link";
 import type { CryptRecord } from "@/lib/crypt";
+import { recordEquivalence } from "@/lib/crypt";
 import type { Outcome } from "@/lib/trial/types";
 import { trialCoverage } from "@/lib/presentation";
 
@@ -50,7 +51,16 @@ export interface TrialReportProps {
 export function TrialReport({ record }: TrialReportProps) {
   const { corpse, risen, status, trial, stages, kiroCliVersion } = record;
   const coverage = trialCoverage(trial.functionsVerified, trial.functionsUnverified);
-  const { verified, unverified, total: totalSurface, fullyVerified } = coverage;
+  const { verified, unverified, total: totalSurface } = coverage;
+
+  // The equivalence claim is derived purely from the record's coverage
+  // (revenant-hardening Requirement 6.3, 6.4, 6.6): only `"full"` may be
+  // presented as full equivalence. A record written before this spec has no
+  // coverage and so is `"unknown"` — never full. This is the single gate the
+  // view uses so partial (or coverage-unknown) results are never dressed up as
+  // full equivalence.
+  const claim = recordEquivalence(record);
+  const perFunction = trial.coverage?.perFunction ?? [];
 
   return (
     <div className="space-y-8">
@@ -101,19 +111,77 @@ export function TrialReport({ record }: TrialReportProps) {
           </div>
         </dl>
 
-        {fullyVerified ? (
+        {claim === "full" ? (
           <p className="mt-4 rounded border border-emerald-900/50 bg-emerald-950/30 p-3 text-sm text-emerald-100">
             All {verified} exported function{verified === 1 ? "" : "s"} reachable from the
-            corpse&rsquo;s entry point were exercised and agreed with the corpse.
+            corpse&rsquo;s entry point were exercised with every parameter, and agreed with the
+            corpse. This is full equivalence over the discovered surface.
+          </p>
+        ) : claim === "unknown" ? (
+          <p className="mt-4 rounded border border-stone-700 bg-stone-900/60 p-3 text-sm text-stone-200">
+            Coverage for this resurrection is <span className="font-semibold">unknown</span>: the
+            record predates per-parameter coverage reporting. It is <span className="font-semibold">not</span>{" "}
+            a claim of full equivalence.
           </p>
         ) : (
           <p className="mt-4 rounded border border-amber-900/50 bg-amber-950/30 p-3 text-sm text-amber-100">
-            Only {verified} of {totalSurface} function{totalSurface === 1 ? "" : "s"} could be
-            exercised. The remaining {unverified} {unverified === 1 ? "is" : "are"} unverified:
-            this is <span className="font-semibold">not</span> a claim of full equivalence.
+            This is <span className="font-semibold">partial coverage</span>: {verified} of{" "}
+            {totalSurface} function{totalSurface === 1 ? "" : "s"}{" "}
+            {verified === totalSurface
+              ? "were verified but at least one parameter was omitted"
+              : `could be exercised, leaving ${unverified} unverified`}
+            . This is <span className="font-semibold">not</span> a claim of full equivalence.
           </p>
         )}
       </section>
+
+      {/* Per-function / per-parameter coverage (revenant-hardening Requirement
+          6.1, 6.2). Present only when the record carries coverage; pre-hardening
+          records omit this section and are framed as coverage-unknown above.
+          Every encoding here is text: verified/self-agreed status and the exact
+          parameter indices exercised vs omitted, so partial coverage is legible
+          and never rounded up (Requirement 6.3). */}
+      {perFunction.length > 0 && (
+        <section aria-labelledby="coverage-heading" className="space-y-2">
+          <h2 id="coverage-heading" className="text-sm font-semibold text-stone-200">
+            Coverage per function
+          </h2>
+          <ul className="space-y-1 text-sm text-stone-300">
+            {perFunction.map((f) => {
+              const exercised = f.params.exercised;
+              const omitted = f.params.omitted;
+              return (
+                <li
+                  key={f.name}
+                  className="rounded border border-stone-800 bg-stone-900/40 px-3 py-2"
+                >
+                  <p className="font-mono text-stone-200">
+                    {f.name}{" "}
+                    <span className={f.verified ? "text-emerald-300" : "text-amber-300"}>
+                      {f.verified ? "verified" : "unverified"}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-stone-400">
+                    self-agreement: {f.selfAgreed ? "passed" : "failed (non-deterministic)"}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-400">
+                    parameters exercised:{" "}
+                    <span className="text-stone-300">
+                      {exercised.length > 0 ? exercised.join(", ") : "none"}
+                    </span>
+                    {omitted.length > 0 && (
+                      <>
+                        {" "}· omitted:{" "}
+                        <span className="text-amber-200">{omitted.join(", ")}</span>
+                      </>
+                    )}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* Unverified surface: each export that could not be exercised, named with
           its reason (Requirement 7.6). */}
