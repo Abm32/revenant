@@ -18,12 +18,12 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x]* 2.4 Property test: reconciliation is exact on arity
     - **Property 2** — _Validates: 3.2_
 
-- [ ] 3. Surface validation and coroner reconciliation loop
-  - [ ] 3.1 Extend the surface schema and reconcile the coroner's `surface.json` against ground truth in `src/worker/autopsy.ts`, with bounded retries passing the specific errors to the coroner
+- [x] 3. Surface validation and coroner reconciliation loop
+  - [x] 3.1 Extend the surface schema and reconcile the coroner's `surface.json` against ground truth in `src/worker/autopsy.ts`, with bounded retries passing the specific errors to the coroner
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6_
-  - [ ] 3.2 Record coroner attempt count and final reconciliation outcome into the autopsy result for the crypt record
+  - [x] 3.2 Record coroner attempt count and final reconciliation outcome into the autopsy result for the crypt record
     - _Requirements: 3.5_
-  - [ ] 3.3 Update the `coroner` agent instructions so it annotates only exports present in the supplied ground-truth list
+  - [x] 3.3 Update the `coroner` agent instructions so it annotates only exports present in the supplied ground-truth list
     - _Requirements: 3.6_
 
 - [ ] 4. Richer parameter specs
