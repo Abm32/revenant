@@ -10,6 +10,16 @@
 // verdict is a text label, moss/cracks/glow each sit beside the datum they
 // encode. Decoration encodes data only (.kiro/steering/product.md theme rule).
 //
+// Layout contract (fixing the cramped-arch / uneven-grid defects):
+//   - Every tombstone fills its grid cell to the same width and height
+//     (`h-full`, no per-stone scale transform), so a row reads even.
+//   - The arched top is a FIXED-HEIGHT zone reserved for the engraved package
+//     name (truncated with an ellipsis + title when long) and the death year.
+//     The verdict label sits BELOW the arch so nothing collides with the curve.
+//   - The decorative SVG silhouette and the moss/cracks/glow sit BEHIND the
+//     text (absolute, aria-hidden). Text runs on its own layer with its own
+//     readable colour, so decoration never overlaps or clips the words.
+//
 // The shape is a rounded-top stele drawn as an inline SVG silhouette (no raster
 // asset, no new dependency), palette taken from docs/banner.svg (#2a3142 →
 // #1b2130 stone, #39425a edge, #171d2b base). Animations are gated behind
@@ -23,21 +33,23 @@ import {
   VERDICT_LABEL,
   VERDICT_MEANING,
   cracksFor,
+  deathYear,
+  engraveName,
   glowFor,
   isTombstone,
   mossFor,
   resolvedPublishText,
-  sceneDepthFor,
 } from "@/lib/presentation";
 
-/** Verdict → restrained night-graveyard palette for the stone face and text.
+/** Verdict → restrained night-graveyard palette for the verdict label.
  *  Colour is redundant with the text label, never the only signal
- *  (Requirement 4.3). The stone gradient itself comes from the banner. */
-const VERDICT_TONE: Record<Verdict, string> = {
-  dead: "text-stone-200",
-  dying: "text-amber-100",
-  dormant: "text-stone-300",
-  alive: "text-emerald-100",
+ *  (Requirement 4.3). All tones are chosen to clear WCAG AA on the dark stone
+ *  face behind them. */
+const VERDICT_LABEL_TONE: Record<Verdict, string> = {
+  dead: "bg-rose-950/70 text-rose-100 ring-rose-700/60",
+  dying: "bg-amber-950/70 text-amber-100 ring-amber-700/60",
+  dormant: "bg-stone-800/80 text-stone-100 ring-stone-600/60",
+  alive: "bg-emerald-950/70 text-emerald-100 ring-emerald-700/60",
 };
 
 /** Verdict → the engraved edge colour of the stele, matching the banner's
@@ -50,10 +62,9 @@ const VERDICT_EDGE: Record<Verdict, string> = {
   alive: "#2b6b4b",
 };
 
-/** Glow intensity → drop-shadow filter on the stele. The glow is the
- *  log-scaled weekly-downloads encoding (how much the corpse still haunts the
- *  ecosystem); intensity 0 (or unknown) gets no glow. Colour matches the
- *  banner's green resurrection glow for risen-eligible stones. */
+/** Glow intensity → drop-shadow blur on the stele. The glow is the log-scaled
+ *  weekly-downloads encoding (how much the corpse still haunts the ecosystem);
+ *  intensity 0 (or unknown) gets no glow. */
 const GLOW_BLUR = [0, 4, 8, 14, 22];
 
 export interface TombstoneProps {
@@ -63,8 +74,10 @@ export interface TombstoneProps {
   /** When true, the dependency has a crypt record: show the risen badge and
    *  link to its trial report (Requirement 4.6). */
   risen?: boolean;
-  /** Position in the ordered graveyard, used only for scene depth placement
-   *  (hardening Requirement 9.2). Defaults to the front row. */
+  /** Position in the ordered graveyard. Retained for API compatibility and
+   *  used only to give each stone's SVG gradient a unique id. It no longer
+   *  scales the stone: every tombstone in a row is the same size so the grid
+   *  reads even (that was the uneven-grid defect). */
   index?: number;
 }
 
@@ -75,7 +88,9 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
   const cracks = cracksFor(facts);
   const glow = glowFor(facts);
   const grave = isTombstone(verdict);
-  const depth = sceneDepthFor(index);
+
+  const engraved = engraveName(facts.name);
+  const year = deathYear(facts);
 
   const edge = VERDICT_EDGE[verdict.verdict];
   const glowBlur = glow.intensity ? GLOW_BLUR[glow.intensity] : 0;
@@ -84,32 +99,26 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
 
   // Accessible summary read as the article's label: states the verdict, its
   // meaning, and the headline data so screen-reader users get the same signal
-  // the imagery conveys to sighted users (Requirement 4.3, 9.2, 9.3).
+  // the imagery conveys to sighted users (Requirement 4.3, 9.2, 9.3). Uses the
+  // full (untruncated) name.
   const accessibleName =
     `${facts.name} ${facts.resolvedVersion}: ${label} — ${VERDICT_MEANING[verdict.verdict]}. ` +
-    `${moss.text}, ${cracks.text}, ${glow.text}. ${depth.text}.`;
+    `${moss.text}, ${cracks.text}, ${glow.text}.`;
 
   return (
     <article
       aria-label={accessibleName}
-      // Scene depth recedes back-row stones slightly (hardening 9.2); the shape
-      // scales but text stays legible (9.5). Transform is disabled under
-      // reduced motion only insofar as it is static — it never animates.
-      style={{
-        transform: depth.scale === 1 ? undefined : `scale(${depth.scale})`,
-        transformOrigin: "bottom center",
-      }}
-      className="group relative flex h-full flex-col"
+      className="group relative flex h-full w-full min-h-[22rem] flex-col"
     >
-      {/* Tombstone silhouette: a rounded-top stele on a base slab. Inline SVG,
-          no raster asset, no new dependency (Requirement 9.2). It sits behind
-          the content and is decorative (aria-hidden) because every datum it
-          encodes is also written in the text below. */}
+      {/* Decorative silhouette layer. Sits behind the content and is
+          aria-hidden because every datum it encodes is also written in the text
+          layer. preserveAspectRatio keeps the arch its true shape (no stretch),
+          so the carved curve is consistent at every card size. */}
       <svg
         aria-hidden="true"
-        viewBox="0 0 220 300"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-0 top-0 h-full w-full"
+        viewBox="0 0 220 320"
+        preserveAspectRatio="xMidYMax meet"
+        className="pointer-events-none absolute inset-0 h-full w-full"
         style={{ filter: glowBlur ? `drop-shadow(0 0 ${glowBlur}px ${glowColor})` : undefined }}
       >
         <defs>
@@ -117,101 +126,133 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
             <stop offset="0" stopColor="#2a3142" />
             <stop offset="1" stopColor="#1b2130" />
           </linearGradient>
+          {/* Clip so moss can only ever paint inside the stone body, never over
+              the area the text occupies. */}
+          <clipPath id={`body-${index}`}>
+            <path d="M18,320 L18,96 A92,92 0 0 1 202,96 L202,320 Z" />
+          </clipPath>
         </defs>
         {/* Base slab (matches the banner's #171d2b plinth). */}
-        <rect x="8" y="276" width="204" height="22" rx="6" fill="#171d2b" />
-        {/* Stele: a rounded-top headstone. Width 180, top radius 90. */}
+        <rect x="6" y="298" width="208" height="22" rx="6" fill="#171d2b" />
+        {/* Stele: a rounded-top headstone. */}
         <path
-          d="M20,300 L20,110 A90,90 0 0 1 200,110 L200,300 Z"
+          d="M18,320 L18,96 A92,92 0 0 1 202,96 L202,320 Z"
           fill={`url(#stone-${index})`}
           stroke={edge}
           strokeWidth="2.5"
         />
+        {/* Moss: creeping growth confined to the bottom of the stone, clipped
+            to the body and kept to the lower ~70px so it sits BEHIND the
+            fact-list area only and never reaches the engraving or verdict.
+            Height encodes staleness (level 0–3), the same datum as the "last
+            publish" row. Low opacity keeps the text above it readable. */}
+        {grave && moss.level !== null && moss.level > 0 && (
+          <g clipPath={`url(#body-${index})`}>
+            <path
+              d={`M18,320 L18,${320 - moss.level * 22} Q70,${320 - moss.level * 22 - 10} 110,${320 - moss.level * 18} Q150,${320 - moss.level * 22 - 8} 202,${320 - moss.level * 20} L202,320 Z`}
+              fill="#1f6b43"
+              fillOpacity="0.38"
+            />
+          </g>
+        )}
         {/* Cracks: one hairline fracture per open advisory (capped), the same
-            datum as the "advisories" row below. Drawn only when advisories are
-            known and present. */}
+            datum as the "advisories" row. Drawn low on the stone, behind text. */}
         {cracks.count !== null &&
           cracks.count > 0 &&
           Array.from({ length: cracks.count }).map((_, i) => {
-            const x = 60 + i * 24;
+            const x = 56 + i * 24;
             return (
               <path
                 key={i}
-                d={`M${x},150 l6,22 l-5,20 l7,24 l-4,30`}
+                d={`M${x},196 l6,20 l-5,18 l7,22 l-4,26`}
                 fill="none"
                 stroke="#0a0d16"
                 strokeWidth="1.5"
-                strokeOpacity="0.7"
+                strokeOpacity="0.6"
+                clipPath={`url(#body-${index})`}
               />
             );
           })}
-        {/* Moss: creeping growth up the base of the stone. Height encodes
-            staleness (level 0–3), the same datum as the "last publish" row. */}
-        {grave && moss.level !== null && moss.level > 0 && (
-          <path
-            d={`M20,300 L20,${300 - moss.level * 40} Q60,${300 - moss.level * 40 - 14} 110,${300 - moss.level * 30} Q160,${300 - moss.level * 40 - 10} 200,${300 - moss.level * 36} L200,300 Z`}
-            fill="#1f6b43"
-            fillOpacity="0.5"
-          />
-        )}
       </svg>
 
-      {/* Content layer: real text, every encoding restated (Requirement 9.2). */}
-      <div className={`relative flex h-full flex-col px-5 pb-8 pt-10 ${VERDICT_TONE[verdict.verdict]}`}>
-        <header className="flex items-baseline justify-between gap-2">
-          <h3 className="font-mono text-sm font-semibold break-all">
-            {facts.name}
-            <span className="ml-1 text-stone-400">@{facts.resolvedVersion}</span>
+      {/* Content layer: real text on its own plane above the silhouette. */}
+      <div className="relative flex h-full flex-col px-5 pb-6 pt-5">
+        {/* Arch zone: fixed height, reserved for the engraved name + death year.
+            Centered to follow the curve; nothing else lives here so the name
+            never collides with the arch. */}
+        <div className="flex h-24 flex-col items-center justify-center px-6 text-center">
+          <h3
+            title={engraved.truncated ? engraved.full : undefined}
+            className="max-w-full truncate font-mono text-sm font-semibold text-stone-100"
+          >
+            {engraved.display}
+            <span className="ml-1 font-normal text-stone-400">@{facts.resolvedVersion}</span>
           </h3>
+          <p className="mt-1 font-mono text-xs text-stone-400">
+            {year !== null ? `† ${year}` : "† year unknown"}
+          </p>
+        </div>
+
+        {/* Verdict label: sits BELOW the arch (fixing the collision defect).
+            Text label is the non-colour equivalent of the tone (Req 4.3). */}
+        <div className="flex justify-center">
           <span
-            className="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ring-1 ring-inset ring-stone-600/50"
-            // The verdict text label is the non-colour equivalent of the tone.
+            className={`rounded-full px-3 py-0.5 text-xs font-semibold uppercase tracking-wider ring-1 ring-inset ${VERDICT_LABEL_TONE[verdict.verdict]}`}
           >
             {label}
           </span>
-        </header>
+        </div>
 
-        {/* Moss strip: width encodes staleness; the text beside it states the
-            exact age. Mirrors the SVG moss; hidden from AT because the
-            accessible name already says it. */}
+        {/* Fact rows: a single-column label/value list with a readable line
+            length (fixing the cramped two-column wrap). */}
+        <dl className="mt-4 space-y-1.5 text-xs">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-stone-400">Last publish</dt>
+            <dd className="text-right text-stone-200">{moss.text}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-stone-400">Resolved</dt>
+            <dd className="text-right text-stone-200">{resolvedPublishText(facts)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-stone-400">Downloads</dt>
+            <dd className="text-right text-stone-200">{glow.text}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-stone-400">Advisories</dt>
+            <dd className="text-right text-stone-200">
+              {cracks.count !== null && cracks.count > 0 && (
+                <span aria-hidden="true" className="mr-1 text-rose-300">
+                  {"†".repeat(cracks.count)}
+                </span>
+              )}
+              {cracks.text}
+            </dd>
+          </div>
+        </dl>
+
+        {/* Moss gauge: width encodes staleness; the number is already stated in
+            the "last publish" row above, so this bar is aria-hidden. It is part
+            of the text layer (not over the stone text) so it cannot cover
+            words. */}
         {grave && moss.level !== null && (
-          <div className="mt-2 flex items-center gap-2" aria-hidden="true">
+          <div className="mt-3 flex items-center gap-2" aria-hidden="true">
             <span className="text-[10px] uppercase tracking-wide text-stone-500">moss</span>
-            <span className="h-1.5 flex-1 overflow-hidden rounded bg-stone-800">
+            <span className="h-1.5 flex-1 overflow-hidden rounded bg-stone-800/80">
               <span
-                className="block h-full bg-emerald-800/70"
+                className="block h-full bg-emerald-700"
                 style={{ width: `${(moss.level / 3) * 100}%` }}
               />
             </span>
           </div>
         )}
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-stone-300">
-          <dt className="text-stone-500">Last publish</dt>
-          <dd>{moss.text}</dd>
-          <dt className="text-stone-500">Resolved</dt>
-          <dd>{resolvedPublishText(facts)}</dd>
-          <dt className="text-stone-500">Downloads</dt>
-          <dd>{glow.text}</dd>
-          <dt className="text-stone-500">Advisories</dt>
-          <dd>
-            {/* Cracks: one mark per advisory (capped); the count is stated too.
-                Mirrors the SVG fractures. */}
-            {cracks.count !== null && cracks.count > 0 && (
-              <span aria-hidden="true" className="mr-1 text-rose-400/80">
-                {"†".repeat(cracks.count)}
-              </span>
-            )}
-            {cracks.text}
-          </dd>
-        </dl>
-
         {verdict.reasons.length > 0 && (
-          <details className="mt-3 text-xs text-stone-400">
-            <summary className="cursor-pointer text-stone-300">
+          <details className="mt-3 text-xs text-stone-300">
+            <summary className="cursor-pointer rounded text-stone-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
               Why {label.toLowerCase()} ({verdict.reasons.length})
             </summary>
-            <ul className="mt-1 space-y-0.5">
+            <ul className="mt-1 space-y-0.5 text-stone-400">
               {verdict.reasons.map((r, i) => (
                 <li key={`${r.fact}-${i}`}>
                   <span className="text-stone-500">{r.source}:</span> {r.note}
@@ -222,10 +263,10 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
         )}
 
         {risen && (
-          <p className="mt-auto pt-3">
+          <p className="mt-auto pt-4">
             <Link
               href={`/trial/${encodeURIComponent(facts.name)}/${encodeURIComponent(facts.resolvedVersion)}`}
-              className="inline-flex items-center gap-1 rounded bg-emerald-900/50 px-2 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-inset ring-emerald-700/50 hover:bg-emerald-900/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+              className="inline-flex items-center gap-1 rounded bg-emerald-900/60 px-2 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-inset ring-emerald-600/60 hover:bg-emerald-900/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
             >
               Risen — view trial report
             </Link>
@@ -239,10 +280,10 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
             adds no layout noise until opened. */}
         {!risen && grave && (
           <details className="mt-3 text-xs">
-            <summary className="inline-flex cursor-pointer items-center gap-1 rounded bg-stone-800 px-2 py-1 font-semibold text-stone-100 ring-1 ring-inset ring-stone-600/50 hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
+            <summary className="inline-flex cursor-pointer items-center gap-1 rounded bg-stone-800 px-2 py-1 font-semibold text-stone-100 ring-1 ring-inset ring-stone-600/60 hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
               Resurrect
             </summary>
-            <div className="mt-2 space-y-2 text-stone-400">
+            <div className="mt-2 space-y-2 text-stone-300">
               <p>
                 Live resurrections are queued by the operator to stay within the
                 demo&rsquo;s quotas and Kiro credits. You can run this one locally:
