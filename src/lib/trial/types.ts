@@ -71,7 +71,29 @@ export interface TrialResult {
    *  Optional so crypt records written before revenant-hardening still parse
    *  (Requirement 7.1, 7.2); `runTrial` always populates it. */
   selfAgreement?: SelfAgreement[];
+  /** Per-function and per-parameter coverage of the trial (revenant-hardening
+   *  Requirement 6.1, 6.2). Optional so records written before this spec still
+   *  parse; a record WITHOUT coverage is treated as coverage-unknown, never as
+   *  full equivalence (Requirement 6.6, 7.2). `runTrial` always populates it. */
+  coverage?: Coverage;
+  /** How many coroner attempts the autopsy reconciliation loop used before a
+   *  conforming surface was accepted (revenant-hardening Requirement 3.5).
+   *  Optional for the same backward-compatibility reason; set by the worker,
+   *  not by `runTrial` (the trial does not run the coroner). */
+  coronerAttempts?: number;
+  /** The authoritative function exports the autopsy reconciled the surface
+   *  against (revenant-hardening Requirement 2.4, 3.5). Optional for backward
+   *  compatibility; set by the worker. */
+  groundTruthExports?: GroundTruthExport[];
 }
+
+// Coverage and ground-truth types are defined in their own modules; they are
+// imported here so a finished `TrialResult` is a single self-describing value
+// that the worker writes and the web app reads. Neither `coverage.ts` nor
+// `exports.ts` imports this module, so there is no import cycle.
+
+import type { Coverage } from "./coverage";
+import type { GroundTruthExport } from "./exports";
 
 /** One message sent from the harness to a package child process. */
 export interface CallRequest {

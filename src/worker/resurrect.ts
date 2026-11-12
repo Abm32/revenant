@@ -195,6 +195,16 @@ export async function runResurrection(
       now,
     );
 
+    // Carry the autopsy's reconciliation evidence into the trial result so the
+    // crypt record records how the surface was established (revenant-hardening
+    // Requirement 3.5, 2.4). The trial itself does not run the coroner, so
+    // these fields are attached here where both sources are in scope.
+    const trialWithProvenance: TrialResult = {
+      ...trialResult,
+      coronerAttempts,
+      groundTruthExports: groundTruth.exports,
+    };
+
     const version_ = await kiroCliVersion(spawn, scratchDir);
 
     const riseResult = await log.run(
@@ -204,7 +214,7 @@ export async function runResurrection(
           corpse,
           risenSource: risenDir,
           autopsyPath,
-          trial: trialResult,
+          trial: trialWithProvenance,
           stages: log.toArray(),
           kiroCliVersion: version_,
           flags: args.flags,
@@ -216,7 +226,7 @@ export async function runResurrection(
     return {
       status: riseResult.record.status,
       recordPath: riseResult.recordPath,
-      trial: trialResult,
+      trial: trialWithProvenance,
       coronerAttempts,
       groundTruthExports: groundTruth.exports,
     };
