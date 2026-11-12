@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "new-data-source",
+      "description": "When a new data source file appears, wire it in and give it fixtures and tests so every source follows the same contract.",
+      "trigger": "FileCreate",
+      "matcher": "^src/lib/sources/(?!index\\.ts$)[a-z0-9-]+\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new data source was created in src/lib/sources/. Make it conform to the source contract: (1) it exports one async function returning a `Known<…>` value and never throws; (2) it calls the network only through `fetchJson` with a timeout; (3) add one recorded response under src/lib/sources/__fixtures__/ and a `<name>.test.ts` covering success, HTTP error, and timeout, with no real network; (4) register it in src/lib/sources/index.ts inside `collectFacts`; (5) add a row for it to the data-source table in .kiro/steering/tech.md. Verify field names against the live API response or current documentation rather than assuming them."
+      }
+    }
+  ]
+}

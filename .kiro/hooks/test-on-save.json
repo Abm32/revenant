@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "test-on-save",
+      "description": "Run the tests related to any library or worker file the agent saves, so a broken property is seen immediately.",
+      "trigger": "FileSave",
+      "matcher": "^src/(lib|worker|mcp)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npx vitest related --run $(git diff --name-only -- 'src/**/*.ts' | tr '\\n' ' ')"
+      },
+      "timeout": 120
+    }
+  ]
+}
