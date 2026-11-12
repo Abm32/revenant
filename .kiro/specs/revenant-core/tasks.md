@@ -65,18 +65,18 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 7.3 Route tests: invalid input makes no source calls, empty manifest, truncation notice
     - _Requirements: 1.3, 1.4, 1.6_
 
-- [ ] 8. Graveyard UI
-  - [ ] 8.1 Implement plot ordering as a pure function in `src/lib/order.ts`
+- [x] 8. Graveyard UI
+  - [x] 8.1 Implement plot ordering as a pure function in `src/lib/order.ts`
     - _Requirements: 4.1_
-  - [ ]* 8.2 Property test: graveyard order is total and stable
+  - [x]* 8.2 Property test: graveyard order is total and stable
     - **Property 8** — _Validates: 4.1_
-  - [ ] 8.3 Build the input form and the `Graveyard` component consuming the stream with incremental rendering and progress
+  - [x] 8.3 Build the input form and the `Graveyard` component consuming the stream with incremental rendering and progress
     - _Requirements: 4.4, 1.3_
-  - [ ] 8.4 Build the `Tombstone` component with data-carrying visual encodings and text equivalents
+  - [x] 8.4 Build the `Tombstone` component with data-carrying visual encodings and text equivalents
     - _Requirements: 4.2, 4.3_
-  - [ ] 8.5 Keyboard operation, accessible names, reduced-motion support
+  - [x] 8.5 Keyboard operation, accessible names, reduced-motion support
     - _Requirements: 4.5_
-  - [ ] 8.6 Shareable scan URL (`/?repo=owner/name`)
+  - [x] 8.6 Shareable scan URL (`/?repo=owner/name`)
     - _Requirements: 4.7_
 
 - [ ] 9. Trial harness

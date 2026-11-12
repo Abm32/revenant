@@ -1,0 +1,123 @@
+// Example tests for the pure presentation encodings (tasks 8.4, 4.2/4.3).
+// Each visual encoding must carry a data point and have a text equivalent
+// (.kiro/steering/product.md "Theme rule"; Requirement 4.3). These tests pin
+// the bucket boundaries and the unknown-fact text so the imagery can never
+// drift away from the datum it represents.
+
+import { describe, expect, it } from "vitest";
+import type { DependencyFacts } from "@/lib/types";
+import {
+  MAX_CRACKS,
+  cracksFor,
+  glowFor,
+  mossFor,
+  resolvedPublishText,
+} from "@/lib/presentation";
+
+const now = new Date("2026-01-01T00:00:00.000Z");
+
+function base(): DependencyFacts {
+  return {
+    name: "pkg",
+    range: "^1.0.0",
+    resolvedVersion: "1.0.0",
+    resolvedPublishedAt: { known: true, value: "2020-06-15T00:00:00.000Z" },
+    latestPublishedAt: { known: true, value: "2020-06-15T00:00:00.000Z" },
+    deprecated: { known: true, value: null },
+    repoArchived: { known: true, value: false },
+    advisories: { known: true, value: [] },
+    license: { known: true, value: "MIT" },
+    weeklyDownloads: { known: true, value: 0 },
+    tarballUrl: "https://registry.npmjs.org/pkg/-/pkg-1.0.0.tgz",
+    integrity: "sha512-x",
+  };
+}
+
+function daysAgo(n: number): string {
+  return new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+}
+
+describe("mossFor (staleness encoding)", () => {
+  it("buckets days since last publish into levels 0–3", () => {
+    const cases: Array<[number, number]> = [
+      [100, 0],
+      [400, 1],
+      [800, 2],
+      [2000, 3],
+    ];
+    for (const [days, level] of cases) {
+      const f = base();
+      f.latestPublishedAt = { known: true, value: daysAgo(days) };
+      const moss = mossFor(f, now);
+      expect(moss.level).toBe(level);
+      expect(moss.days).toBe(days);
+      expect(moss.text).toContain(`${days} days ago`);
+    }
+  });
+
+  it("reports unknown when the date is missing or unparseable", () => {
+    const f = base();
+    f.latestPublishedAt = { known: false, why: "registry failed" };
+    const moss = mossFor(f, now);
+    expect(moss.level).toBeNull();
+    expect(moss.text).toMatch(/unknown/);
+  });
+});
+
+describe("cracksFor (advisory encoding)", () => {
+  it("draws one crack per advisory, capped, but reports the true count", () => {
+    const f = base();
+    f.advisories = {
+      known: true,
+      value: Array.from({ length: 8 }, (_, i) => ({ id: `A${i}`, summary: "", severity: null })),
+    };
+    const cracks = cracksFor(f);
+    expect(cracks.count).toBe(MAX_CRACKS);
+    expect(cracks.advisories).toBe(8);
+    expect(cracks.text).toContain("8");
+  });
+
+  it("reports unknown advisories", () => {
+    const f = base();
+    f.advisories = { known: false, why: "osv timeout" };
+    expect(cracksFor(f).count).toBeNull();
+    expect(cracksFor(f).text).toMatch(/unknown/);
+  });
+});
+
+describe("glowFor (downloads encoding)", () => {
+  it("scales intensity with log10 of weekly downloads, clamped to 0–4", () => {
+    const cases: Array<[number, number]> = [
+      [0, 0],
+      [5, 0],
+      [50, 1],
+      [500, 2],
+      [5000, 3],
+      [50000, 4],
+      [5000000, 4],
+    ];
+    for (const [downloads, intensity] of cases) {
+      const f = base();
+      f.weeklyDownloads = { known: true, value: downloads };
+      expect(glowFor(f).intensity).toBe(intensity);
+    }
+  });
+
+  it("reports unknown downloads", () => {
+    const f = base();
+    f.weeklyDownloads = { known: false, why: "downloads api failed" };
+    expect(glowFor(f).intensity).toBeNull();
+    expect(glowFor(f).text).toMatch(/unknown/);
+  });
+});
+
+describe("resolvedPublishText", () => {
+  it("formats a known date as YYYY-MM-DD", () => {
+    expect(resolvedPublishText(base())).toBe("2020-06-15");
+  });
+  it("states unknown when missing", () => {
+    const f = base();
+    f.resolvedPublishedAt = { known: false, why: "x" };
+    expect(resolvedPublishText(f)).toMatch(/unknown/);
+  });
+});
