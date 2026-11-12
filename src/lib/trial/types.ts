@@ -46,6 +46,16 @@ export interface ExorcismReport {
   reason: string;
 }
 
+/** Per-export result of the corpse-vs-corpse self-agreement check
+ *  (revenant-hardening Requirement 5.5). `agreed` is false when the corpse
+ *  disagreed with itself on some input (non-determinism); such an export is
+ *  moved to `unverifiedSurface` and not counted as verified (Requirement 5.2,
+ *  5.3). */
+export interface SelfAgreement {
+  fn: string;
+  agreed: boolean;
+}
+
 /** The counts and detail of a finished trial (Requirement 7.8). */
 export interface TrialResult {
   seed: number;
@@ -56,6 +66,11 @@ export interface TrialResult {
   possessions: Possession[];
   exorcisms: ExorcismReport[];
   unverifiedSurface: { name: string; reason: string }[];
+  /** Per-export self-agreement outcome (revenant-hardening Requirement 5.5).
+   *  One entry per export that was run through the self-agreement check.
+   *  Optional so crypt records written before revenant-hardening still parse
+   *  (Requirement 7.1, 7.2); `runTrial` always populates it. */
+  selfAgreement?: SelfAgreement[];
 }
 
 /** One message sent from the harness to a package child process. */

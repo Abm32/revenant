@@ -14,7 +14,14 @@ import { argsArbitrary, generateInputs } from "./arbitraries";
 import { classify, outcomesAgree } from "./diff";
 import { PackageProcess, withPackagePair, DEFAULT_CALL_TIMEOUT_MS } from "./runner";
 import { parseSurface, partitionSurface, type Surface, type VerifiableExport } from "./surface";
-import type { Exorcism, ExorcismReport, Outcome, Possession, TrialResult } from "./types";
+import type {
+  Exorcism,
+  ExorcismReport,
+  Outcome,
+  Possession,
+  SelfAgreement,
+  TrialResult,
+} from "./types";
 
 /** Inputs generated per exported function (Requirement 7.2: at least 200). */
 export const INPUTS_PER_FUNCTION = 200;
@@ -146,9 +153,52 @@ async function shrinkPossession(
 }
 
 /**
+ * The per-input self-agreement decision for one pair of corpse-vs-corpse
+ * outcomes (Requirement 5.4). It is *exactly* the trial's own `outcomesAgree`,
+ * so the self-agreement check and the corpse-vs-risen trial cannot drift apart
+ * (design Property 6). Pure.
+ */
+export function selfAgreesOnPair(a: Outcome, b: Outcome): boolean {
+  return outcomesAgree(a, b);
+}
+
+/**
+ * Run the corpse against itself on one export's seeded inputs and decide
+ * whether it agrees with itself (Requirement 5.1, 5.2, 5.4). Each input is
+ * called twice in the corpse process and the two outcomes are compared with
+ * {@link selfAgreesOnPair} (the trial's own `outcomesAgree`), so the
+ * self-agreement check and the corpse-vs-risen trial share one notion of
+ * agreement (Requirement 5.4).
+ *
+ * Returns `true` only when every input agreed; a single disagreement means the
+ * export is non-deterministic and must not be verified (Requirement 5.2, 5.3).
+ */
+async function selfAgrees(
+  corpse: PackageProcess,
+  exp: VerifiableExport,
+  opts: Required<TrialOptions>,
+): Promise<boolean> {
+  const inputs = generateInputs(exp, opts.seed, opts.numRuns);
+  for (const args of inputs) {
+    const [a, b] = await Promise.all([
+      corpse.call(exp.name, args, opts.callTimeoutMs),
+      corpse.call(exp.name, args, opts.callTimeoutMs),
+    ]);
+    if (!selfAgreesOnPair(a, b)) return false;
+  }
+  return true;
+}
+
+/**
  * Run the full trial against a started corpse/risen pair. Pure orchestration
  * over the two processes; does no spawning itself (callers use
  * `withPackagePair`). Returns the trial counts and detail.
+ *
+ * Before the corpse-vs-risen comparison, each verifiable export is run against
+ * the corpse itself (Requirement 5.1). An export that disagrees with itself is
+ * non-deterministic: it is moved into `unverifiedSurface` with that reason and
+ * is not counted as verified (Requirement 5.2, 5.3). Per-export self-agreement
+ * status is reported in `selfAgreement` (Requirement 5.5).
  */
 export async function runTrial(
   pair: { corpse: PackageProcess; risen: PackageProcess },
@@ -163,26 +213,50 @@ export async function runTrial(
   };
 
   const { verifiable, unverified } = partitionSurface(surface);
+
+  // Self-agreement pass (Requirement 5.1-5.5): split the planned-verifiable
+  // exports into those that agree with themselves and those that do not.
+  const selfAgreement: SelfAgreement[] = [];
+  const deterministic: VerifiableExport[] = [];
+  const nonDeterministic: { name: string; reason: string }[] = [];
+  for (const exp of verifiable) {
+    const agreed = await selfAgrees(pair.corpse, exp, opts);
+    selfAgreement.push({ fn: exp.name, agreed });
+    if (agreed) {
+      deterministic.push(exp);
+    } else {
+      nonDeterministic.push({
+        name: exp.name,
+        reason: "non-deterministic: disagreed with itself",
+      });
+    }
+  }
+
   const possessions: Possession[] = [];
   const exorcismReports: ExorcismReport[] = [];
   let inputsRun = 0;
 
-  for (const exp of verifiable) {
+  for (const exp of deterministic) {
     const r = await runExport(pair, exp, exorcisms, opts);
     inputsRun += r.inputsRun;
     possessions.push(...r.possessions);
     exorcismReports.push(...r.exorcisms);
   }
 
+  // Non-deterministic exports join the planned-unverified surface; neither is
+  // counted toward functions verified (Requirement 5.3, 7.6).
+  const unverifiedSurface = [...unverified, ...nonDeterministic];
+
   return {
     seed: opts.seed,
     isolation: "child-process",
-    functionsVerified: verifiable.length,
-    functionsUnverified: unverified.length,
+    functionsVerified: deterministic.length,
+    functionsUnverified: unverifiedSurface.length,
     inputsRun,
     possessions,
     exorcisms: exorcismReports,
-    unverifiedSurface: unverified,
+    unverifiedSurface,
+    selfAgreement,
   };
 }
 

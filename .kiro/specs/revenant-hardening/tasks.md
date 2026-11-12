@@ -40,22 +40,22 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
 
 - [x] 5. Checkpoint: run `npm test`, `tsc --noEmit`, and `npm run build`; fix anything failing before continuing
 
-- [ ] 6. Self-agreement check and coverage model
-  - [ ] 6.1 Add the corpse-vs-corpse self-agreement pass in `src/lib/trial/index.ts`, reusing `outcomesAgree`; move non-deterministic exports to unverified surface and carry per-export self-agreement status
+- [x] 6. Self-agreement check and coverage model
+  - [x] 6.1 Add the corpse-vs-corpse self-agreement pass in `src/lib/trial/index.ts`, reusing `outcomesAgree`; move non-deterministic exports to unverified surface and carry per-export self-agreement status
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
-  - [ ]* 6.2 Property test: a function that disagrees with itself is never verified
+  - [x]* 6.2 Property test: a function that disagrees with itself is never verified
     - **Property 5** — _Validates: 5.2, 5.3_
-  - [ ]* 6.3 Property test: self-agreement uses the trial's own agreement
+  - [x]* 6.3 Property test: self-agreement uses the trial's own agreement
     - **Property 6** — _Validates: 5.4_
-  - [ ] 6.4 Implement pure `summarizeCoverage` and the `Coverage`/`ParamCoverage` types in `src/lib/trial/coverage.ts` with example tests (fully covered, partially covered)
+  - [x] 6.4 Implement pure `summarizeCoverage` and the `Coverage`/`ParamCoverage` types in `src/lib/trial/coverage.ts` with example tests (fully covered, partially covered)
     - _Requirements: 6.1, 6.2, 6.5_
-  - [ ]* 6.5 Property test: coverage records every parameter exactly once
+  - [x]* 6.5 Property test: coverage records every parameter exactly once
     - **Property 4** — _Validates: 6.1, 4.3_
-  - [ ]* 6.6 Property test: coverage totals add up
+  - [x]* 6.6 Property test: coverage totals add up
     - **Property 7** — _Validates: 6.4, 6.5_
-  - [ ]* 6.7 Property test: full equivalence requires full coverage
+  - [x]* 6.7 Property test: full equivalence requires full coverage
     - **Property 8** — _Validates: 6.3, 6.4_
-  - [ ] 6.8 Add a `querystring@0.2.1` regression example test: an optional structured first argument yields 4 verified functions, not 2
+  - [x] 6.8 Add a `querystring@0.2.1` regression example test: an optional structured first argument yields 4 verified functions, not 2
     - _Requirements: 4.2, 4.4, 6.4_
 
 - [ ] 7. Carry coverage into the trial result, crypt record, and UI
