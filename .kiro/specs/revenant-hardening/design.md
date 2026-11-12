@@ -177,6 +177,8 @@ Properties 1–8 and 10 are new pure-function tests; Property 9 extends the cryp
 17. **No oracle is never `fixed`.** For any advisory the necromancer marked `fixed` with no available oracle, the checked disposition is `fix-claimed-unverified`, never `fixed`; and a resurrection carrying any `fix-claimed-unverified` disposition is never publishable. *Validates: Requirement 11.3, 11.8, 11.11*
 18. **Old records load with oracle result absent.** For any crypt record written before Requirement 11 (no oracle fields on its dispositions), the loader parses it and reports every disposition's oracle result as absent, never as a passed oracle check. *Validates: Requirement 11.10*
 
+19. **A death mark is produced iff the verdict is in the allowed set.** For every verdict and every facts value, `deathMarkFor(verdict, facts)` yields a death mark exactly when the verdict is `dead` or `dying`, and never for `alive` (and never for `dormant`). *Validates: Requirement 12.1, 12.2, 12.6*
+
 ## Advisories carried through and accounted for (Requirement 10)
 
 This closes the defect in `crypt/querystringify@0.0.4`: the known OSV advisory was never given to the necromancer, so it reasoned from memory and the record claimed `risen` while still vulnerable. The fix carries the real advisories through and makes the pipeline check they were handled.
@@ -356,3 +358,38 @@ The trial report's advisory section states, per advisory, one of three plain-wor
 - Inferring parameter specs automatically from TypeScript declaration files (`.d.ts`) shipped with a corpse.
 - Generating callbacks, streams, or class instances for `unknown` parameters.
 - Container-level sandboxing for the trial (still future work, as in `revenant-core`).
+
+## Death mark only for dead or dying (Requirement 12)
+
+This closes the untruthful-engraving defect in the graveyard UI: `Tombstone.tsx` carved `† <year>` (or `† year unknown`) on the arch of *every* stone, so an `alive` package such as `react` read `react † 2024`. The death mark is a visual encoding and, by the `.kiro/steering/product.md` theme rule, it must carry a true datum: *this package has died*. Only `dead` and `dying` carry that meaning. `alive` does not, and `dormant` (inactive, not confirmed dead) does not either, so the allowed set is exactly `{ dead, dying }` — the same set `isTombstone` already recognises.
+
+### Death-mark decision — `src/lib/presentation.ts` (changed, pure)
+
+A single pure helper decides the mark from the verdict and the facts, so the UI never inlines the rule:
+
+```ts
+export interface DeathMark {
+  /** The engraved line for the arch, e.g. "† 2024" or "† year unknown". */
+  text: string;
+  /** The four-digit death year, or null when the resolved date is unknown. */
+  year: number | null;
+}
+
+/** A death mark is produced IFF the verdict is in the allowed set
+ *  { dead, dying } (Requirement 12.1, 12.2); never for alive or dormant.
+ *  Pure: reuses the existing pure `deathYear(facts)` and reads no clock
+ *  (Requirement 12.6). When the verdict is in the set but the resolved year is
+ *  unknown, the mark still bears the cross and "year unknown" (Requirement
+ *  12.3). Returns null when no mark should appear. */
+export function deathMarkFor(verdict: Verdict, facts: DependencyFacts): DeathMark | null;
+```
+
+`DEATH_MARK_VERDICTS` is the exported allowed set (`dead`, `dying`) so the rule has a single source of truth shared with `isTombstone`. The helper reuses `deathYear(facts)` for the year, so the engraving stays tied to the resolved version (the earlier `uuid@3.4.0` fix), not the latest release.
+
+### Tombstone arch and living treatment — `src/components/Tombstone.tsx` (changed)
+
+- The arch renders the death mark only when `deathMarkFor` returns one. An `alive` (or `dormant`) stone shows no cross and no death year; its publish dates remain the existing plain, labelled fact rows (Requirement 12.4), unchanged.
+- An `alive` stone receives a distinct *living treatment* drawn from the banner palette (the risen-green family already used for the glow and the risen badge): a soft living-green stele edge and a faint top vignette, with no funereal cross. This is a restyle only — the layout (arch zone, verdict label below, fact list, moss gauge) is not restructured (Requirement 12.4). The living treatment is redundant with the existing `Alive` text label, so it carries no information the text does not already state (theme rule).
+- A risen stone keeps its existing green glow and its "Risen — view trial report" link untouched (Requirement 12.5).
+
+This is a pure-helper + presentational change: no data source, verdict engine, trial, crypt, or license-gate code is touched.

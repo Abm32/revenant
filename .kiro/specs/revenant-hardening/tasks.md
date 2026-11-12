@@ -142,5 +142,13 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 12.13 Discard the current `crypt/querystringify@0.0.4` record and re-run its resurrection through the worker with the oracle pipeline (seed 42, ≤3 attempts, no `--publish`, no `--open-pr`, no hand edits); commit the updated record; report the honest outcome and whether `parse('toString=pwned').toString` is still `'pwned'`
     - _Requirements: 11.1, 11.4, 11.6, 11.7, 11.9, 8.5, 8.7_
 
-- [ ] 13. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [ ] 13. Engrave a death mark only on a package that is dead or dying
+  - [ ] 13.1 Add pure `deathMarkFor(verdict, facts)` and the exported `DEATH_MARK_VERDICTS` allowed set to `src/lib/presentation.ts` (reusing `deathYear`), with example tests (dead/dying ⇒ mark; alive/dormant ⇒ none; in-set but unknown year ⇒ cross + "year unknown")
+    - _Requirements: 12.1, 12.2, 12.3, 12.6_
+  - [ ] 13.2 Render the arch death mark in `Tombstone.tsx` only when `deathMarkFor` returns one; give an `alive` stone a visibly different living treatment from the banner palette without restructuring the layout; keep the risen glow and trial-report link unchanged
+    - _Requirements: 12.1, 12.2, 12.4, 12.5_
+  - [ ]* 13.3 Property test: a death mark is produced iff the verdict is in the allowed set, and never for `alive`
+    - **Property 19** — _Validates: 12.1, 12.2, 12.6_
+
+- [ ] 14. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_
