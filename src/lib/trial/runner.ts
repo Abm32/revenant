@@ -1,0 +1,206 @@
+// Trial runner: two isolated package processes (task 9.5).
+// Contract: see .kiro/specs/revenant-core/design.md ("Trial harness",
+// `runner.ts`) and Requirement 7.1, 7.7.
+//
+// Spawns two child processes — one for the corpse, one for the risen package —
+// each loading its package via `child.ts` and answering `{ fn, args }` calls
+// with an `Outcome`. A per-call timeout turns a hung call into a `timeout`
+// outcome; a child that exits unexpectedly turns the in-flight call into a
+// `crash` outcome (Requirement 7.7: crashes are outcomes, not harness
+// failures). Both children are always terminated, including on error
+// (`dispose`), so tests never leak processes.
+//
+// The child is authored in TypeScript (`child.ts`). Node cannot fork a `.ts`
+// file directly, so it is transpiled once to a temporary `.mjs` with esbuild
+// (already present as a Vitest dependency) and that file is forked.
+
+import { type ChildProcess, fork } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { transformSync } from "esbuild";
+import { readFileSync } from "node:fs";
+import type { CallReply, Outcome } from "./types";
+
+/** Default time budget for a single function call before it is a `timeout`. */
+export const DEFAULT_CALL_TIMEOUT_MS = 2000;
+
+/** Transpile `child.ts` to a temporary `.mjs` and return its path plus a
+ *  cleanup function. Done once per process pair. */
+function buildChildModule(): { path: string; cleanup: () => void } {
+  const childTs = fileURLToPath(new URL("./child.ts", import.meta.url));
+  const source = readFileSync(childTs, "utf8");
+  const { code } = transformSync(source, {
+    loader: "ts",
+    format: "esm",
+    target: "node22",
+  });
+  const dir = mkdtempSync(join(tmpdir(), "revenant-trial-"));
+  const outPath = join(dir, "child.mjs");
+  writeFileSync(outPath, code, "utf8");
+  return {
+    path: outPath,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+/** One running package process the runner talks to. */
+export class PackageProcess {
+  private child: ChildProcess;
+  private nextId = 1;
+  private pending = new Map<number, (outcome: Outcome) => void>();
+  private pendingPredicates = new Map<number, (value: boolean) => void>();
+  private crashed = false;
+
+  private constructor(child: ChildProcess) {
+    this.child = child;
+    child.on("message", (msg: Record<string, unknown>) => {
+      if (msg.kind === "predicateResult") {
+        const resolve = this.pendingPredicates.get(msg.pid as number);
+        if (resolve) {
+          this.pendingPredicates.delete(msg.pid as number);
+          resolve(Boolean(msg.value));
+        }
+        return;
+      }
+      if (typeof msg.id === "number") {
+        const reply = msg as unknown as CallReply;
+        const resolve = this.pending.get(reply.id);
+        if (resolve) {
+          this.pending.delete(reply.id);
+          resolve(reply.outcome);
+        }
+      }
+    });
+    child.on("exit", () => {
+      this.crashed = true;
+      // Any in-flight calls become crash outcomes.
+      for (const [, resolve] of this.pending) {
+        resolve({ kind: "crash", message: "child process exited" });
+      }
+      this.pending.clear();
+      for (const [, resolve] of this.pendingPredicates) resolve(false);
+      this.pendingPredicates.clear();
+    });
+  }
+
+  /** Fork a child process for `entry` resolved inside `cwd`, and load it. */
+  static async start(
+    childModulePath: string,
+    cwd: string,
+    entry: string,
+  ): Promise<PackageProcess> {
+    const child = fork(childModulePath, [], {
+      cwd,
+      // No network/env leakage beyond what the package needs; silence stdio.
+      stdio: ["ignore", "ignore", "ignore", "ipc"],
+    });
+    const pp = new PackageProcess(child);
+    await pp.load(entry);
+    return pp;
+  }
+
+  private load(entry: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const onMessage = (msg: Record<string, unknown>) => {
+        if (msg.kind === "loaded") {
+          this.child.off("message", onMessage);
+          resolve();
+        } else if (msg.kind === "loadError" || msg.kind === "fatal") {
+          this.child.off("message", onMessage);
+          reject(new Error(String(msg.message ?? "load failed")));
+        }
+      };
+      this.child.on("message", onMessage);
+      this.child.on("exit", () => reject(new Error("child exited during load")));
+      this.child.send({ kind: "load", entry });
+    });
+  }
+
+  /** Call one exported function with `args`, resolving to an `Outcome`. A call
+   *  that does not reply within `timeoutMs` resolves as a `timeout` outcome. */
+  call(fn: string, args: unknown[], timeoutMs: number): Promise<Outcome> {
+    if (this.crashed) {
+      return Promise.resolve({ kind: "crash", message: "child process is not running" });
+    }
+    const id = this.nextId++;
+    return new Promise<Outcome>((resolve) => {
+      const timer = setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          resolve({ kind: "timeout" });
+        }
+      }, timeoutMs);
+      this.pending.set(id, (outcome) => {
+        clearTimeout(timer);
+        resolve(outcome);
+      });
+      this.child.send({ id, kind: "call", fn, args });
+    });
+  }
+
+  /** Evaluate an exorcism predicate `src` against `args` inside the child.
+   *  Predicate source is never evaluated in this (parent) process. */
+  evaluatePredicate(src: string, args: unknown[], timeoutMs: number): Promise<boolean> {
+    if (this.crashed) return Promise.resolve(false);
+    const pid = this.nextId++;
+    return new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => {
+        if (this.pendingPredicates.has(pid)) {
+          this.pendingPredicates.delete(pid);
+          resolve(false);
+        }
+      }, timeoutMs);
+      this.pendingPredicates.set(pid, (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      });
+      this.child.send({ kind: "predicate", pid, src, args });
+    });
+  }
+
+  /** Terminate the child. Safe to call more than once. */
+  dispose(): void {
+    if (!this.child.killed) this.child.kill("SIGKILL");
+  }
+}
+
+/** A corpse/risen process pair plus the temp-module cleanup, always disposed
+ *  together (even on failure) by `withPackagePair`. */
+export interface PackagePair {
+  corpse: PackageProcess;
+  risen: PackageProcess;
+}
+
+/**
+ * Start a corpse and a risen process, run `body`, then always terminate both
+ * children and remove the temporary child module — even when `body` throws.
+ *
+ * @param corpseDir  working directory of the corpse package.
+ * @param corpseEntry entry module path relative to `corpseDir`.
+ * @param risenDir   working directory of the risen package.
+ * @param risenEntry entry module path relative to `risenDir`.
+ */
+export async function withPackagePair<T>(
+  corpseDir: string,
+  corpseEntry: string,
+  risenDir: string,
+  risenEntry: string,
+  body: (pair: PackagePair) => Promise<T>,
+): Promise<T> {
+  const built = buildChildModule();
+  let corpse: PackageProcess | undefined;
+  let risen: PackageProcess | undefined;
+  try {
+    [corpse, risen] = await Promise.all([
+      PackageProcess.start(built.path, corpseDir, corpseEntry),
+      PackageProcess.start(built.path, risenDir, risenEntry),
+    ]);
+    return await body({ corpse, risen });
+  } finally {
+    corpse?.dispose();
+    risen?.dispose();
+    built.cleanup();
+  }
+}
