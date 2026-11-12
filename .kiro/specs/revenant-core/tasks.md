@@ -10,21 +10,21 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - _Requirements: none (foundation)_
 
 - [ ] 2. Verdict engine
-  - [ ] 2.1 Implement `verdict(facts, now)` and exported thresholds in `src/lib/verdict.ts`
+  - [x] 2.1 Implement `verdict(facts, now)` and exported thresholds in `src/lib/verdict.ts`
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
-  - [ ] 2.2 Write example tests covering each verdict and the unknown-fact path
+  - [x] 2.2 Write example tests covering each verdict and the unknown-fact path
     - _Requirements: 3.1–3.6_
-  - [ ]* 2.3 Write a shared `DependencyFacts` arbitrary in `src/lib/testing/arbitraries.ts`
+  - [x]* 2.3 Write a shared `DependencyFacts` arbitrary in `src/lib/testing/arbitraries.ts`
     - _Requirements: 3.7_
-  - [ ]* 2.4 Property test: verdict is deterministic
+  - [x]* 2.4 Property test: verdict is deterministic
     - **Property 1** — _Validates: 3.7_
-  - [ ]* 2.5 Property test: deprecated or archived implies dead
+  - [x]* 2.5 Property test: deprecated or archived implies dead
     - **Property 2** — _Validates: 3.1_
-  - [ ]* 2.6 Property test: verdict never improves with time
+  - [x]* 2.6 Property test: verdict never improves with time
     - **Property 3** — _Validates: 3.2, 3.3, 3.4_
-  - [ ]* 2.7 Property test: unknown never condemns
+  - [x]* 2.7 Property test: unknown never condemns
     - **Property 4** — _Validates: 3.6, 2.3_
-  - [ ]* 2.8 Property test: every verdict is explained
+  - [x]* 2.8 Property test: every verdict is explained
     - **Property 5** — _Validates: 3.5_
 
 - [ ] 3. License gate
