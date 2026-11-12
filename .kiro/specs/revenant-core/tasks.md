@@ -2,7 +2,7 @@
 
 Tasks marked `*` are property-based test tasks. Each task lists the requirements it satisfies.
 
-- [ ] 1. Scaffold the project
+- [x] 1. Scaffold the project
   - Create a Next.js App Router project in the repository root (TypeScript strict, Tailwind CSS, ESM, npm) without overwriting existing files (`README.md`, `LICENSE`, `.gitignore`, `.kiro/`, `scripts/`)
   - Add Vitest and `fast-check`; add `npm test` (single run), `npm run dev`, `npm run build`, `npm run lint`
   - Create the directory layout from `.kiro/steering/structure.md` and `src/lib/types.ts` from the design
