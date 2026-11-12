@@ -6,14 +6,15 @@ import { type GroundTruth, reconcile } from "./exports";
 import type { Surface } from "./surface";
 
 /** Build a surface with the given (name, arity) exports; params are filled with
- *  `unknown` placeholders of the right length (reconcile only reads name/arity). */
+ *  `unknown` spec placeholders of the right length (reconcile only reads
+ *  name/arity). */
 function surfaceOf(entries: { name: string; arity: number }[]): Surface {
   return {
     entry: "index.mjs",
     exports: entries.map((e) => ({
       name: e.name,
       arity: e.arity,
-      params: Array.from({ length: e.arity }, () => "unknown" as const),
+      params: Array.from({ length: e.arity }, () => ({ kind: "unknown" as const })),
     })),
   };
 }

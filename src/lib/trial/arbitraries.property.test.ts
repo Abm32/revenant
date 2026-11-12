@@ -19,10 +19,15 @@ const serializableKindArb: fc.Arbitrary<Exclude<ParamKind, "unknown">> = fc.cons
   "object",
 );
 
-/** A verifiable export with a generated signature (0–4 serializable params). */
+/** A verifiable export with a generated signature (0–4 serializable params).
+ *  Params are the normalised `ParamSpec` form (`{ kind }`). */
 const exportArb: fc.Arbitrary<VerifiableExport> = fc
   .array(serializableKindArb, { maxLength: 4 })
-  .map((params) => ({ name: "f", arity: params.length, params }));
+  .map((kinds) => ({
+    name: "f",
+    arity: kinds.length,
+    params: kinds.map((kind) => ({ kind })),
+  }));
 
 describe("Property 12: seeded trials repeat", () => {
   it("generateInputs is deterministic for a given seed and export", () => {
@@ -48,7 +53,7 @@ describe("Property 12: seeded trials repeat", () => {
     // A weak sanity check: with a non-empty signature, two distinct seeds
     // should not collapse to identical sequences (not a correctness property,
     // guards against a broken seed being ignored).
-    const exp: VerifiableExport = { name: "f", arity: 1, params: ["number"] };
+    const exp: VerifiableExport = { name: "f", arity: 1, params: [{ kind: "number" }] };
     const a = generateInputs(exp, 1, 30);
     const b = generateInputs(exp, 999_999, 30);
     expect(a).not.toEqual(b);

@@ -33,7 +33,7 @@ const surfaceArb: fc.Arbitrary<Surface> = fc
     exports: entries.map((e) => ({
       name: e.name,
       arity: e.arity,
-      params: Array.from({ length: e.arity }, () => "unknown" as const),
+      params: Array.from({ length: e.arity }, () => ({ kind: "unknown" as const })),
     })),
   }));
 
@@ -61,7 +61,7 @@ describe("Property 2: reconciliation is exact on arity", () => {
           const surface: Surface = {
             entry: "index.mjs",
             exports: [
-              { name, arity: a, params: Array.from({ length: a }, () => "unknown" as const) },
+              { name, arity: a, params: Array.from({ length: a }, () => ({ kind: "unknown" as const })) },
             ],
           };
           const truth: GroundTruth = { entry: "index.mjs", exports: [{ name, arity: b }] };

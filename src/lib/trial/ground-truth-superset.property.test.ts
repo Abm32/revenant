@@ -37,7 +37,7 @@ const surfaceArb: fc.Arbitrary<Surface> = fc
     exports: entries.map((e) => ({
       name: e.name,
       arity: e.arity,
-      params: Array.from({ length: e.arity }, () => "unknown" as const),
+      params: Array.from({ length: e.arity }, () => ({ kind: "unknown" as const })),
     })),
   }));
 
@@ -69,7 +69,7 @@ describe("Property 1: ground truth is a superset of the trial surface", () => {
           exports: truth.exports.map((e) => ({
             name: e.name,
             arity: e.arity,
-            params: Array.from({ length: e.arity }, () => "unknown" as const),
+            params: Array.from({ length: e.arity }, () => ({ kind: "unknown" as const })),
           })),
         };
         const r = reconcile(surface, truth);

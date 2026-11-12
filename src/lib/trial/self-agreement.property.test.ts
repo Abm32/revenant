@@ -20,11 +20,12 @@ const DIR = fileURLToPath(new URL("./__fixtures__/identical", import.meta.url));
 const CORPSE = `${DIR}/corpse`;
 const RISEN = `${DIR}/risen`;
 
-/** The exports the identical fixture actually provides, with their kinds. */
+/** The exports the identical fixture actually provides, with their kinds
+ *  (normalised `ParamSpec` form). */
 const ALL_EXPORTS: SurfaceExport[] = [
-  { name: "add", arity: 2, params: ["number", "number"] },
-  { name: "concat", arity: 2, params: ["string", "string"] },
-  { name: "lengthOf", arity: 1, params: ["array"] },
+  { name: "add", arity: 2, params: [{ kind: "number" }, { kind: "number" }] },
+  { name: "concat", arity: 2, params: [{ kind: "string" }, { kind: "string" }] },
+  { name: "lengthOf", arity: 1, params: [{ kind: "array" }] },
 ];
 
 /** A non-empty subset of the real exports, in any order. */

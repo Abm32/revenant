@@ -1,18 +1,27 @@
-// Trial input generation (task 9.3, 9.4).
+// Trial input generation (revenant-core task 9.3, 9.4; hardened in
+// revenant-hardening task 4.5).
 // Contract: see .kiro/specs/revenant-core/design.md ("Trial harness",
-// `arbitraries.ts`) and Requirement 7.2, 7.9.
+// `arbitraries.ts`), Requirement 7.2, 7.9, and
+// .kiro/specs/revenant-hardening/design.md ("Arbitraries for
+// optional/structured params"), Requirement 4.1, 4.2.
 //
-// Maps a parameter kind to a `fast-check` arbitrary that includes the boundary
+// Maps a parameter spec to a `fast-check` arbitrary that includes the boundary
 // values called for by the design (empty string, 0, -0, NaN, large integers,
 // empty array, nested objects). The generated values must be JSON-serializable
 // so they can cross the IPC boundary to the package child processes.
 //
 // Seeded and reproducible (Requirement 7.9 / Property 12): `generateInputs`
 // uses `fc.sample` with the given seed, so the same seed yields the same input
-// sequence for the same export.
+// sequence for the same export. Seeding behaviour is unchanged by hardening.
 
 import fc from "fast-check";
-import type { ParamKind, VerifiableExport } from "./surface";
+import type {
+  ExercisedParam,
+  ExportPlan,
+  ParamSpec,
+  ScalarKind,
+  VerifiableExport,
+} from "./surface";
 
 /** A large integer boundary that stays an exact IEEE-754 double. */
 const BIG_INT = Number.MAX_SAFE_INTEGER;
@@ -45,7 +54,8 @@ const arrayArb: fc.Arbitrary<unknown[]> = fc.oneof(
   fc.array(jsonScalarArb, { maxLength: 6 }),
 );
 
-/** Plain objects, including the empty object and one nested level. */
+/** Plain objects, including the empty object and one nested level. Used when an
+ *  `object` parameter has no declared key shape. */
 const objectArb: fc.Arbitrary<Record<string, unknown>> = fc.oneof(
   fc.constant({} as Record<string, unknown>),
   fc.dictionary(fc.string({ maxLength: 8 }), jsonScalarArb, { maxKeys: 5 }),
@@ -56,9 +66,9 @@ const objectArb: fc.Arbitrary<Record<string, unknown>> = fc.oneof(
   ),
 );
 
-/** Map a single parameter kind to its arbitrary. `unknown` has no mapping and
- *  must be filtered out before this is called (see `partitionSurface`). */
-export function arbitraryForKind(kind: Exclude<ParamKind, "unknown">): fc.Arbitrary<unknown> {
+/** Map a single scalar/aggregate kind to its arbitrary. `unknown` has no
+ *  mapping and must be filtered out before this is called (see `planExport`). */
+export function arbitraryForKind(kind: Exclude<ScalarKind, "unknown">): fc.Arbitrary<unknown> {
   switch (kind) {
     case "string":
       return stringArb;
@@ -73,10 +83,82 @@ export function arbitraryForKind(kind: Exclude<ParamKind, "unknown">): fc.Arbitr
   }
 }
 
-/** An arbitrary producing a full argument tuple for one verifiable export. */
+/**
+ * Map one parameter spec to an arbitrary (Requirement 4.1).
+ *
+ *  - `literals` ⇒ a value drawn from the closed set (`fc.constantFrom`);
+ *  - `object` with `keys` ⇒ a record over the known keys, each generated from
+ *    its own spec, with optional keys sometimes absent (`requiredKeys`);
+ *  - otherwise the scalar/aggregate arbitrary for `spec.kind`.
+ *
+ * The caller guarantees the spec is generatable (see `surface.isGeneratable`);
+ * a bare `unknown` kind with no literals has no arbitrary and throws here.
+ * All generated values remain JSON-serializable for the IPC boundary.
+ */
+export function arbitraryForSpec(spec: ParamSpec): fc.Arbitrary<unknown> {
+  if (spec.literals && spec.literals.length > 0) {
+    return fc.constantFrom(...spec.literals);
+  }
+  if (spec.kind === "object" && spec.keys && spec.keys.length > 0) {
+    const shape: Record<string, fc.Arbitrary<unknown>> = {};
+    const requiredKeys: string[] = [];
+    for (const key of spec.keys) {
+      shape[key.name] = arbitraryForSpec(key.spec);
+      if (!key.spec.optional) requiredKeys.push(key.name);
+    }
+    return fc.record(shape, { requiredKeys });
+  }
+  if (spec.kind === "unknown") {
+    throw new TypeError("arbitraryForSpec: cannot generate a value for an `unknown` kind");
+  }
+  return arbitraryForKind(spec.kind);
+}
+
+/**
+ * Build one exercised parameter's arbitrary, wrapping optional-but-generatable
+ * parameters so both the present and absent cases are exercised. An absent
+ * optional is represented by the sentinel {@link OMIT}; `argsForPlan` drops
+ * trailing omitted arguments so the call sees a shorter tuple (Requirement
+ * 4.2). Present values and the tuple stay JSON-serializable.
+ */
+const OMIT = Symbol("omit");
+
+function arbitraryForExercised(p: ExercisedParam): fc.Arbitrary<unknown> {
+  const value = arbitraryForSpec(p.spec);
+  if (p.spec.optional) {
+    // `undefined` marks "omit this optional argument at this position".
+    return fc.oneof(value, fc.constant(OMIT as unknown));
+  }
+  return value;
+}
+
+/** Trim trailing omitted optionals and map any interior omit to `undefined`
+ *  (the only faithful way to skip a middle argument in a positional call). */
+function compactArgs(raw: unknown[]): unknown[] {
+  let end = raw.length;
+  while (end > 0 && raw[end - 1] === OMIT) end -= 1;
+  const out = raw.slice(0, end);
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] === OMIT) out[i] = undefined;
+  }
+  return out;
+}
+
+/** An arbitrary producing an argument tuple for one {@link ExportPlan}. Only
+ *  exercised parameters are generated; omitted-because-ungeneratable optionals
+ *  are never placed in the tuple, so the tuple length varies (Requirement
+ *  4.2). */
+export function planArgsArbitrary(plan: ExportPlan): fc.Arbitrary<unknown[]> {
+  const exercised = [...plan.exercised].sort((a, b) => a.index - b.index);
+  if (exercised.length === 0) return fc.constant([] as unknown[]);
+  return fc.tuple(...exercised.map(arbitraryForExercised)).map(compactArgs);
+}
+
+/** An arbitrary producing a full argument tuple for one verifiable export
+ *  (legacy signature used by the trial orchestrator). */
 export function argsArbitrary(exp: VerifiableExport): fc.Arbitrary<unknown[]> {
   if (exp.params.length === 0) return fc.constant([] as unknown[]);
-  return fc.tuple(...exp.params.map(arbitraryForKind));
+  return fc.tuple(...exp.params.map(arbitraryForSpec));
 }
 
 /**
@@ -92,4 +174,15 @@ export function generateInputs(
   numRuns = 200,
 ): unknown[][] {
   return fc.sample(argsArbitrary(exp), { seed, numRuns });
+}
+
+/** Generate a reproducible input sequence from an {@link ExportPlan}, honouring
+ *  omitted and optional parameters (Requirement 4.2). Deterministic for a given
+ *  seed. */
+export function generatePlanInputs(
+  plan: ExportPlan,
+  seed: number,
+  numRuns = 200,
+): unknown[][] {
+  return fc.sample(planArgsArbitrary(plan), { seed, numRuns });
 }
