@@ -2,7 +2,7 @@
 
 Tasks marked `*` are property-based test tasks. Each task lists the requirements it satisfies. Tasks are ordered so each can reach `main` on its own with a green build (tests, typecheck, production build), per `.kiro/steering/git-conventions.md`.
 
-- [ ] 1. Upgrade dependencies to current stable releases
+- [x] 1. Upgrade dependencies to current stable releases
   - Upgrade `next`, `react`, `react-dom`, `typescript`, `vitest`, `fast-check`, `tailwindcss`, the `@types/*` packages, and lint tooling to current stable releases; add no new runtime dependency
   - Make the smallest code changes needed to keep `npm test`, `tsc --noEmit`, and `npm run build` green
   - Verify `npm audit` reports zero `high` or `critical` advisories
