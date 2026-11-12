@@ -1,0 +1,7 @@
+{
+  "name": "nondeterministic-risen",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "main": "index.mjs"
+}
