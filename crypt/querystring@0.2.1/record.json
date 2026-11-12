@@ -11,45 +11,140 @@
   "stages": [
     {
       "stage": "exhume",
-      "startedAt": "2026-11-12T02:43:55.258Z",
-      "endedAt": "2026-11-12T02:43:55.279Z",
+      "startedAt": "2026-11-12T05:57:30.393Z",
+      "endedAt": "2026-11-12T05:57:30.420Z",
       "outcome": "ok"
     },
     {
       "stage": "autopsy",
-      "startedAt": "2026-11-12T02:43:55.279Z",
-      "endedAt": "2026-11-12T02:45:14.373Z",
+      "startedAt": "2026-11-12T05:57:30.420Z",
+      "endedAt": "2026-11-12T05:58:51.666Z",
       "outcome": "ok"
     },
     {
       "stage": "modernize",
-      "startedAt": "2026-11-12T02:45:14.373Z",
-      "endedAt": "2026-11-12T02:48:39.260Z",
+      "startedAt": "2026-11-12T05:58:51.666Z",
+      "endedAt": "2026-11-12T06:02:42.827Z",
       "outcome": "ok"
     },
     {
       "stage": "trial",
-      "startedAt": "2026-11-12T02:48:39.260Z",
-      "endedAt": "2026-11-12T02:48:39.364Z",
+      "startedAt": "2026-11-12T06:02:42.827Z",
+      "endedAt": "2026-11-12T06:02:42.944Z",
       "outcome": "ok"
     }
   ],
   "trial": {
     "seed": 42,
     "isolation": "child-process",
-    "functionsVerified": 2,
-    "functionsUnverified": 2,
-    "inputsRun": 400,
+    "functionsVerified": 4,
+    "functionsUnverified": 0,
+    "inputsRun": 800,
     "possessions": [],
     "exorcisms": [],
-    "unverifiedSurface": [
+    "unverifiedSurface": [],
+    "selfAgreement": [
+      {
+        "fn": "decode",
+        "agreed": true
+      },
+      {
+        "fn": "parse",
+        "agreed": true
+      },
+      {
+        "fn": "encode",
+        "agreed": true
+      },
+      {
+        "fn": "stringify",
+        "agreed": true
+      }
+    ],
+    "coverage": {
+      "perFunction": [
+        {
+          "name": "decode",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "decode",
+            "exercised": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "omitted": []
+          }
+        },
+        {
+          "name": "parse",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "parse",
+            "exercised": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "omitted": []
+          }
+        },
+        {
+          "name": "encode",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "encode",
+            "exercised": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "omitted": []
+          }
+        },
+        {
+          "name": "stringify",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "stringify",
+            "exercised": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "omitted": []
+          }
+        }
+      ],
+      "functionsVerified": 4,
+      "functionsUnverified": 0,
+      "fullyCovered": true
+    },
+    "coronerAttempts": 1,
+    "groundTruthExports": [
+      {
+        "name": "decode",
+        "arity": 4
+      },
       {
         "name": "encode",
-        "reason": "has a parameter of unknown kind that cannot be generated"
+        "arity": 4
+      },
+      {
+        "name": "parse",
+        "arity": 4
       },
       {
         "name": "stringify",
-        "reason": "has a parameter of unknown kind that cannot be generated"
+        "arity": 4
       }
     ]
   },

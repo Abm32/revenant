@@ -11,6 +11,35 @@
   "author": "Irakli Gozalishvili <rfobic@gmail.com>",
   "main": "index.js",
   "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "require": "./index.js",
+      "default": "./index.js"
+    },
+    "./decode": {
+      "types": "./decode.d.ts",
+      "require": "./decode.js",
+      "default": "./decode.js"
+    },
+    "./encode": {
+      "types": "./encode.d.ts",
+      "require": "./encode.js",
+      "default": "./encode.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "decode.js",
+    "encode.js",
+    "index.d.ts",
+    "decode.d.ts",
+    "encode.d.ts",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "repository": {
     "type": "git",
     "url": "git://github.com/Gozala/querystring.git",
@@ -20,10 +49,10 @@
     "url": "http://github.com/Gozala/querystring/issues/"
   },
   "engines": {
-    "node": ">=0.4.x"
+    "node": ">=18"
   },
   "scripts": {
-    "test": "node ./test/index.js"
+    "test": "node --test"
   },
   "license": "MIT"
 }
