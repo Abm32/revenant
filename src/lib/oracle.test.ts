@@ -6,14 +6,16 @@ import {
   checkedStatus,
   firstFixedVersion,
   survivingAttackInputs,
+  type AttackInput,
   type OracleResult,
+  type UpstreamComparison,
 } from "./oracle";
 
 const ID = "GHSA-hxcm-v35h-mg2x";
 
 function withOracle(
-  attackInputs: OracleResult extends { attackInputs: infer A } ? A : never,
-  witnesses: { input: unknown[]; risenAgreesWithUpstream: boolean }[] = [],
+  attackInputs: AttackInput[],
+  witnesses: UpstreamComparison[] = [],
 ): OracleResult {
   return {
     id: ID,

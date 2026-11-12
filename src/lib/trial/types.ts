@@ -114,6 +114,12 @@ export interface TrialResult {
    *  observable behaviour, which fails the trial stage. Optional for backward
    *  compatibility; `runTrial` always populates it (possibly empty). */
   witnessFailures?: WitnessFailure[];
+  /** The upstream-oracle evidence for each advisory the necromancer claimed
+   *  `fixed` (revenant-hardening Requirement 11.4-11.6). Optional: present only
+   *  when an oracle was exhumed, and absent on records written before
+   *  Requirement 11, which are treated as oracle-absent — never as a passed
+   *  check (Requirement 11.10). Set by `runTrial`. */
+  oracleResults?: OracleResult[];
 }
 
 // Coverage and ground-truth types are defined in their own modules; they are
@@ -124,6 +130,7 @@ export interface TrialResult {
 import type { Coverage } from "./coverage";
 import type { GroundTruthExport } from "./exports";
 import type { AdvisoryAccounting } from "../advisories";
+import type { OracleResult } from "../oracle";
 
 /** One message sent from the harness to a package child process. */
 export interface CallRequest {

@@ -40,6 +40,39 @@ const stringArb: fc.Arbitrary<string> = fc.oneof(
   fc.string(),
 );
 
+/**
+ * Security-relevant strings for the attack-input search (revenant-hardening
+ * Requirement 11.5): the own property names of `Object.prototype` (for example
+ * `toString`, `valueOf`, `hasOwnProperty`), plus `__proto__`, `constructor`,
+ * and `prototype`. A prototype-pollution or built-in-override fix must behave
+ * correctly on these keys; the corpse and the upstream fixed version differ on
+ * exactly such inputs. Pure, deterministic (the set is fixed),
+ * JSON-serializable.
+ */
+export function securityStrings(): string[] {
+  const names = new Set<string>(Object.getOwnPropertyNames(Object.prototype));
+  names.add("__proto__");
+  names.add("constructor");
+  names.add("prototype");
+  return [...names];
+}
+
+const SECURITY_STRINGS = securityStrings();
+
+/**
+ * A string arbitrary biased toward the security-relevant strings, used only by
+ * the attack-input search (Requirement 11.5). It draws either a bare
+ * security-relevant key, that key folded into a `key=value` query fragment, or
+ * an ordinary generated string, so generated query strings and object keys
+ * exercise the built-in-override surface. Seeded like every other generator.
+ */
+export const attackStringArb: fc.Arbitrary<string> = fc.oneof(
+  fc.constantFrom(...SECURITY_STRINGS),
+  fc.constantFrom(...SECURITY_STRINGS).map((k) => `${k}=pwned`),
+  fc.constantFrom(...SECURITY_STRINGS).map((k) => `a=1&${k}=pwned&b=2`),
+  stringArb,
+);
+
 /** A JSON-serializable scalar used inside generated arrays and objects. */
 const jsonScalarArb: fc.Arbitrary<unknown> = fc.oneof(
   stringArb,
@@ -185,4 +218,44 @@ export function generatePlanInputs(
   numRuns = 200,
 ): unknown[][] {
   return fc.sample(planArgsArbitrary(plan), { seed, numRuns });
+}
+
+/** The security-biased arbitrary for one parameter spec, used by the
+ *  attack-input search (Requirement 11.5). A `string` parameter draws from
+ *  {@link attackStringArb} so query strings carry built-in-override keys; an
+ *  `object` parameter with no declared keys draws a dictionary whose keys are
+ *  security-relevant strings; every other kind falls back to its ordinary
+ *  arbitrary. Values stay JSON-serializable. */
+function attackArbitraryForSpec(spec: ParamSpec): fc.Arbitrary<unknown> {
+  if (spec.literals && spec.literals.length > 0) {
+    return fc.constantFrom(...spec.literals);
+  }
+  if (spec.kind === "string") return attackStringArb;
+  if (spec.kind === "object" && !(spec.keys && spec.keys.length > 0)) {
+    return fc.dictionary(attackStringArb, jsonScalarArb, { maxKeys: 4 });
+  }
+  return arbitraryForSpec(spec);
+}
+
+/** An argument-tuple arbitrary for one verifiable export, biased toward
+ *  security-relevant strings/keys (Requirement 11.5). Same arity and shape as
+ *  {@link argsArbitrary}, only the string/object generators differ. */
+export function attackArgsArbitrary(exp: VerifiableExport): fc.Arbitrary<unknown[]> {
+  if (exp.params.length === 0) return fc.constant([] as unknown[]);
+  return fc.tuple(...exp.params.map(attackArbitraryForSpec));
+}
+
+/**
+ * Generate a reproducible sequence of attack-candidate inputs for one export
+ * (Requirement 11.5). Deterministic for a given seed, like
+ * {@link generateInputs}, but using the security-biased generators so the
+ * corpse-vs-upstream difference search is likely to find built-in-override
+ * inputs such as `toString=pwned`.
+ */
+export function generateAttackInputs(
+  exp: VerifiableExport,
+  seed: number,
+  numRuns = 200,
+): unknown[][] {
+  return fc.sample(attackArgsArbitrary(exp), { seed, numRuns });
 }
