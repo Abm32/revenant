@@ -44,6 +44,13 @@
   --shadow-glow-green: 0 0 28px -4px rgba(57, 255, 158, 0.35);
   --shadow-glow-ember: 0 0 28px -6px rgba(240, 92, 92, 0.3);
 
+  /* shadcn base tokens the community components reference
+     (bg-background, border-box gradients). Mapped onto the Revenant palette so
+     installed cards sit on the night-stone surface, not a default grey. */
+  --background: var(--sky-2);
+  --foreground: var(--ink-dim);
+  --border: var(--sky-4);
+
   /* Fonts (bound in layout.tsx via next/font). */
   --font-display: var(--font-display-src, ui-serif, Georgia, serif);
   --font-mono: var(--font-mono-src, ui-monospace, "Cascadia Code", Menlo, monospace);
@@ -68,6 +75,9 @@
   --color-ink: var(--ink);
   --color-ink-dim: var(--ink-dim);
   --color-ink-mute: var(--ink-mute);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
   --radius-card: var(--radius-card);
   --font-display: var(--font-display);
   --font-mono: var(--font-mono);
