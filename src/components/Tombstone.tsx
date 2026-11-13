@@ -68,9 +68,22 @@ export interface TombstoneProps {
   now: Date;
   risen?: boolean;
   index?: number;
+  /** Briefly highlighted after being targeted from the worst-advisories panel
+   *  (Requirement 14.4). A transient visual cue only; carries no datum. */
+  highlighted?: boolean;
+  /** Registers the card's root element with the parent so it can be scrolled
+   *  to and focused. */
+  registerRef?: (el: HTMLElement | null) => void;
 }
 
-export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProps) {
+export function Tombstone({
+  plot,
+  now,
+  risen = false,
+  index = 0,
+  highlighted = false,
+  registerRef,
+}: TombstoneProps) {
   const { facts, verdict } = plot;
   const label = VERDICT_LABEL[verdict.verdict];
   const moss = mossFor(facts, now);
@@ -93,8 +106,8 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
   const cardRef = useRef<HTMLDivElement>(null);
   const px = useMotionValue(0.5);
   const py = useMotionValue(0.5);
-  const rotateX = useSpring(useTransform(py, [0, 1], [6, -6]), { stiffness: 200, damping: 20 });
-  const rotateY = useSpring(useTransform(px, [0, 1], [-6, 6]), { stiffness: 200, damping: 20 });
+  const rotateX = useSpring(useTransform(py, [0, 1], [11, -11]), { stiffness: 200, damping: 18 });
+  const rotateY = useSpring(useTransform(px, [0, 1], [-11, 11]), { stiffness: 200, damping: 18 });
 
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduce) return;
@@ -115,23 +128,30 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
 
   return (
     <motion.div
-      ref={cardRef}
+      ref={(el) => {
+        cardRef.current = el;
+        registerRef?.(el);
+      }}
+      tabIndex={-1}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       style={reduce ? undefined : { rotateX, rotateY, transformPerspective: 900 }}
-      className="h-full w-full"
+      className={`h-full w-full rounded-[var(--radius-card)] outline-none transition-[box-shadow] duration-500 ${
+        highlighted ? "ring-2 ring-risen-green ring-offset-2 ring-offset-sky-2" : ""
+      }`}
     >
       <MagicCard
         gradientColor={risen || living ? "#113826" : dead ? "#3a1420" : "#1b2336"}
         gradientFrom={risen || living ? "#39ff9e" : dead ? "#f05c5c" : "#39425a"}
         gradientTo="#1b2336"
-        gradientOpacity={0.5}
+        gradientOpacity={0.6}
+        gradientSize={260}
         className="h-full w-full rounded-[var(--radius-card)]"
       >
         {/* Risen stones get the green border beam (Requirement 14.3, 12.5). */}
         {risen && !reduce && (
           <BorderBeam
-            size={70}
+            size={90}
             duration={7}
             colorFrom="#39ff9e"
             colorTo="#2b6b4b"
@@ -140,8 +160,32 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
         )}
         <article
           aria-label={accessibleName}
-          className="group relative flex h-full w-full min-h-[22rem] flex-col"
+          className="group relative flex h-full w-full min-h-[25rem] flex-col"
         >
+          {/* A risen stone breathes a slow green glow and releases a few faint
+              spirit wisps — opacity/transform only, paused under reduced
+              motion. The glow is redundant with the "Risen" link below. */}
+          {risen && (
+            <>
+              <div
+                aria-hidden="true"
+                className="risen-breathe pointer-events-none absolute inset-0 rounded-[var(--radius-card)]"
+                style={{ boxShadow: "inset 0 -50px 70px -30px rgba(57,255,158,0.45)" }}
+              />
+              {!reduce && (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-20 flex justify-center gap-6">
+                  {[0, 1, 2].map((w) => (
+                    <span
+                      key={w}
+                      className="spirit-wisp block h-6 w-1 rounded-full bg-risen-green/50 blur-[2px]"
+                      style={{ animationDelay: `${w * 1.8}s` }}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
           {/* Dead stones get a restrained ember/red aura (redundant with the
               "Dead" label). */}
           {dead && (
@@ -170,7 +214,11 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
                 <path d="M18,320 L18,96 A92,92 0 0 1 202,96 L202,320 Z" />
               </clipPath>
             </defs>
-            <rect x="6" y="298" width="208" height="22" rx="6" fill="#171d2b" />
+            {/* Intentional full-width base plinth the stele stands on (spans
+                the whole card width so there are no stray dark corner squares;
+                it grounds the stone instead of appearing to float). */}
+            <rect x="0" y="300" width="220" height="20" fill="#171d2b" />
+            <rect x="0" y="300" width="220" height="3" fill="#20273a" />
             <path
               d="M18,320 L18,96 A92,92 0 0 1 202,96 L202,320 Z"
               fill={`url(#stone-${index})`}
@@ -210,16 +258,16 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
           </svg>
 
           {/* Content layer. */}
-          <div className="relative flex h-full flex-col px-[10%] pb-6 pt-5">
-            <div className="flex h-24 flex-col items-center justify-center text-center">
+          <div className="relative flex h-full flex-col px-[10%] pb-7 pt-6">
+            <div className="flex h-28 flex-col items-center justify-center text-center">
               <h3
                 title={engraved.truncated ? engraved.full : undefined}
-                className="max-w-full truncate font-mono text-sm font-semibold text-stone-100"
+                className="max-w-full truncate font-display text-lg font-bold tracking-wide text-stone-100"
               >
                 {engraved.display}
-                <span className="ml-1 font-normal text-stone-400">@{facts.resolvedVersion}</span>
+                <span className="ml-1 font-mono text-sm font-normal text-stone-400">@{facts.resolvedVersion}</span>
               </h3>
-              <p className="mt-1 font-mono text-xs text-stone-400">
+              <p className="mt-1.5 font-mono text-xs text-stone-400 sm:text-[13px]">
                 {deathMark ? (
                   deathMark.text
                 ) : living ? (
@@ -232,13 +280,13 @@ export function Tombstone({ plot, now, risen = false, index = 0 }: TombstoneProp
 
             <div className="flex justify-center">
               <span
-                className={`rounded-full px-3 py-0.5 text-xs font-semibold uppercase tracking-wider ring-1 ring-inset ${VERDICT_LABEL_TONE[verdict.verdict]}`}
+                className={`rounded-full px-4 py-1 text-sm font-bold uppercase tracking-[0.2em] shadow-sm ring-1 ring-inset ${VERDICT_LABEL_TONE[verdict.verdict]}`}
               >
                 {label}
               </span>
             </div>
 
-            <dl className="mt-4 space-y-1.5 text-xs">
+            <dl className="mt-5 space-y-2 text-[13px]">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <dt className="shrink-0 text-stone-400">This version published</dt>
                 <dd className="min-w-0 break-words text-right text-stone-200">{resolvedPublishText(facts)}</dd>
