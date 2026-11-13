@@ -330,3 +330,78 @@ export function trialCoverage(verified: number, unverified: number): TrialCovera
     fullyVerified: u === 0 && v > 0,
   };
 }
+
+// --- Summary strip figures (revenant-hardening Requirement 14.4, 14.12) ------
+//
+// The summary strip above the graveyard shows the verdict counts and the worst
+// advisories. The theme rule (.kiro/steering/product.md) forbids a decorative
+// or invented number, so the figures are computed here as pure functions of the
+// scanned plots — never guessed in the view. Both read no clock and do no I/O,
+// and are total (an empty list yields all-zero counts / an empty worst list).
+// Inputs are typed structurally so this module keeps no import of the UI's
+// `Plot` type.
+
+/** The count of plots in each verdict bucket plus the grand total. `scanned`
+ *  equals the number of plots, so `dead + dying + dormant + alive === scanned`
+ *  for any list (every plot has exactly one verdict). */
+export interface VerdictTally {
+  scanned: number;
+  dead: number;
+  dying: number;
+  dormant: number;
+  alive: number;
+}
+
+/**
+ * Tally the plots by verdict for the live scan counters and the summary strip.
+ * Pure: it reads only each plot's verdict. Every ticker figure in the UI is one
+ * of these true counts, so no counter can show an invented number.
+ */
+export function tallyVerdicts(
+  plots: readonly { verdict: { verdict: Verdict } }[],
+): VerdictTally {
+  const tally: VerdictTally = { scanned: 0, dead: 0, dying: 0, dormant: 0, alive: 0 };
+  for (const plot of plots) {
+    tally.scanned += 1;
+    tally[plot.verdict.verdict] += 1;
+  }
+  return tally;
+}
+
+/** One dependency's advisory headline for the summary strip. `advisories` is
+ *  the true open-advisory count for the resolved version. */
+export interface AdvisorySummary {
+  name: string;
+  version: string;
+  advisories: number;
+}
+
+/** Default number of worst-advisory entries shown in the summary strip. */
+export const WORST_ADVISORIES_LIMIT = 3;
+
+/**
+ * The dependencies carrying the most open advisories, for the summary strip,
+ * ordered by advisory count descending then by name ascending (a stable,
+ * total order), and capped at `limit`. Only dependencies with at least one
+ * advisory are included, so the strip never shows a "worst" entry that has no
+ * advisory. An unknown advisory count is treated as zero (and therefore
+ * excluded), so a figure is never invented from missing data.
+ *
+ * Pure: reads only the facts, no clock, no I/O.
+ */
+export function worstAdvisories(
+  plots: readonly { facts: DependencyFacts }[],
+  limit: number = WORST_ADVISORIES_LIMIT,
+): AdvisorySummary[] {
+  const cap = Math.max(0, Math.floor(limit));
+  const rows: AdvisorySummary[] = [];
+  for (const { facts } of plots) {
+    const adv = facts.advisories;
+    const count = adv.known ? adv.value.length : 0;
+    if (count > 0) {
+      rows.push({ name: facts.name, version: facts.resolvedVersion, advisories: count });
+    }
+  }
+  rows.sort((a, b) => (b.advisories - a.advisories) || a.name.localeCompare(b.name));
+  return rows.slice(0, cap);
+}
