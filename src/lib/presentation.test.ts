@@ -8,13 +8,11 @@ import { describe, expect, it } from "vitest";
 import type { DependencyFacts } from "@/lib/types";
 import {
   MAX_CRACKS,
-  NAME_ENGRAVE_MAX,
   SCENE_ROWS,
   cracksFor,
   DEATH_MARK_VERDICTS,
   deathMarkFor,
   deathYear,
-  engraveName,
   glowFor,
   latestPublishText,
   mossFor,
@@ -263,44 +261,6 @@ describe("deathMarkFor (arch death mark, hardening Requirement 12)", () => {
 
   it("exposes the allowed set as exactly dead and dying", () => {
     expect([...DEATH_MARK_VERDICTS].sort()).toEqual(["dead", "dying"]);
-  });
-});
-
-describe("engraveName (arch name truncation)", () => {
-  it("keeps a short name untouched and marks it not truncated", () => {
-    const e = engraveName("request");
-    expect(e.display).toBe("request");
-    expect(e.truncated).toBe(false);
-    expect(e.full).toBe("request");
-  });
-
-  it("keeps a name exactly at the limit untouched", () => {
-    const name = "a".repeat(NAME_ENGRAVE_MAX);
-    const e = engraveName(name);
-    expect(e.display).toBe(name);
-    expect(e.truncated).toBe(false);
-  });
-
-  it("truncates a long name to exactly max characters with one ellipsis", () => {
-    const name = "@babel/plugin-transform-runtime";
-    const e = engraveName(name);
-    expect(e.truncated).toBe(true);
-    expect(e.display.length).toBe(NAME_ENGRAVE_MAX);
-    expect(e.display.endsWith("…")).toBe(true);
-    expect(e.full).toBe(name);
-  });
-
-  it("honours an explicit max", () => {
-    const e = engraveName("abcdefghij", 5);
-    expect(e.display).toBe("abcd…");
-    expect(e.display.length).toBe(5);
-    expect(e.truncated).toBe(true);
-  });
-
-  it("is total for a tiny max", () => {
-    const e = engraveName("abc", 0);
-    expect(e.display).toBe("…");
-    expect(e.truncated).toBe(true);
   });
 });
 

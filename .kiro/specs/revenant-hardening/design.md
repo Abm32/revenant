@@ -455,3 +455,84 @@ export function deathMarkFor(verdict: Verdict, facts: DependencyFacts): DeathMar
 - A risen stone keeps its existing green glow and its "Risen — view trial report" link untouched (Requirement 12.5).
 
 This is a pure-helper + presentational change: no data source, verdict engine, trial, crypt, or license-gate code is touched.
+
+## A striking graveyard interface with truthful motion (Requirement 14)
+
+This section redesigns the web interface to look premium and move with purpose, while keeping the theme rule: every animated or styled element carries a true datum. It touches only presentation (`src/app/*`, `src/components/*`, `src/lib/presentation.ts`) and adds no change to the verdict engine, scan API, trial, or crypt records. All motion is `transform`/`opacity` only, respects `prefers-reduced-motion`, and keeps keyboard operation, AA contrast, and text equivalents.
+
+### Dependencies and component source
+
+Community components are installed through the shadcn CLI. The project is first initialised for shadcn (a `components.json`, a `cn` helper at `src/lib/utils.ts`, Tailwind v4 / React 19 / Next 16). Each component is attempted first from 21st.dev (`npx shadcn@latest add "https://21st.dev/r/<author>/<component>"`); 21st.dev answers HTTP 403 to automated clients, so the same component is installed instead from its original author's public registry. The `motion` package (the framer-motion successor) provides animation. Only dependencies actually used are added.
+
+| Component | Author | Installed from | Used for |
+|---|---|---|---|
+| particles | Magic UI | `https://magicui.design/r/particles.json` | drifting embers/particles in the hero background (paused off-screen) |
+| text-animate | Magic UI | `https://magicui.design/r/text-animate.json` | animated reveal of the "Your package.json is haunted." tagline |
+| number-ticker | Magic UI | `https://magicui.design/r/number-ticker.json` | live scan counters, summary strip, and trial-report counts |
+| border-beam | Magic UI | `https://magicui.design/r/border-beam.json` | green beam on a risen tombstone and the animated idle border beam on the hero scan card |
+| magic-card | Magic UI | `https://magicui.design/r/magic-card.json` | pointer-following spotlight/glare on tombstone and stat cards |
+| bento-grid | Magic UI | `https://magicui.design/r/bento-grid.json` | bento layout for the verdict-count summary strip |
+| spotlight-new | Aceternity UI | `https://ui.aceternity.com/registry/spotlight-new.json` | faint moonlight spotlight sweeping the hero |
+
+Each attempt to `npx shadcn@latest add "https://21st.dev/r/<author>/<component>"` is made first and, on the 403 the registry returns to automated clients, is replaced by the author-registry URL above (both author registries verified reachable). No attempt is made to bypass the 403. The motion-depth refinement of this redesign (full-bleed hero, parallax fog, letter title, breathing/wisp effects on risen stones, the ground strip, the verdict seal, the comparison connector, the summary-strip icons and share bars, and the per-function coverage bars) reuses these installed components together with hand-written `transform`/`opacity` CSS keyframes and inline SVG, so no new registry component was required.
+
+### Design tokens, fonts, and layout — `src/app/globals.css`, `src/app/layout.tsx` (changed)
+
+`globals.css` declares the banner palette as CSS custom properties exposed to Tailwind v4 through `@theme inline` (night sky `#0b0f1a`/`#0d1322`/`#141b2e`, stone `#2a3142`/`#1b2130`, edges dead `#6b2b33` / risen-green `#2b6b4b` / neutral `#39425a`, moonlight `#eef3ff`, ember `#f0a35e`), plus radius and shadow tokens, and a set of `transform`/`opacity`-only keyframes (`fog-drift`, `risen-breathe`, `spirit-rise`, `progress-shimmer`, `title-letter`) each neutralised by the reduced-motion backstop so nothing starts hidden. Exactly one display font and one mono font are loaded through `next/font` (self-hosted) and bound to CSS variables on `<html>`; the interface is dark-only. `layout.tsx` sets a base body text size of 15–16px (`text-[15px] sm:text-base`) with `overflow-x-hidden` as a horizontal-overflow guard, and wraps every page in the shared `SiteHeader`/`SiteFooter` (Requirement 14.13). Pages lay out in a fluid `max-w-7xl` container with wider padding on large screens rather than a single narrow column (Requirement 14.6).
+
+### Site chrome — `src/components/SiteChrome.tsx` (new)
+
+A slim sticky header (REVENANT wordmark, a link to the GitHub repository, and a link to `docs/KIRO_USAGE.md`) and a footer naming the public data sources the verdicts rest on (npm registry and downloads API, deps.dev, OSV.dev). Static server-safe markup; every link keyboard operable with a visible focus ring, all meaning in text (Requirement 14.13, 14.8).
+
+### Pure presentation logic — `src/lib/presentation.ts` (changed, pure, tested)
+
+New pure helpers so the redesign adds no untested impure branching (Requirement 14.12):
+
+```ts
+export interface VerdictTally { scanned: number; dead: number; dying: number; dormant: number; alive: number }
+/** Count plots per verdict for the live scan counters and the summary strip.
+ *  Pure: reads only the plots' verdicts. */
+export function tallyVerdicts(plots: readonly { verdict: { verdict: Verdict } }[]): VerdictTally;
+
+export interface AdvisorySummary { name: string; version: string; advisories: number }
+/** The worst (most-advisory) dependencies for the summary strip, descending by
+ *  advisory count then name, at most `limit`. Pure: no clock, no I/O; unknown
+ *  advisory counts are treated as zero so a figure is never invented. */
+export function worstAdvisories(
+  plots: readonly { facts: DependencyFacts }[],
+  limit?: number,
+): AdvisorySummary[];
+```
+
+Both are total, deterministic, and covered by example tests (empty list, unknown advisories, ties, limit). The existing `mossFor`/`cracksFor`/`glowFor`/`deathMarkFor`/`sceneDepthFor`/`trialCoverage` helpers are unchanged.
+
+### Hero — `src/components/Hero.tsx` (new), `src/app/page.tsx` (changed)
+
+A client hero renders full-bleed and at least ~85vh on first load (no outer border): the `spotlight-new` moonlight, `particles` embers, slow parallax `fog-drift` layers, and an inline-SVG silhouette graveyard horizon (hills, tombstone and dead-tree shapes, and a soft-glow moon) span the whole viewport width (all `aria-hidden`, purely scene-setting, paused when off screen via an `IntersectionObserver` — Requirement 14.9). The title `REVENANT` is clamped to roughly 5–9rem and revealed letter by letter (`title-letter`, each letter `aria-hidden` while the `<h1>` carries an `aria-label`) with a faint text-glow; the tagline is revealed through `text-animate`. The scan input lives in a wide glass `magic-card` (backdrop blur) with a `border-beam` tracing its edge while idle, a pulsing primary button, example chips, and a spinner on the button while scanning. When a scan starts the hero collapses to a compact header (a `compact` prop drives a `min-height`/`padding` transition) and the parent scrolls the page to the graveyard. Under `prefers-reduced-motion` the title, tagline, fog, spotlight, and border beam fall back to a static, fully-visible state (Requirement 14.7).
+
+### Scan progress and summary strip — `src/components/Graveyard.tsx`, `src/components/SummaryStrip.tsx` (new)
+
+While plots stream, each tombstone enters rising from below the ground line with a staggered spring (`motion`'s layout + initial/animate, transform/opacity only) and a thin `progress-shimmer` runs under the status line. The old inline counter row was removed: the verdict counts now appear once only, in the summary strip, so no figure is duplicated (Requirement 14.2, 14.4). `SummaryStrip` lays out `bento-grid` stat cards — one per verdict plus the scanned total — each with its verdict colour, an inline-SVG icon (skull / hourglass / moon / leaf / search), a `number-ticker`, and a proportional bar of that verdict's share of the scanned total (all from `tallyVerdicts`); a Worst-advisories card renders `worstAdvisories` as severity-coloured buttons that, via an `onFocusStone` callback, scroll to and briefly highlight the matching tombstone (the parent keeps a ref registry keyed by `name@version`). The grid uses `motion`'s layout animation so filtering by verdict re-flows smoothly, grows 1→2→3→4→5 columns with width, and sits on a grass/earth ground strip so stones do not float. Reduced motion disables the spring and the ticker shows the final figure immediately.
+
+### Tombstone depth — `src/components/Tombstone.tsx` (changed)
+
+The existing silhouette, every `revenant-core` 4.2 fact row, the death-mark rule (Requirement 12), and the risen green glow + trial link are kept exactly; the name moves to the display font and the verdict badge is enlarged, and fact rows render at 13px (Requirement 14.6). Added depth: `magic-card` gives a clearly visible pointer-following glare (larger gradient, higher opacity); a transform-only hover tilt of ±11°; `border-beam` traces a risen stone's edge in green, with a slow `risen-breathe` glow and a few subtle `spirit-rise` wisps (transform/opacity only); a dead stone gets a restrained red/ember aura (redundant with the "Dead" label). The former stray dark corner squares are replaced by an intentional full-width base plinth the stele stands on. The card root is focusable (`tabIndex={-1}`) and registers its element with the parent so the worst-advisories panel can target it; a transient `highlighted` ring is a cue only and carries no datum. The verdict reasons stay a keyboard-operable `<details>` that animates open. All encodings keep their text equivalents.
+
+### Trial report — `src/components/TrialReport.tsx` (changed), `src/app/trial/[name]/[version]/page.tsx` (changed)
+
+The report owns its own full-bleed sky/fog header (the package name large; a verdict seal — `RISEN` / `POSSESSED` / `UNPUBLISHABLE` / `FAILED` taken verbatim from the record's status — that stamps in with a scale/opacity spring). The page route now renders `TrialReport` directly (the component provides the `max-w-5xl` main). The counts (functions verified, inputs run, possessions, exorcisms, advisories) animate with `number-ticker` in wide stat cards each with an inline-SVG icon; the corpse-vs-risen comparison is two facing cards joined by an animated connector carrying the true agreement count (inputs that ran and agreed); advisory lines render as status-coloured cards; per-function coverage is a card grid, each with a filled bar of the parameters exercised over the function's total (true numbers only) and the self-agreement result. A clear "Back to the graveyard" link closes the page. All existing honesty is preserved: partial coverage is never labelled full equivalence; open advisories and per-advisory oracle dispositions are shown as text. Reduced motion shows every figure, seal, and panel immediately.
+
+### Correctness properties
+
+No new correctness property is required: the redesign is presentation-only and its one piece of new logic (`tallyVerdicts`, `worstAdvisories`) is covered by example tests per Requirement 14.12. The existing properties (including the death-mark Property 19 and the trial honesty gates) remain in force and must keep passing.
+
+### Accessibility, performance, and responsiveness
+
+- Motion is `transform`/`opacity` only; no animation drives layout, so there is no thrash (Requirement 14.9). Particle/spotlight canvases pause off-screen.
+- Every interactive element keeps a visible focus ring and an accessible name; nothing conveys meaning by colour alone (Requirement 14.8).
+- `prefers-reduced-motion` short-circuits every entrance and ticker to the final, fully-visible state (Requirement 14.7).
+- Layout is verified at 375 / 768 / 1440 px with no horizontal overflow and no text escaping its card (Requirement 14.10).
+
+### Security
+
+No data source, verdict, trial, crypt, or license-gate code is touched; untrusted corpse/risen code still runs only in the worker's child processes. The added community components are presentational client components with no network calls of their own.

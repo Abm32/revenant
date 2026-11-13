@@ -1,1 +1,224 @@
 @import "tailwindcss";
+
+/* Revenant design tokens (revenant-hardening Requirement 14.6).
+   One coherent dark-only theme whose palette is taken from docs/banner.svg:
+   the night sky, the stone of the headstones, the dead-red / risen-green /
+   neutral edges, the moonlight, and a warm ember. Declared once here and
+   exposed to Tailwind v4 utilities through @theme inline, so every surface
+   reuses the same colours, radii, and shadows. Every colour below also appears
+   in the banner, so the interface and the banner read as one scene. */
+:root {
+  /* Night sky, darkest → lightest (the vertical gradient of the scene). */
+  --sky-0: #070a12;
+  --sky-1: #0b0f1a;
+  --sky-2: #0d1322;
+  --sky-3: #141b2e;
+  --sky-4: #1b2336;
+
+  /* Headstone body and edges. */
+  --stone-face: #2a3142;
+  --stone-base: #1b2130;
+  --stone-plinth: #171d2b;
+
+  /* Verdict edges — redundant with the verdict text label, never the only
+     signal (revenant-core Requirement 4.3). */
+  --edge-dead: #6b2b33;
+  --edge-dying: #7a5a2b;
+  --edge-dormant: #39425a;
+  --edge-alive: #2b6b4b;
+
+  /* Atmosphere. */
+  --moonlight: #eef3ff;
+  --ember: #f0a35e;
+  --risen-green: #39ff9e;
+
+  /* Text. */
+  --ink: #f3f6ff;
+  --ink-dim: #c6cfe6;
+  --ink-mute: #9aa6c4;
+
+  /* Radii and shadows. */
+  --radius-card: 0.9rem;
+  --radius-chip: 9999px;
+  --shadow-stone: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  --shadow-glow-green: 0 0 28px -4px rgba(57, 255, 158, 0.35);
+  --shadow-glow-ember: 0 0 28px -6px rgba(240, 92, 92, 0.3);
+
+  /* shadcn base tokens the community components reference
+     (bg-background, border-box gradients). Mapped onto the Revenant palette so
+     installed cards sit on the night-stone surface, not a default grey. */
+  --background: var(--sky-2);
+  --foreground: var(--ink-dim);
+  --border: var(--sky-4);
+
+  /* Fonts (bound in layout.tsx via next/font). */
+  --font-display: var(--font-display-src, ui-serif, Georgia, serif);
+  --font-mono: var(--font-mono-src, ui-monospace, "Cascadia Code", Menlo, monospace);
+}
+
+@theme inline {
+  --color-sky-0: var(--sky-0);
+  --color-sky-1: var(--sky-1);
+  --color-sky-2: var(--sky-2);
+  --color-sky-3: var(--sky-3);
+  --color-sky-4: var(--sky-4);
+  --color-stone-face: var(--stone-face);
+  --color-stone-base: var(--stone-base);
+  --color-stone-plinth: var(--stone-plinth);
+  --color-edge-dead: var(--edge-dead);
+  --color-edge-dying: var(--edge-dying);
+  --color-edge-dormant: var(--edge-dormant);
+  --color-edge-alive: var(--edge-alive);
+  --color-moonlight: var(--moonlight);
+  --color-ember: var(--ember);
+  --color-risen-green: var(--risen-green);
+  --color-ink: var(--ink);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-mute: var(--ink-mute);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --radius-card: var(--radius-card);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+/* Dark-only: the scene is always night. */
+html {
+  color-scheme: dark;
+  background-color: var(--sky-1);
+}
+
+/* Spotlight keyframe used by the Aceternity spotlight component. */
+@keyframes spotlight {
+  0% {
+    opacity: 0;
+    transform: translate(-72%, -62%) scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -40%) scale(1);
+  }
+}
+.animate-spotlight {
+  animation: spotlight 2s ease 0.75s 1 forwards;
+}
+
+/* --- Redesign motion (revenant-hardening Requirement 14) ---------------------
+   Every keyframe below animates only transform and/or opacity so nothing drives
+   layout (Requirement 14.9). Each is neutralised by the reduced-motion backstop
+   further down. The atmosphere these power is aria-hidden and purely
+   scene-setting; the data always lives in the text layer. */
+
+/* Slow parallax fog layers drifting across the hero horizon. */
+@keyframes fog-drift {
+  0% {
+    transform: translate3d(-5%, 0, 0);
+  }
+  100% {
+    transform: translate3d(5%, 0, 0);
+  }
+}
+.fog-layer-a {
+  animation: fog-drift 46s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.fog-layer-b {
+  animation: fog-drift 72s ease-in-out infinite alternate-reverse;
+  will-change: transform;
+}
+
+/* A risen stone breathes a slow green glow (opacity only). */
+@keyframes risen-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+.risen-breathe {
+  animation: risen-breathe 4.5s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Spirit wisps rising from a risen stone (transform + opacity only). */
+@keyframes spirit-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.8);
+  }
+  20% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -42px, 0) scale(1.1);
+  }
+}
+.spirit-wisp {
+  animation: spirit-rise 6s ease-in infinite;
+  will-change: transform, opacity;
+}
+
+/* Thin progress shimmer while a scan is running (transform only). */
+@keyframes progress-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.progress-shimmer {
+  animation: progress-shimmer 1.3s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Letter-by-letter hero title reveal (transform + opacity only). */
+@keyframes title-letter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0.4em, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.title-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: title-letter 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Reduced motion: no movement anywhere, all content fully visible
+   (revenant-hardening Requirement 14.7, revenant-core Requirement 4.5). This is
+   a belt-and-braces backstop on top of the per-component guards: it neutralises
+   any CSS/JS animation or transition so nothing is left mid-transition or
+   hidden for a visitor who prefers reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spotlight {
+    opacity: 1 !important;
+    transform: translate(-50%, -40%) scale(1) !important;
+  }
+  /* Elements that start hidden for an entrance must be fully visible at rest. */
+  .title-letter,
+  .risen-breathe {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .spirit-wisp {
+    opacity: 0 !important;
+  }
+}

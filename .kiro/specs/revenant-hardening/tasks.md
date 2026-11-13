@@ -164,5 +164,23 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 14.6 Re-run the `querystringify@0.0.4` resurrection through the worker with the justification check and repair loop (no `--publish`, no `--open-pr`, no hand edits); commit the regenerated record; verify with node that `parse('a=b+c')` matches the corpse, `parse('toString=pwned').toString` is the native function, and `Object.prototype` is not polluted; report the honest outcome
     - _Requirements: 13.1, 13.3, 13.4, 13.5, 8.5, 8.7_
 
-- [ ] 15. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [x] 15. A striking graveyard interface with truthful motion
+  - [x] 15.1 Set up shadcn for the project (Tailwind v4 / React 19 / Next 16): add `components.json`, a `cn` helper at `src/lib/utils.ts`, and the `motion` package; install the community components (particles, text-animate, number-ticker, border-beam, magic-card, bento-grid from Magic UI; spotlight-new from Aceternity UI), trying 21st.dev first and falling back to the author registries on its 403; add only dependencies actually used
+    - _Requirements: 14.1, 14.11_
+  - [x] 15.2 Define design tokens in `src/app/globals.css` from the `docs/banner.svg` palette (colours, radii, shadows) and load one display font and one mono font through `next/font` in `src/app/layout.tsx`; keep the interface dark-only
+    - _Requirements: 14.6, 14.8_
+  - [x] 15.3 Add pure `tallyVerdicts` and `worstAdvisories` to `src/lib/presentation.ts` with example tests (empty list, unknown advisories, ties, limit)
+    - _Requirements: 14.4, 14.12_
+  - [x] 15.4 Build the landing hero (`src/components/Hero.tsx`, wired into `src/app/page.tsx`): animated tagline reveal, moonlight spotlight + drifting fog + particles/embers (aria-hidden, paused off-screen), and the scan input as a glowing focused card with a primary action and example chips
+    - _Requirements: 14.1, 14.7, 14.9, 14.10_
+  - [x] 15.5 Animate the scan progress in `src/components/Graveyard.tsx` (staggered spring entrance per tombstone, live number-ticker counters) and add `src/components/SummaryStrip.tsx` (bento stat cards for the verdict tally and worst advisories); animate the grid layout on filter/sort by verdict
+    - _Requirements: 14.2, 14.3, 14.4, 14.7, 14.9_
+  - [x] 15.6 Give tombstone cards depth in `src/components/Tombstone.tsx` (pointer-following glare, transform-only hover tilt, green border beam on risen, restrained red/ember aura on dead, animated expandable detail), keeping every fact row, the death-mark rule (Req 12), both labelled publish dates, and the risen glow + trial link unchanged
+    - _Requirements: 14.3, 14.7, 14.8, 14.9, 14.11_
+  - [x] 15.7 Redesign `src/components/TrialReport.tsx` with animated stat cards, number tickers, a clear corpse-vs-risen comparison, and entrance choreography, keeping partial-coverage honesty and the open-advisory / oracle text
+    - _Requirements: 14.5, 14.7, 14.8_
+  - [x] 15.8 Verify: `npx tsc --noEmit`, `npm test`, and `npm run build` pass; scan a manifest with request, uuid@3.4.0, querystring, querystringify@0.0.4, flatten@1.0.3, react and check the home page and `/trial/querystringify/0.0.4` render with no runtime or hydration errors; confirm no horizontal overflow at 375/768/1440 px
+    - _Requirements: 14.9, 14.10_
+
+- [ ] 16. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_
