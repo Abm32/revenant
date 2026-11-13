@@ -63,14 +63,12 @@ export default async function TrialReportPage({
   const oracleLines = (record.trial.oracleResults ?? []).map(oracleDispositionLine);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <TrialReport
-        record={record}
-        claim={claim}
-        advState={advState}
-        openAdvisories={openAdvisories}
-        oracleLines={oracleLines}
-      />
-    </main>
+    <TrialReport
+      record={record}
+      claim={claim}
+      advState={advState}
+      openAdvisories={openAdvisories}
+      oracleLines={oracleLines}
+    />
   );
 }
