@@ -109,13 +109,21 @@ export function Hero({
 
         {/* Moon in the sky. Rendered in its own unclipped layer (not inside the
             bottom horizon SVG, whose `slice` crop sheared its glow): the glow is
-            a radial gradient that fades fully to transparent, and the disc sits
-            high in the sky, clear of the scan card at every width. */}
-        <div className="absolute right-[6%] top-[8%] h-56 w-56 sm:right-[8%] sm:top-[10%] sm:h-72 sm:w-72">
+            a radial gradient that fades fully to transparent.
+
+            On narrow screens (<640px) the centred tagline runs nearly edge to
+            edge, so a large moon would sit on top of "Your package.json is
+            haunted." and make it unreadable. There the moon is small and tucked
+            into the very top-right corner, above the eyebrow line, where no text
+            reaches. From `sm` up (where the column is narrower than the
+            viewport) it grows and drops to its usual place high in the sky,
+            still clear of the scan card. It lives in the `-z-10` atmosphere
+            layer, so it is behind every text element at every width. */}
+        <div className="absolute right-[4%] top-[2%] h-28 w-28 sm:right-[8%] sm:top-[10%] sm:h-72 sm:w-72">
           {/* Soft glow — fades completely to transparent, no hard edge. */}
           <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(238,243,255,0.55)_0%,rgba(238,243,255,0.16)_34%,rgba(238,243,255,0)_70%)]" />
           {/* Moon disc with a faint crescent shadow. */}
-          <div className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#eef3ff] opacity-90 shadow-[0_0_40px_10px_rgba(238,243,255,0.25)] sm:h-24 sm:w-24">
+          <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#eef3ff] opacity-90 shadow-[0_0_40px_10px_rgba(238,243,255,0.25)] sm:h-24 sm:w-24">
             <div className="absolute right-[-14%] top-[-10%] h-full w-full rounded-full bg-sky-0/55" />
           </div>
         </div>
