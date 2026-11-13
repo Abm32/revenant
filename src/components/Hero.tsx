@@ -84,6 +84,14 @@ export function Hero({
   const reduce = useReducedMotion();
   const [sceneRef, onScreen] = useOnScreen<HTMLElement>();
 
+  // When the hero is compact (after a scan) the pasted manifest would otherwise
+  // sit in a cramped multi-line textarea. Collapse it to a single-line summary
+  // with an Edit affordance; expanding restores the full textarea. The full
+  // hero always shows the textarea (Requirement 14.1, 14.7).
+  const [editing, setEditing] = useState(false);
+  const collapsed = compact && !editing && input.trim() !== "";
+  const summary = input.trim().replace(/\s+/g, " ");
+
   return (
     <header
       ref={sceneRef}
@@ -98,6 +106,19 @@ export function Hero({
           gradientSecond="radial-gradient(50% 50% at 50% 50%, hsla(222, 60%, 90%, .08) 0, transparent 80%)"
           gradientThird="radial-gradient(50% 50% at 50% 50%, hsla(28, 80%, 65%, .06) 0, transparent 80%)"
         />
+
+        {/* Moon in the sky. Rendered in its own unclipped layer (not inside the
+            bottom horizon SVG, whose `slice` crop sheared its glow): the glow is
+            a radial gradient that fades fully to transparent, and the disc sits
+            high in the sky, clear of the scan card at every width. */}
+        <div className="absolute right-[6%] top-[8%] h-56 w-56 sm:right-[8%] sm:top-[10%] sm:h-72 sm:w-72">
+          {/* Soft glow — fades completely to transparent, no hard edge. */}
+          <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(238,243,255,0.55)_0%,rgba(238,243,255,0.16)_34%,rgba(238,243,255,0)_70%)]" />
+          {/* Moon disc with a faint crescent shadow. */}
+          <div className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#eef3ff] opacity-90 shadow-[0_0_40px_10px_rgba(238,243,255,0.25)] sm:h-24 sm:w-24">
+            <div className="absolute right-[-14%] top-[-10%] h-full w-full rounded-full bg-sky-0/55" />
+          </div>
+        </div>
 
         {/* Slow parallax fog layers drifting near the horizon. */}
         <div className="fog-layer-a absolute inset-x-[-10%] bottom-24 h-48 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(120,140,180,0.18),transparent_70%)] blur-2xl motion-reduce:animate-none" />
@@ -121,17 +142,6 @@ export function Hero({
           viewBox="0 0 1440 320"
           preserveAspectRatio="xMidYMax slice"
         >
-          <defs>
-            <radialGradient id="hero-moon" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#eef3ff" stopOpacity="0.95" />
-              <stop offset="70%" stopColor="#eef3ff" stopOpacity="0.6" />
-              <stop offset="100%" stopColor="#eef3ff" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          {/* Moon with soft glow. */}
-          <circle cx="1210" cy="70" r="70" fill="url(#hero-moon)" />
-          <circle cx="1210" cy="70" r="34" fill="#eef3ff" opacity="0.9" />
-          <circle cx="1226" cy="62" r="33" fill="#0d1322" opacity="0.5" />
           {/* Far hill. */}
           <path
             d="M0,180 Q 240,130 520,165 T 1040,150 T 1440,170 L1440,320 L0,320 Z"
@@ -171,13 +181,17 @@ export function Hero({
           Kiroween · Resurrection
         </p>
 
-        {/* Letter-by-letter title reveal with a faint glow. */}
+        {/* Letter-by-letter title reveal with a faint glow. The word REVENANT
+            must never wrap at any width (320px up): it is a single
+            whitespace-nowrap line of inline letter spans, and the font size is
+            clamped to viewport width with enough headroom for the 0.1em
+            letter-spacing so the whole word always fits inside the padding. */}
         <h1
           aria-label={TITLE}
-          className={`mt-4 font-display font-bold tracking-[0.12em] text-ink transition-all duration-700 ${
+          className={`mt-4 whitespace-nowrap font-display font-bold tracking-[0.1em] text-ink transition-all duration-700 ${
             compact
               ? "text-3xl sm:text-4xl"
-              : "text-[clamp(3.25rem,13vw,9rem)] leading-none"
+              : "text-[clamp(2.5rem,11vw,8rem)] leading-none"
           }`}
           style={{ textShadow: "0 0 32px rgba(238,243,255,0.25)" }}
         >
@@ -240,16 +254,33 @@ export function Hero({
             <label htmlFor="scan-input" className="block text-sm font-medium text-ink-dim sm:text-base">
               Paste a package.json or a GitHub repository URL
             </label>
-            <textarea
-              id="scan-input"
-              value={input}
-              onChange={(e) => onInputChange(e.target.value)}
-              rows={compact ? 3 : 5}
-              spellCheck={false}
-              placeholder={'{\n  "dependencies": { "request": "^2.88.0" }\n}'}
-              aria-describedby="scan-help"
-              className="w-full resize-y rounded-md border border-sky-4 bg-sky-0/80 p-3 font-mono text-sm text-ink placeholder:text-ink-mute/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green sm:text-[15px]"
-            />
+            {collapsed ? (
+              // Single-line summary of the scanned input with an Edit affordance
+              // so the compact header stays tidy (Requirement 14.1).
+              <div className="flex items-center gap-3 rounded-md border border-sky-4 bg-sky-0/80 p-3">
+                <code className="min-w-0 flex-1 truncate font-mono text-sm text-ink-dim" title={summary}>
+                  {summary}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="shrink-0 rounded-[var(--radius-chip)] border border-sky-4 bg-sky-1/80 px-3 py-1 text-xs font-medium text-ink-dim transition-colors hover:border-ember/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green sm:text-sm"
+                >
+                  Edit
+                </button>
+              </div>
+            ) : (
+              <textarea
+                id="scan-input"
+                value={input}
+                onChange={(e) => onInputChange(e.target.value)}
+                rows={5}
+                spellCheck={false}
+                placeholder={'{\n  "dependencies": { "request": "^2.88.0" }\n}'}
+                aria-describedby="scan-help"
+                className="w-full resize-y rounded-md border border-sky-4 bg-sky-0/80 p-3 font-mono text-sm text-ink placeholder:text-ink-mute/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green sm:text-[15px]"
+              />
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <ExampleChip label="Paste package.json" onClick={() => onExample(EXAMPLE_MANIFEST)} />
               <ExampleChip label="GitHub URL" onClick={() => onExample(EXAMPLE_REPO)} />
