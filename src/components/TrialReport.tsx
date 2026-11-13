@@ -91,17 +91,20 @@ function TileGlyph({ kind, className }: { kind: TileIcon; className?: string }) 
   }
 }
 
-/** Entrance choreography: a short staggered fade-up per panel, transform/opacity
- *  only, skipped entirely under reduced motion (Requirement 14.5, 14.7). */
+/** Entrance choreography: a short fade-up the moment a panel enters the
+ *  viewport, transform/opacity only, kept under 600ms so a section that scrolls
+ *  into view reaches full opacity promptly, and skipped entirely under reduced
+ *  motion so nothing is ever left faded (Requirement 14.5, 14.7). */
 function usePanel() {
   const reduce = useReducedMotion();
-  return (i: number) =>
+  return (_i?: number) =>
     reduce
       ? {}
       : {
           initial: { opacity: 0, y: 16 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.35, delay: Math.min(i, 8) * 0.06 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, margin: "0px 0px -12% 0px" },
+          transition: { duration: 0.4, ease: "easeOut" as const },
         };
 }
 
@@ -132,7 +135,7 @@ export function TrialReport({ record, claim, advState, openAdvisories, oracleLin
     <div>
       {/* Sky/fog header consistent with the graveyard scene (Requirement 14.5).
           Full-bleed, atmosphere aria-hidden, package name large, verdict seal. */}
-      <header className="relative isolate overflow-hidden bg-gradient-to-b from-sky-0 via-sky-2 to-sky-3 px-4 py-14 sm:px-8 sm:py-16">
+      <header className="relative isolate overflow-hidden bg-gradient-to-b from-sky-0 via-sky-2 to-sky-3 px-4 py-14 sm:px-8 sm:py-16 lg:px-12">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="fog-layer-a absolute inset-x-[-10%] bottom-0 h-40 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(120,140,180,0.16),transparent_70%)] blur-2xl motion-reduce:animate-none" />
           <svg className="absolute inset-x-0 bottom-0 h-24 w-full" viewBox="0 0 1440 96" preserveAspectRatio="none">
@@ -140,20 +143,23 @@ export function TrialReport({ record, claim, advState, openAdvisories, oracleLin
           </svg>
         </div>
 
-        <div className="mx-auto flex max-w-5xl flex-col items-start gap-4">
+        <div className="mx-auto flex max-w-7xl flex-col items-start gap-4">
           <p className="text-xs uppercase tracking-[0.35em] text-ember/80 sm:text-sm">Trial report</p>
-          <div className="flex w-full flex-wrap items-center justify-between gap-6">
-            <h1 className="font-display text-3xl font-bold tracking-wide text-ink break-all sm:text-5xl">
-              <span className="font-mono">{corpse.name}</span>
-              <span className="font-mono text-ink-mute">@{corpse.version}</span>
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            {/* Package name uses the display font like the tombstones; the
+                version stays mono. Wraps on long/scoped names, never clipped. */}
+            <h1 className="min-w-0 break-words font-display text-3xl font-bold tracking-wide text-ink sm:text-5xl">
+              {corpse.name}
+              <span className="font-mono font-normal text-ink-mute">@{corpse.version}</span>
             </h1>
-            {/* Verdict seal that stamps in (scale/opacity only). */}
+            {/* Verdict seal, stamped in next to the name (scale/opacity/rotate
+                via motion only — no competing inline transform). It reads the
+                record's status verbatim and is always visible. */}
             <motion.span
               initial={reduce ? false : { scale: 1.6, opacity: 0, rotate: -8 }}
               animate={{ scale: 1, opacity: 1, rotate: -4 }}
-              transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 14, delay: 0.3 }}
+              transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 16, delay: 0.15 }}
               className={`inline-flex shrink-0 items-center rounded-lg border-2 px-5 py-2 font-display text-xl font-bold uppercase tracking-[0.2em] shadow-lg ${seal.tone}`}
-              style={{ transform: "rotate(-4deg)" }}
             >
               {seal.word}
             </motion.span>
@@ -164,7 +170,7 @@ export function TrialReport({ record, claim, advState, openAdvisories, oracleLin
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-8">
+      <main className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-8 lg:px-12">
         {/* Wide stat cards with number tickers and icons (Requirement 14.5).
             Each figure is a true count from the record. */}
         <motion.section {...panel(1)} aria-labelledby="verification-heading" className="space-y-4">
