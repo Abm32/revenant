@@ -104,6 +104,96 @@ html {
   animation: spotlight 2s ease 0.75s 1 forwards;
 }
 
+/* --- Redesign motion (revenant-hardening Requirement 14) ---------------------
+   Every keyframe below animates only transform and/or opacity so nothing drives
+   layout (Requirement 14.9). Each is neutralised by the reduced-motion backstop
+   further down. The atmosphere these power is aria-hidden and purely
+   scene-setting; the data always lives in the text layer. */
+
+/* Slow parallax fog layers drifting across the hero horizon. */
+@keyframes fog-drift {
+  0% {
+    transform: translate3d(-5%, 0, 0);
+  }
+  100% {
+    transform: translate3d(5%, 0, 0);
+  }
+}
+.fog-layer-a {
+  animation: fog-drift 46s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.fog-layer-b {
+  animation: fog-drift 72s ease-in-out infinite alternate-reverse;
+  will-change: transform;
+}
+
+/* A risen stone breathes a slow green glow (opacity only). */
+@keyframes risen-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+.risen-breathe {
+  animation: risen-breathe 4.5s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Spirit wisps rising from a risen stone (transform + opacity only). */
+@keyframes spirit-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.8);
+  }
+  20% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -42px, 0) scale(1.1);
+  }
+}
+.spirit-wisp {
+  animation: spirit-rise 6s ease-in infinite;
+  will-change: transform, opacity;
+}
+
+/* Thin progress shimmer while a scan is running (transform only). */
+@keyframes progress-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.progress-shimmer {
+  animation: progress-shimmer 1.3s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Letter-by-letter hero title reveal (transform + opacity only). */
+@keyframes title-letter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0.4em, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.title-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: title-letter 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
 /* Reduced motion: no movement anywhere, all content fully visible
    (revenant-hardening Requirement 14.7, revenant-core Requirement 4.5). This is
    a belt-and-braces backstop on top of the per-component guards: it neutralises
@@ -121,5 +211,14 @@ html {
   .animate-spotlight {
     opacity: 1 !important;
     transform: translate(-50%, -40%) scale(1) !important;
+  }
+  /* Elements that start hidden for an entrance must be fully visible at rest. */
+  .title-letter,
+  .risen-breathe {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .spirit-wisp {
+    opacity: 0 !important;
   }
 }

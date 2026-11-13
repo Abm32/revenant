@@ -13,7 +13,7 @@ export default function Home() {
     cryptKey(r.corpse.name, r.corpse.version),
   );
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+    <main className="min-h-screen">
       <Graveyard risenKeys={risenKeys} />
     </main>
   );
