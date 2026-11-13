@@ -35,7 +35,6 @@ import {
   VERDICT_MEANING,
   cracksFor,
   deathMarkFor,
-  engraveName,
   glowFor,
   isTombstone,
   latestPublishText,
@@ -91,7 +90,6 @@ export function Tombstone({
   const glow = glowFor(facts);
   const grave = isTombstone(verdict);
 
-  const engraved = engraveName(facts.name);
   const deathMark = deathMarkFor(verdict.verdict, facts);
   const living = verdict.verdict === "alive";
   const dead = verdict.verdict === "dead";
@@ -259,12 +257,16 @@ export function Tombstone({
 
           {/* Content layer. */}
           <div className="relative flex h-full flex-col px-[10%] pb-7 pt-6">
-            <div className="flex h-28 flex-col items-center justify-center text-center">
+            <div className="flex min-h-28 flex-col items-center justify-center text-center">
+              {/* The package name is never truncated (Requirement 14.10): it
+                  wraps and breaks long words, and shrinks a step for long names
+                  so it still fits the arch. */}
               <h3
-                title={engraved.truncated ? engraved.full : undefined}
-                className="max-w-full truncate font-display text-lg font-bold tracking-wide text-stone-100"
+                className={`w-full break-words font-display font-bold tracking-wide text-stone-100 ${
+                  facts.name.length > 18 ? "text-base" : "text-lg"
+                }`}
               >
-                {engraved.display}
+                {facts.name}
                 <span className="ml-1 font-mono text-sm font-normal text-stone-400">@{facts.resolvedVersion}</span>
               </h3>
               <p className="mt-1.5 font-mono text-xs text-stone-400 sm:text-[13px]">
@@ -286,25 +288,25 @@ export function Tombstone({
               </span>
             </div>
 
-            <dl className="mt-5 space-y-2 text-[13px]">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <dt className="shrink-0 text-stone-400">This version published</dt>
-                <dd className="min-w-0 break-words text-right text-stone-200">{resolvedPublishText(facts)}</dd>
+            <dl className="mt-5 space-y-2.5 text-left text-[13px]">
+              <div>
+                <dt className="text-stone-400">This version published</dt>
+                <dd className="mt-0.5 text-stone-200">{resolvedPublishText(facts)}</dd>
               </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <dt className="shrink-0 text-stone-400">Package last published</dt>
-                <dd className="min-w-0 break-words text-right text-stone-200">
+              <div>
+                <dt className="text-stone-400">Package last published</dt>
+                <dd className="mt-0.5 text-stone-200">
                   {latestPublishText(facts)}
                   {moss.days !== null && <span className="text-stone-400"> ({moss.days} days ago)</span>}
                 </dd>
               </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <dt className="shrink-0 text-stone-400">Downloads</dt>
-                <dd className="min-w-0 break-words text-right text-stone-200">{glow.text}</dd>
+              <div>
+                <dt className="text-stone-400">Downloads</dt>
+                <dd className="mt-0.5 text-stone-200">{glow.text}</dd>
               </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <dt className="shrink-0 text-stone-400">Advisories</dt>
-                <dd className="min-w-0 break-words text-right text-stone-200">
+              <div>
+                <dt className="text-stone-400">Advisories</dt>
+                <dd className="mt-0.5 text-stone-200">
                   {cracks.count !== null && cracks.count > 0 && (
                     <span aria-hidden="true" className="mr-1 text-rose-300">
                       {"†".repeat(cracks.count)}
@@ -324,59 +326,64 @@ export function Tombstone({
               </div>
             )}
 
-            {verdict.reasons.length > 0 && (
-              <details className="group/details mt-3 text-xs text-stone-300">
-                <summary className="cursor-pointer list-none rounded text-stone-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green">
-                  <span className="underline decoration-dotted underline-offset-2">
-                    Why {label.toLowerCase()} ({verdict.reasons.length})
-                  </span>
-                </summary>
-                {/* The reasons animate open: a transform/opacity-only reveal via
-                    a grid-rows trick would thrash layout, so we animate opacity
-                    and a small translate only; the content is always present in
-                    the DOM, so keyboard and screen readers reach it. */}
-                <motion.ul
-                  initial={reduce ? false : { opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduce ? 0 : 0.2 }}
-                  className="mt-1 space-y-0.5 text-stone-400"
-                >
-                  {verdict.reasons.map((r, i) => (
-                    <li key={`${r.fact}-${i}`}>
-                      <span className="text-stone-500">{r.source}:</span> {r.note}
-                    </li>
-                  ))}
-                </motion.ul>
-              </details>
-            )}
+            {/* Action row pinned to the bottom so every stone in a row shares one
+                baseline on the ground strip regardless of content height
+                (Requirement 14.3, 14.5). */}
+            <div className="mt-auto space-y-3 pt-4">
+              {verdict.reasons.length > 0 && (
+                <details className="group/details text-xs text-stone-300">
+                  <summary className="cursor-pointer list-none rounded text-stone-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green">
+                    <span className="underline decoration-dotted underline-offset-2">
+                      Why {label.toLowerCase()} ({verdict.reasons.length})
+                    </span>
+                  </summary>
+                  {/* The reasons animate open: a transform/opacity-only reveal via
+                      a grid-rows trick would thrash layout, so we animate opacity
+                      and a small translate only; the content is always present in
+                      the DOM, so keyboard and screen readers reach it. */}
+                  <motion.ul
+                    initial={reduce ? false : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reduce ? 0 : 0.2 }}
+                    className="mt-1 space-y-0.5 text-stone-400"
+                  >
+                    {verdict.reasons.map((r, i) => (
+                      <li key={`${r.fact}-${i}`}>
+                        <span className="text-stone-500">{r.source}:</span> {r.note}
+                      </li>
+                    ))}
+                  </motion.ul>
+                </details>
+              )}
 
-            {risen && (
-              <p className="mt-auto pt-4">
-                <Link
-                  href={`/trial/${encodeURIComponent(facts.name)}/${encodeURIComponent(facts.resolvedVersion)}`}
-                  className="inline-flex items-center gap-1 rounded bg-emerald-900/60 px-2 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-inset ring-emerald-600/60 hover:bg-emerald-900/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green"
-                >
-                  Risen — view trial report
-                </Link>
-              </p>
-            )}
+              {risen && (
+                <p>
+                  <Link
+                    href={`/trial/${encodeURIComponent(facts.name)}/${encodeURIComponent(facts.resolvedVersion)}`}
+                    className="inline-flex items-center gap-1 rounded bg-emerald-900/60 px-2 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-inset ring-emerald-600/60 hover:bg-emerald-900/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green"
+                  >
+                    Risen — view trial report
+                  </Link>
+                </p>
+              )}
 
-            {!risen && grave && (
-              <details className="mt-3 text-xs">
-                <summary className="inline-flex cursor-pointer items-center gap-1 rounded bg-stone-800 px-2 py-1 font-semibold text-stone-100 ring-1 ring-inset ring-stone-600/60 hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green">
-                  Resurrect
-                </summary>
-                <div className="mt-2 space-y-2 text-stone-300">
-                  <p>
-                    Live resurrections are queued by the operator to stay within the demo&rsquo;s
-                    quotas and Kiro credits. You can run this one locally:
-                  </p>
-                  <pre className="overflow-x-auto rounded border border-stone-800 bg-stone-950 p-2 font-mono text-[11px] text-stone-200">
-                    <code>{`npm run resurrect -- ${facts.name}@${facts.resolvedVersion}`}</code>
-                  </pre>
-                </div>
-              </details>
-            )}
+              {!risen && grave && (
+                <details className="text-xs">
+                  <summary className="inline-flex cursor-pointer items-center gap-1 rounded bg-stone-800 px-2 py-1 font-semibold text-stone-100 ring-1 ring-inset ring-stone-600/60 hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green">
+                    Resurrect
+                  </summary>
+                  <div className="mt-2 space-y-2 text-stone-300">
+                    <p>
+                      Live resurrections are queued by the operator to stay within the demo&rsquo;s
+                      quotas and Kiro credits. You can run this one locally:
+                    </p>
+                    <pre className="overflow-x-auto rounded border border-stone-800 bg-stone-950 p-2 font-mono text-[11px] text-stone-200">
+                      <code>{`npm run resurrect -- ${facts.name}@${facts.resolvedVersion}`}</code>
+                    </pre>
+                  </div>
+                </details>
+              )}
+            </div>
           </div>
         </article>
       </MagicCard>

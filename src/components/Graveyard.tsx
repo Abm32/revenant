@@ -344,7 +344,8 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
                   (Requirement 14.5: ground the row). */}
               <motion.ul
                 layout={!reduce}
-                className="relative grid grid-cols-1 items-end gap-x-6 gap-y-10 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                className="relative grid items-stretch gap-x-6 gap-y-10 pb-10"
+                style={{ gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}
                 aria-label="Dependencies"
               >
                 <AnimatePresence mode="popLayout">
@@ -362,7 +363,7 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
                             ? { duration: 0 }
                             : { type: "spring", stiffness: 240, damping: 24, delay: Math.min(i, 14) * 0.05 }
                         }
-                        className="flex"
+                        className="flex h-full"
                       >
                         <Tombstone
                           plot={plot}
