@@ -32,11 +32,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { ScanLine, Skipped, Verdict } from "@/lib/types";
 import { orderPlots, type Plot } from "@/lib/order";
 import { NdjsonDecoder } from "@/lib/ndjson";
-import { tallyVerdicts } from "@/lib/presentation";
 import { Tombstone } from "./Tombstone";
 import { Hero } from "./Hero";
 import { SummaryStrip } from "./SummaryStrip";
-import { Ticker } from "./Ticker";
 
 type Phase = "idle" | "scanning" | "done" | "error";
 
@@ -82,6 +80,33 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
   const [state, setState] = useState<GraveyardState>(INITIAL);
   const abortRef = useRef<AbortController | null>(null);
   const scanTimeRef = useRef<Date>(now ?? new Date());
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  // A registry of each rendered tombstone's root element, keyed by
+  // `name@version`, so the worst-advisories panel can scroll to and briefly
+  // highlight the matching stone (Requirement 14.4). The highlight is a short,
+  // self-clearing visual cue; it carries no datum and respects reduced motion.
+  const stoneRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const [highlightKey, setHighlightKey] = useState<string | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const registerStone = useCallback((key: string, el: HTMLElement | null) => {
+    if (el) stoneRefs.current.set(key, el);
+    else stoneRefs.current.delete(key);
+  }, []);
+
+  const focusStone = useCallback(
+    (key: string) => {
+      const el = stoneRefs.current.get(key);
+      if (!el) return;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      el.focus({ preventScroll: true });
+      setHighlightKey(key);
+      if (highlightTimer.current) clearTimeout(highlightTimer.current);
+      highlightTimer.current = setTimeout(() => setHighlightKey(null), 2200);
+    },
+    [reduce],
+  );
 
   const runScan = useCallback(
     async (value: string) => {
@@ -178,19 +203,35 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    },
+    [],
+  );
+
+  // Once a scan starts, the hero shrinks to a compact header and the page
+  // scrolls down to the graveyard so results come into view (Requirement
+  // 14.1). Respect reduced motion by jumping instantly.
+  const started = state.phase !== "idle";
+  useEffect(() => {
+    if (!started) return;
+    const el = resultsRef.current;
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [started, reduce]);
 
   const scanTime = scanTimeRef.current;
   const scanning = state.phase === "scanning";
   const showEmpty =
     state.phase === "done" && state.plots.length === 0 && state.skipped.length === 0;
 
-  const tally = tallyVerdicts(state.plots);
   const visiblePlots =
     filter === "all" ? state.plots : state.plots.filter((p) => p.verdict.verdict === filter);
 
   return (
-    <div className="space-y-8">
+    <div>
       <Hero
         input={input}
         onInputChange={setInput}
@@ -199,157 +240,176 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
         }}
         onExample={(value) => setInput(value)}
         scanning={scanning}
+        compact={started}
       />
 
-      {/* Live region: progress and status announced to assistive tech
-          (Requirement 4.5). */}
-      <p role="status" aria-live="polite" className="text-sm text-ink-mute">
-        {scanning && `Exhuming dependencies… ${state.plots.length} unearthed so far.`}
-        {state.phase === "done" &&
-          !showEmpty &&
-          `Scan complete: ${state.plots.length} dependencies, ${state.skipped.length} skipped.`}
-        {state.phase === "error" && state.error}
-      </p>
-
-      {scanning && (
-        <div aria-hidden="true" className="h-0.5 w-full overflow-hidden rounded bg-sky-4">
-          <div className="h-full w-1/3 animate-pulse bg-edge-alive motion-reduce:animate-none" />
-        </div>
-      )}
-
-      {showEmpty && (
-        <p className="rounded-[var(--radius-card)] border border-sky-4 bg-sky-2/60 p-4 text-sm text-ink-dim">
-          This manifest has no registry dependencies to scan. The graveyard is empty.
+      {/* Fluid results container: wide on large screens, generous padding. */}
+      <div
+        ref={resultsRef}
+        className="mx-auto w-full max-w-7xl scroll-mt-20 space-y-8 px-4 py-10 sm:px-8 sm:py-12 lg:px-12"
+      >
+        {/* Live region: progress and status announced to assistive tech
+            (Requirement 4.5). */}
+        <p role="status" aria-live="polite" className="text-sm text-ink-mute sm:text-base">
+          {scanning && `Exhuming dependencies… ${state.plots.length} unearthed so far.`}
+          {state.phase === "done" &&
+            !showEmpty &&
+            `Scan complete: ${state.plots.length} dependencies, ${state.skipped.length} skipped.`}
+          {state.phase === "error" && state.error}
         </p>
-      )}
 
-      {state.truncated && (
-        <p className="rounded-[var(--radius-card)] border border-amber-900/50 bg-amber-950/30 p-3 text-xs text-amber-200">
-          Only the first 200 dependencies were scanned; the rest were truncated.
-        </p>
-      )}
-
-      {state.plots.length > 0 && (
-        <>
-          {/* Live counters: every figure is a true count via tallyVerdicts. */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-mute">
-            <Count label="scanned" value={tally.scanned} tone="text-ink" />
-            <Count label="dead" value={tally.dead} tone="text-rose-300" />
-            <Count label="dying" value={tally.dying} tone="text-amber-300" />
-            <Count label="dormant" value={tally.dormant} tone="text-ink-dim" />
-            <Count label="alive" value={tally.alive} tone="text-emerald-300" />
+        {scanning && (
+          <div
+            aria-hidden="true"
+            className="relative h-1 w-full overflow-hidden rounded-full bg-sky-4"
+          >
+            <div className="progress-shimmer absolute inset-y-0 left-0 w-1/3 rounded-full bg-gradient-to-r from-transparent via-risen-green to-transparent motion-reduce:animate-none motion-reduce:w-full motion-reduce:via-edge-alive" />
           </div>
+        )}
 
-          <SummaryStrip plots={state.plots} />
+        {showEmpty && (
+          <p className="rounded-[var(--radius-card)] border border-sky-4 bg-sky-2/60 p-4 text-sm text-ink-dim sm:text-base">
+            This manifest has no registry dependencies to scan. The graveyard is empty.
+          </p>
+        )}
 
-          {/* Verdict filter: the grid animates its layout as the set changes
-              (Requirement 14.3). */}
-          <div role="group" aria-label="Filter by verdict" className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => {
-              const active = filter === f.key;
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setFilter(f.key)}
-                  className={`rounded-[var(--radius-chip)] border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green ${
-                    active
-                      ? "border-risen-green/60 bg-edge-alive/30 text-ink"
-                      : "border-sky-4 bg-sky-1/70 text-ink-dim hover:text-ink"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              );
-            })}
-          </div>
+        {state.truncated && (
+          <p className="rounded-[var(--radius-card)] border border-amber-900/50 bg-amber-950/30 p-3 text-xs text-amber-200 sm:text-sm">
+            Only the first 200 dependencies were scanned; the rest were truncated.
+          </p>
+        )}
 
-          <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-sky-4/70 bg-gradient-to-b from-sky-0 via-sky-2 to-sky-3 p-4 sm:p-6">
-            {/* Night-graveyard backdrop (palette from docs/banner.svg),
-                aria-hidden: it only sets the scene (Requirement 9.6). */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-              <svg
-                className="absolute inset-0 h-full w-full"
-                viewBox="0 0 1280 400"
-                preserveAspectRatio="xMidYMid slice"
-              >
-                <g fill="#c9d4f0">
-                  <circle cx="120" cy="60" r="1.3" opacity="0.7" />
-                  <circle cx="430" cy="48" r="1.4" opacity="0.6" />
-                  <circle cx="820" cy="54" r="1.2" opacity="0.6" />
-                  <circle cx="1120" cy="70" r="1.3" opacity="0.6" />
-                  <circle cx="640" cy="90" r="1" opacity="0.5" />
-                  <circle cx="260" cy="110" r="1" opacity="0.5" />
-                  <circle cx="980" cy="120" r="1" opacity="0.45" />
-                </g>
-                <g transform="translate(1210,60)">
-                  <mask id="graveyard-moon">
-                    <circle cx="0" cy="0" r="24" fill="#fff" />
-                    <circle cx="10" cy="-3" r="23" fill="#000" />
-                  </mask>
-                  <circle cx="0" cy="0" r="24" fill="#eef3ff" opacity="0.85" mask="url(#graveyard-moon)" />
-                </g>
-                <rect x="0" y="300" width="1280" height="100" fill="#0b1120" opacity="0.6" />
-                <path d="M0,300 Q 320,286 640,300 T 1280,300 L1280,400 L0,400 Z" fill="#070a12" opacity="0.7" />
-              </svg>
+        {state.plots.length > 0 && (
+          <>
+            {/* The single source of the verdict counts: the stat cards. The old
+                inline counter row was removed so no figure appears twice
+                (Requirement 14.4). A stone can be scrolled to and highlighted
+                from the worst-advisories panel via `onFocusStone`. */}
+            <SummaryStrip plots={state.plots} onFocusStone={focusStone} />
+
+            {/* Verdict filter: the grid animates its layout as the set changes
+                (Requirement 14.3). */}
+            <div role="group" aria-label="Filter by verdict" className="flex flex-wrap gap-2">
+              {FILTERS.map((f) => {
+                const active = filter === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFilter(f.key)}
+                    className={`rounded-[var(--radius-chip)] border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green sm:text-sm ${
+                      active
+                        ? "border-risen-green/60 bg-edge-alive/30 text-ink"
+                        : "border-sky-4 bg-sky-1/70 text-ink-dim hover:text-ink"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <motion.ul
-              layout={!reduce}
-              className="relative grid grid-cols-1 items-stretch gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-3"
-              aria-label="Dependencies"
-            >
-              <AnimatePresence mode="popLayout">
-                {visiblePlots.map((plot, i) => {
-                  const key = `${plot.facts.name}@${plot.facts.resolvedVersion}`;
-                  return (
-                    <motion.li
-                      key={key}
-                      layout={!reduce}
-                      initial={reduce ? false : { opacity: 0, y: 28, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={reduce ? undefined : { opacity: 0, scale: 0.97 }}
-                      transition={
-                        reduce
-                          ? { duration: 0 }
-                          : { type: "spring", stiffness: 260, damping: 26, delay: Math.min(i, 12) * 0.04 }
-                      }
-                      className="flex"
-                    >
-                      <Tombstone plot={plot} now={scanTime} risen={risenSet.has(key)} index={i} />
-                    </motion.li>
-                  );
-                })}
-              </AnimatePresence>
-            </motion.ul>
-          </div>
-        </>
-      )}
+            <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-sky-4/70 bg-gradient-to-b from-sky-0 via-sky-2 to-sky-3 p-4 pb-0 sm:p-6 sm:pb-0">
+              {/* Night-graveyard backdrop (palette from docs/banner.svg),
+                  aria-hidden: it only sets the scene (Requirement 9.6). */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <svg
+                  className="absolute inset-0 h-full w-full"
+                  viewBox="0 0 1280 400"
+                  preserveAspectRatio="xMidYMid slice"
+                >
+                  <g fill="#c9d4f0">
+                    <circle cx="120" cy="60" r="1.3" opacity="0.7" />
+                    <circle cx="430" cy="48" r="1.4" opacity="0.6" />
+                    <circle cx="820" cy="54" r="1.2" opacity="0.6" />
+                    <circle cx="1120" cy="70" r="1.3" opacity="0.6" />
+                    <circle cx="640" cy="90" r="1" opacity="0.5" />
+                    <circle cx="260" cy="110" r="1" opacity="0.5" />
+                    <circle cx="980" cy="120" r="1" opacity="0.45" />
+                  </g>
+                  <g transform="translate(1210,60)">
+                    <mask id="graveyard-moon">
+                      <circle cx="0" cy="0" r="24" fill="#fff" />
+                      <circle cx="10" cy="-3" r="23" fill="#000" />
+                    </mask>
+                    <circle cx="0" cy="0" r="24" fill="#eef3ff" opacity="0.85" mask="url(#graveyard-moon)" />
+                  </g>
+                  <rect x="0" y="300" width="1280" height="100" fill="#0b1120" opacity="0.6" />
+                  <path d="M0,300 Q 320,286 640,300 T 1280,300 L1280,400 L0,400 Z" fill="#070a12" opacity="0.7" />
+                </svg>
+              </div>
 
-      {state.skipped.length > 0 && (
-        <section aria-label="Skipped dependencies" className="text-xs text-ink-mute">
-          <h2 className="mb-1 font-semibold text-ink-dim">Skipped</h2>
-          <ul className="space-y-0.5">
-            {state.skipped.map((s) => (
-              <li key={s.name}>
-                <span className="font-mono text-ink-dim">{s.name}</span> — {s.reason}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+              {/* The stones sit on a grass/earth strip so they do not float
+                  (Requirement 14.5: ground the row). */}
+              <motion.ul
+                layout={!reduce}
+                className="relative grid grid-cols-1 items-end gap-x-6 gap-y-10 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                aria-label="Dependencies"
+              >
+                <AnimatePresence mode="popLayout">
+                  {visiblePlots.map((plot, i) => {
+                    const key = `${plot.facts.name}@${plot.facts.resolvedVersion}`;
+                    return (
+                      <motion.li
+                        key={key}
+                        layout={!reduce}
+                        initial={reduce ? false : { opacity: 0, y: 48, scale: 0.94 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={reduce ? undefined : { opacity: 0, scale: 0.94 }}
+                        transition={
+                          reduce
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 240, damping: 24, delay: Math.min(i, 14) * 0.05 }
+                        }
+                        className="flex"
+                      >
+                        <Tombstone
+                          plot={plot}
+                          now={scanTime}
+                          risen={risenSet.has(key)}
+                          index={i}
+                          highlighted={highlightKey === key}
+                          registerRef={(el) => registerStone(key, el)}
+                        />
+                      </motion.li>
+                    );
+                  })}
+                </AnimatePresence>
+              </motion.ul>
+
+              {/* Earth/grass strip grounding the whole row. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-12"
+              >
+                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#0a1a12] to-transparent" />
+                <svg className="absolute inset-x-0 bottom-0 h-4 w-full" viewBox="0 0 1280 16" preserveAspectRatio="none">
+                  <g stroke="#2b6b4b" strokeWidth="2" strokeLinecap="round" opacity="0.6">
+                    {Array.from({ length: 64 }).map((_, i) => {
+                      const x = i * 20 + 6;
+                      return <path key={i} d={`M${x},16 l-2,-10 M${x + 5},16 l1,-8 M${x + 10},16 l3,-11`} />;
+                    })}
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </>
+        )}
+
+        {state.skipped.length > 0 && (
+          <section aria-label="Skipped dependencies" className="text-xs text-ink-mute sm:text-sm">
+            <h2 className="mb-1 font-semibold text-ink-dim">Skipped</h2>
+            <ul className="space-y-0.5">
+              {state.skipped.map((s) => (
+                <li key={s.name}>
+                  <span className="font-mono text-ink-dim">{s.name}</span> — {s.reason}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </div>
-  );
-}
-
-function Count({ label, value, tone }: { label: string; value: number; tone: string }) {
-  return (
-    <span className="inline-flex items-baseline gap-1.5">
-      <span className={`font-display text-xl font-bold tabular-nums ${tone}`}>
-        <Ticker value={value} />
-      </span>
-      <span className="text-xs uppercase tracking-wide">{label}</span>
-    </span>
   );
 }
