@@ -260,14 +260,19 @@ export function Tombstone({
             <div className="flex min-h-28 flex-col items-center justify-center text-center">
               {/* The package name is never truncated (Requirement 14.10): it
                   wraps and breaks long words, and shrinks a step for long names
-                  so it still fits the arch. */}
+                  so it still fits the arch. The version is a single nowrap unit
+                  (Requirement 14.10): it never breaks mid-token, so when the
+                  name and version do not fit on one line the whole "@version"
+                  drops to its own line instead of splitting inside the number. */}
               <h3
                 className={`w-full break-words font-display font-bold tracking-wide text-stone-100 ${
                   facts.name.length > 18 ? "text-base" : "text-lg"
                 }`}
               >
-                {facts.name}
-                <span className="ml-1 font-mono text-sm font-normal text-stone-400">@{facts.resolvedVersion}</span>
+                {facts.name}{" "}
+                <span className="inline-block whitespace-nowrap font-mono text-sm font-normal text-stone-400">
+                  @{facts.resolvedVersion}
+                </span>
               </h3>
               <p className="mt-1.5 font-mono text-xs text-stone-400 sm:text-[13px]">
                 {deathMark ? (
