@@ -222,37 +222,6 @@ export function deathYear(facts: DependencyFacts): number | null {
   return new Date(t).getUTCFullYear();
 }
 
-/** Default number of characters kept on the carved name line before an
- *  ellipsis is added. Chosen so a scoped name still fits the arch at the
- *  narrowest (single-column, 375px) layout without colliding with the curve. */
-export const NAME_ENGRAVE_MAX = 22;
-
-export interface EngravedName {
-  /** The text to carve on the arch: the name, or a truncated name with an
-   *  ellipsis when it is longer than `max`. */
-  display: string;
-  /** True when the name was shortened, so the caller knows to expose the full
-   *  name via a `title` attribute. */
-  truncated: boolean;
-  /** The full, untruncated name, for the `title`/accessible name. */
-  full: string;
-}
-
-/**
- * Prepare a package name for the carved arch line. When the name is at most
- * `max` characters it is used as-is; otherwise it is cut to `max - 1`
- * characters and a single ellipsis character is appended (so the result is
- * exactly `max` characters) and `truncated` is set. The ellipsis is the single
- * "…" code point, not three dots, so the carved line length is predictable.
- */
-export function engraveName(name: string, max: number = NAME_ENGRAVE_MAX): EngravedName {
-  const limit = Math.max(1, Math.floor(max));
-  if (name.length <= limit) {
-    return { display: name, truncated: false, full: name };
-  }
-  return { display: `${name.slice(0, limit - 1)}…`, truncated: true, full: name };
-}
-
 // --- Graveyard scene depth (task 9.1) ---------------------------------------
 
 /**
