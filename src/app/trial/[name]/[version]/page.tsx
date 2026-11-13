@@ -16,7 +16,9 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { TrialReport } from "@/components/TrialReport";
-import { findCryptRecord, loadCryptRecords } from "@/lib/crypt";
+import { findCryptRecord, loadCryptRecords, recordAdvisoryState, recordEquivalence } from "@/lib/crypt";
+import { openAdvisoryLines } from "@/lib/advisories";
+import { oracleDispositionLine } from "@/lib/oracle";
 
 interface RouteParams {
   name: string;
@@ -50,9 +52,25 @@ export default async function TrialReportPage({
   const record = findCryptRecord(decodeURIComponent(name), decodeURIComponent(version));
   if (!record) notFound();
 
+  // These derive from modules that import node:fs transitively, so they are
+  // computed here in the server component and passed to the client TrialReport
+  // as plain data (keeping node:fs out of the browser bundle).
+  const claim = recordEquivalence(record);
+  const advState = recordAdvisoryState(record);
+  const openAdvisories = record.trial.advisoryAccounting
+    ? openAdvisoryLines(record.trial.advisoryAccounting)
+    : [];
+  const oracleLines = (record.trial.oracleResults ?? []).map(oracleDispositionLine);
+
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <TrialReport record={record} />
+      <TrialReport
+        record={record}
+        claim={claim}
+        advState={advState}
+        openAdvisories={openAdvisories}
+        oracleLines={oracleLines}
+      />
     </main>
   );
 }
