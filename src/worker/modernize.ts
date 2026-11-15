@@ -15,11 +15,11 @@
 // minimum for this stage (design.md security note; matches the agent
 // definition). The spawner is injected so tests never run the real kiro-cli.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runKiro } from "./run-kiro";
 import { StageError, type Spawner } from "./types";
-import type { Exorcism } from "../lib/trial/types";
+import type { Exorcism, Outcome, WitnessFailure } from "../lib/trial/types";
 import {
   accountingComplete,
   parseAdvisoryAccounting,
@@ -70,7 +70,9 @@ const NECROMANCER_PROMPT =
   "the upstream fix and port it faithfully rather than inventing your own — your claimed fix will be " +
   "checked against that upstream version. Port the MINIMAL security fix only: never import unrelated " +
   "upstream behaviour changes, features, or refactors, even when the upstream release that carries the " +
-  "fix bundles them. Every exorcism must carry one or more `witnesses`. Do not " +
+  "fix bundles them. Every exorcism must carry one or more `witnesses`; each witness is the COMPLETE " +
+  "argument list of one call, applied as `fn(...witness)`, so a function that takes one array argument " +
+  "needs a witness of the form `[[...]]`. Do not " +
   "modify `corpse/`. Do not publish or push.";
 
 /** Repair-mode prompt (revenant-hardening Requirement 13.4). Run when a trial
@@ -89,6 +91,52 @@ const REPAIR_PROMPT =
   "drift: an exorcism may cover only inputs on which the advisory makes the corpse vulnerable. Keep " +
   "`risen/advisories.json` and `risen/exorcisms.json` consistent with the minimal fix. Do not modify " +
   "`corpse/`. Do not publish or push.";
+
+/** File the worker writes with the exorcism witnesses the trial rejected, so
+ *  the necromancer corrects exactly those (revenant-hardening Requirement 20). */
+export const WITNESS_REPAIR_INPUT_FILE = "witness-repair-input.json";
+
+/** Witness-repair prompt (revenant-hardening Requirement 20). Run when a trial
+ *  round rejected declared witnesses. The fix itself may be right; the
+ *  evidence for it is not. */
+const WITNESS_REPAIR_PROMPT =
+  "The trial REJECTED witnesses in `risen/exorcisms.json`. `witness-repair-input.json` in this directory " +
+  "lists each rejected witness with the reason. A witness is the COMPLETE argument list of one call: the " +
+  "trial calls `fn(...witness)` on corpse and risen, so a function that takes one array argument needs a " +
+  "witness of the form `[[...]]`, not `[...]`. The trial compares the returned value or thrown error AND " +
+  "any change the call makes to `Object.prototype`, `Array.prototype`, `Function.prototype`, " +
+  "`String.prototype` or `Object`; a witness is valid only when the exorcism predicate matches it and " +
+  "corpse and risen differ in that comparison. For each rejected witness either correct it so that it " +
+  "really demonstrates the fix, or remove it if it demonstrates nothing; if the fix is not real on that " +
+  "input, fix `risen/` instead. Every exorcism must keep one or more valid witnesses. Do NOT weaken the " +
+  "security fix, do NOT widen a predicate, and do NOT change behaviour on any other input. Do not modify " +
+  "`corpse/`. Do not publish or push.";
+
+/** What the next necromancer round must repair, derived from a trial result
+ *  (revenant-hardening Requirement 20.1). Pure. */
+export function repairPlan(trial: {
+  possessions: { fn: string; input: unknown[]; corpse: Outcome; risen: Outcome }[];
+  witnessFailures?: WitnessFailure[];
+}): { drift: DriftCounterexample[]; witnesses: WitnessFailure[]; needed: boolean } {
+  const drift = trial.possessions.map((p) => ({
+    fn: p.fn,
+    input: p.input,
+    corpse: p.corpse.kind === "return" ? p.corpse.value : null,
+    risen: p.risen.kind === "return" ? p.risen.value : null,
+  }));
+  const witnesses = trial.witnessFailures ?? [];
+  return { drift, witnesses, needed: drift.length > 0 || witnesses.length > 0 };
+}
+
+/** The necromancer prompt for a round: the ordinary prompt when nothing is to
+ *  be repaired, otherwise the drift and/or witness repair instructions
+ *  (revenant-hardening Requirement 13.4, 20.2). Pure. */
+export function necromancerPrompt(driftCount: number, witnessCount: number): string {
+  if (driftCount === 0 && witnessCount === 0) return NECROMANCER_PROMPT;
+  return [driftCount > 0 ? REPAIR_PROMPT : "", witnessCount > 0 ? WITNESS_REPAIR_PROMPT : ""]
+    .filter((p) => p.length > 0)
+    .join("\n\n");
+}
 
 /** File the worker writes with the advisories affecting the corpse version so
  *  the necromancer uses the real data verbatim instead of its own memory
@@ -130,6 +178,9 @@ export async function modernize(
      *  exactly these inputs while keeping the security fix (revenant-hardening
      *  Requirement 13.4). */
     repair?: DriftCounterexample[];
+    /** Witnesses the previous trial round rejected. When present the
+     *  necromancer must correct them (revenant-hardening Requirement 20). */
+    witnessRepair?: WitnessFailure[];
   } = {},
 ): Promise<ModernizeResult> {
   // Hand the necromancer the real advisory data verbatim, together with the
@@ -139,14 +190,24 @@ export async function modernize(
 
   // In repair mode, hand the necromancer the drift counterexamples and switch
   // to the repair prompt (revenant-hardening Requirement 13.4).
-  const repairing = (options.repair?.length ?? 0) > 0;
-  if (repairing) {
-    writeRepairInput(scratchDir, options.repair!);
+  const drift = options.repair ?? [];
+  const witnessRepair = options.witnessRepair ?? [];
+  // A repair file left by an earlier round would put the agent in the wrong
+  // mode, so each file exists only when this round has that kind of repair.
+  rmSync(join(scratchDir, REPAIR_INPUT_FILE), { force: true });
+  rmSync(join(scratchDir, WITNESS_REPAIR_INPUT_FILE), { force: true });
+  if (drift.length > 0) writeRepairInput(scratchDir, drift);
+  if (witnessRepair.length > 0) {
+    writeFileSync(
+      join(scratchDir, WITNESS_REPAIR_INPUT_FILE),
+      JSON.stringify({ rejectedWitnesses: witnessRepair }, null, 2) + "\n",
+      "utf8",
+    );
   }
 
   await runKiro(spawn, {
     agent: "necromancer",
-    prompt: repairing ? REPAIR_PROMPT : NECROMANCER_PROMPT,
+    prompt: necromancerPrompt(drift.length, witnessRepair.length),
     cwd: scratchDir,
     timeoutMs: options.timeoutMs ?? DEFAULT_MODERNIZE_TIMEOUT_MS,
     trustTools: NECROMANCER_TRUST_TOOLS,
