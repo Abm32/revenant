@@ -28,6 +28,12 @@ export function SiteHeader() {
           REVENANT
         </Link>
         <nav aria-label="Primary" className="flex items-center gap-4 text-sm text-ink-dim">
+          <Link
+            href="/crypt"
+            className={`transition-colors hover:text-ink ${FOCUS}`}
+          >
+            Crypt
+          </Link>
           <a
             href={REPO_URL}
             target="_blank"
