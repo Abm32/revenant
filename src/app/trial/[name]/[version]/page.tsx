@@ -16,9 +16,18 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { TrialReport } from "@/components/TrialReport";
-import { findCryptRecord, loadCryptRecords, recordAdvisoryState, recordEquivalence } from "@/lib/crypt";
+import {
+  findCryptRecord,
+  loadCryptRecords,
+  loadRitualLog,
+  loadSourceDiff,
+  recordAdvisoryState,
+  recordEquivalence,
+} from "@/lib/crypt";
 import { openAdvisoryLines } from "@/lib/advisories";
 import { oracleDispositionLine } from "@/lib/oracle";
+import { buildTrialEvidence } from "@/lib/trial-evidence";
+import { diffLines, diffStat } from "@/lib/diff-lines";
 
 interface RouteParams {
   name: string;
@@ -62,6 +71,20 @@ export default async function TrialReportPage({
     : [];
   const oracleLines = (record.trial.oracleResults ?? []).map(oracleDispositionLine);
 
+  // Ritual-backed evidence (revenant-hardening Requirement 15.11). All of this
+  // reads committed files at build time and is passed to the client report as
+  // plain data (keeping node:fs out of the browser bundle).
+  const ritualLog = loadRitualLog(record.corpse.name, record.corpse.version);
+  const hasRitual = ritualLog !== null;
+  const evidence = buildTrialEvidence(ritualLog);
+  const sourceFiles = loadSourceDiff(record.corpse.name, record.corpse.version).map((f) => {
+    const rows = diffLines(f.corpse, f.risen);
+    return { file: f.file, rows, stat: diffStat(rows) };
+  });
+  const ritualHref = hasRitual
+    ? `/ritual/${encodeURIComponent(record.corpse.name)}/${encodeURIComponent(record.corpse.version)}`
+    : null;
+
   return (
     <TrialReport
       record={record}
@@ -69,6 +92,9 @@ export default async function TrialReportPage({
       advState={advState}
       openAdvisories={openAdvisories}
       oracleLines={oracleLines}
+      ritualHref={ritualHref}
+      evidence={evidence}
+      sourceFiles={sourceFiles}
     />
   );
 }

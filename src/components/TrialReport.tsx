@@ -21,6 +21,9 @@ import { motion, useReducedMotion } from "motion/react";
 import type { CryptRecord } from "@/lib/crypt";
 import type { Outcome } from "@/lib/trial/types";
 import { trialCoverage } from "@/lib/presentation";
+import type { TrialEvidence } from "@/lib/trial-evidence";
+import { possessionResolution } from "@/lib/trial-evidence";
+import type { DiffRow } from "@/lib/diff-lines";
 import { Ticker } from "./Ticker";
 
 function outcomeText(o: Outcome): string {
@@ -118,9 +121,23 @@ export interface TrialReportProps {
   advState: "clear" | "open" | "unknown";
   openAdvisories: string[];
   oracleLines: string[];
+  /** Ritual evidence (revenant-hardening Requirement 15.11), computed on the
+   *  server from the committed ritual log and source files. */
+  ritualHref?: string | null;
+  evidence?: TrialEvidence;
+  sourceFiles?: { file: string; rows: DiffRow[]; stat: { added: number; removed: number } }[];
 }
 
-export function TrialReport({ record, claim, advState, openAdvisories, oracleLines }: TrialReportProps) {
+export function TrialReport({
+  record,
+  claim,
+  advState,
+  openAdvisories,
+  oracleLines,
+  ritualHref = null,
+  evidence,
+  sourceFiles = [],
+}: TrialReportProps) {
   const reduce = useReducedMotion();
   const { corpse, risen, status, trial, stages, kiroCliVersion } = record;
   const coverage = trialCoverage(trial.functionsVerified, trial.functionsUnverified);
@@ -167,6 +184,14 @@ export function TrialReport({ record, claim, advState, openAdvisories, oracleLin
           <p className="text-sm text-ink-mute sm:text-base">
             Status: <span className="font-semibold text-ink-dim">{status}</span> — {STATUS_MEANING[status]}.
           </p>
+          {ritualHref ? (
+            <Link
+              href={ritualHref}
+              className="inline-flex items-center gap-2 rounded-lg border-2 border-risen-green/60 bg-risen-green/10 px-5 py-2.5 text-sm font-bold text-risen-green ring-1 ring-inset ring-risen-green/20 transition-colors hover:bg-risen-green/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risen-green sm:text-base"
+            >
+              <span aria-hidden="true">▶</span> Watch the ritual
+            </Link>
+          ) : null}
         </div>
       </header>
 
@@ -413,6 +438,17 @@ export function TrialReport({ record, claim, advState, openAdvisories, oracleLin
           </motion.section>
         )}
 
+        {/* Ritual-backed evidence (revenant-hardening Requirement 15.11): the
+            real corpse-vs-risen diff, advisory attacks, sampled inputs, every
+            possession and its resolution, and exorcisms with justification —
+            each traceable to record.json or ritual.json. */}
+        <EvidenceSections
+          panel={panel}
+          evidence={evidence}
+          sourceFiles={sourceFiles}
+          exorcismsFromRecord={trial.exorcisms}
+        />
+
         {/* Provenance (Requirement 7.7, 7.9, 8.1). */}
         <motion.section {...panel(8)} aria-labelledby="provenance-heading" className="space-y-3">
           <h2 id="provenance-heading" className="text-base font-semibold text-ink-dim">
@@ -475,5 +511,224 @@ function StatTile({
         <Ticker value={value} />
       </dd>
     </div>
+  );
+}
+
+// --- ritual evidence (revenant-hardening Requirement 15.11) ----------------
+
+function looseOutcomeText(o: { kind: string; [k: string]: unknown } | null): string {
+  if (o === null) return "—";
+  switch (o.kind) {
+    case "return":
+      return JSON.stringify(o.value);
+    case "throw":
+      return `throws ${String(o.errorClass)}`;
+    case "timeout":
+      return "timed out";
+    case "crash":
+      return `crashed`;
+    default:
+      return o.kind;
+  }
+}
+
+type PanelFn = (i?: number) => Record<string, unknown>;
+
+function EvidenceSections({
+  panel,
+  evidence,
+  sourceFiles,
+  exorcismsFromRecord,
+}: {
+  panel: PanelFn;
+  evidence?: TrialEvidence;
+  sourceFiles: { file: string; rows: DiffRow[]; stat: { added: number; removed: number } }[];
+  exorcismsFromRecord: { fn: string; input: unknown[]; reason: string }[];
+}) {
+  const hasDiff = sourceFiles.some((f) => f.stat.added + f.stat.removed > 0);
+  const hasEvidence =
+    evidence &&
+    (evidence.sampledInputs.length > 0 ||
+      evidence.attacks.length > 0 ||
+      evidence.possessions.length > 0 ||
+      evidence.exorcisms.length > 0);
+
+  if (!hasDiff && !hasEvidence) return null;
+
+  return (
+    <>
+      {hasDiff ? (
+        <motion.section {...panel(6)} aria-labelledby="diff-heading" className="space-y-3">
+          <h2 id="diff-heading" className="text-base font-semibold text-ink-dim">
+            Corpse vs risen source
+          </h2>
+          {sourceFiles
+            .filter((f) => f.stat.added + f.stat.removed > 0)
+            .map((f) => (
+              <details key={f.file} className="rounded-[var(--radius-card)] border border-sky-4/60 bg-sky-1/60">
+                <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green">
+                  <span className="font-mono">{f.file}</span>{" "}
+                  <span className="text-emerald-300">+{f.stat.added}</span>{" "}
+                  <span className="text-rose-300">−{f.stat.removed}</span>
+                </summary>
+                <pre className="overflow-x-auto border-t border-sky-4/60 p-3 text-xs leading-relaxed">
+                  <code>
+                    {f.rows.map((r, i) => (
+                      <span
+                        key={i}
+                        className={`block whitespace-pre ${
+                          r.kind === "add"
+                            ? "bg-emerald-950/40 text-emerald-200"
+                            : r.kind === "del"
+                              ? "bg-rose-950/40 text-rose-200"
+                              : "text-ink-mute"
+                        }`}
+                      >
+                        {r.kind === "add" ? "+ " : r.kind === "del" ? "− " : "  "}
+                        {r.text || " "}
+                      </span>
+                    ))}
+                  </code>
+                </pre>
+              </details>
+            ))}
+        </motion.section>
+      ) : null}
+
+      {evidence && evidence.attacks.length > 0 ? (
+        <motion.section {...panel(6)} aria-labelledby="attacks-heading" className="space-y-3">
+          <h2 id="attacks-heading" className="text-base font-semibold text-ink-dim">
+            Advisory attacks
+          </h2>
+          <p className="text-xs text-ink-mute">
+            Each attack input and the three outcomes measured by the trial:
+            corpse (vulnerable), the upstream fixed version, and risen.
+          </p>
+          <div className="overflow-x-auto rounded-[var(--radius-card)] border border-sky-4/60">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-sky-3/60 text-ink-mute">
+                <tr>
+                  <th className="px-3 py-2">advisory</th>
+                  <th className="px-3 py-2">attack input</th>
+                  <th className="px-3 py-2 text-rose-300">corpse</th>
+                  <th className="px-3 py-2 text-ink-dim">upstream</th>
+                  <th className="px-3 py-2 text-emerald-300">risen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evidence.attacks.slice(0, 40).map((a, i) => (
+                  <tr key={i} className="border-t border-sky-4/40 font-mono">
+                    <td className="px-3 py-1.5 text-ink-mute">{a.id}</td>
+                    <td className="px-3 py-1.5 text-ink-dim">{JSON.stringify(a.input).slice(1, -1)}</td>
+                    <td className="px-3 py-1.5 text-rose-200">{looseOutcomeText(a.corpse)}</td>
+                    <td className="px-3 py-1.5 text-ink-dim">{looseOutcomeText(a.upstream)}</td>
+                    <td className="px-3 py-1.5 text-emerald-200">{looseOutcomeText(a.risen)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {evidence.attacks.length > 40 ? (
+            <p className="text-xs text-ink-mute">Showing 40 of {evidence.attacks.length} recorded attacks.</p>
+          ) : null}
+        </motion.section>
+      ) : null}
+
+      {evidence && evidence.sampledInputs.length > 0 ? (
+        <motion.section {...panel(7)} aria-labelledby="sampled-heading" className="space-y-3">
+          <h2 id="sampled-heading" className="text-base font-semibold text-ink-dim">
+            Sampled trial inputs
+          </h2>
+          <p className="text-xs text-ink-mute">
+            A sample of the real inputs run through both packages
+            {evidence.sampled ? " (the full run was sampled; the totals above are the true totals)" : ""}.
+          </p>
+          <div className="overflow-x-auto rounded-[var(--radius-card)] border border-sky-4/60">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-sky-3/60 text-ink-mute">
+                <tr>
+                  <th className="px-3 py-2">function</th>
+                  <th className="px-3 py-2">input</th>
+                  <th className="px-3 py-2 text-rose-300">corpse</th>
+                  <th className="px-3 py-2 text-emerald-300">risen</th>
+                  <th className="px-3 py-2">=</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evidence.sampledInputs.slice(0, 60).map((s, i) => (
+                  <tr key={i} className="border-t border-sky-4/40 font-mono">
+                    <td className="px-3 py-1.5 text-ink">{s.fn}</td>
+                    <td className="px-3 py-1.5 text-ink-dim">{JSON.stringify(s.input).slice(1, -1)}</td>
+                    <td className="px-3 py-1.5 text-ink-dim">{looseOutcomeText(s.corpse)}</td>
+                    <td className="px-3 py-1.5 text-ink-dim">{looseOutcomeText(s.risen)}</td>
+                    <td className={`px-3 py-1.5 ${s.agree ? "text-emerald-300" : "text-rose-300"}`}>
+                      {s.agree ? "agree" : "differ"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {evidence.sampledInputs.length > 60 ? (
+            <p className="text-xs text-ink-mute">Showing 60 of {evidence.sampledInputs.length} sampled inputs.</p>
+          ) : null}
+        </motion.section>
+      ) : null}
+
+      {evidence && evidence.possessions.length > 0 ? (
+        <motion.section {...panel(7)} aria-labelledby="poss-heading" className="space-y-3">
+          <h2 id="poss-heading" className="text-base font-semibold text-ink-dim">
+            Every possession found, and how it was resolved
+          </h2>
+          <ul className="space-y-2">
+            {evidence.possessions.map((p, i) => (
+              <li key={i} className="rounded-[var(--radius-card)] border border-rose-800/50 bg-rose-950/20 p-3 text-xs">
+                <p className="font-mono text-ink">
+                  {p.fn}({JSON.stringify(p.input).slice(1, -1)})
+                </p>
+                <p className="text-rose-200">corpse: {looseOutcomeText(p.corpse)}</p>
+                <p className="text-rose-200">risen: {looseOutcomeText(p.risen)}</p>
+                <p className="mt-1 text-ink-mute">{possessionResolution(p)}</p>
+              </li>
+            ))}
+          </ul>
+        </motion.section>
+      ) : null}
+
+      {evidence && evidence.exorcisms.length > 0 ? (
+        <motion.section {...panel(8)} aria-labelledby="exor-heading" className="space-y-3">
+          <h2 id="exor-heading" className="text-base font-semibold text-ink-dim">
+            Exorcisms and their justification
+          </h2>
+          <ul className="space-y-2">
+            {evidence.exorcisms.map((e, i) => (
+              <li key={i} className="rounded-[var(--radius-card)] border border-amber-800/40 bg-amber-950/10 p-3 text-xs">
+                <p className="font-mono text-ink">{e.fn}</p>
+                <p className="text-ink-dim">{e.reason}</p>
+                <p className="mt-1 text-ink-mute">
+                  {e.advisoryId
+                    ? `Justified by advisory ${e.advisoryId}.`
+                    : "No advisory id named in the reason."}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </motion.section>
+      ) : exorcismsFromRecord.length > 0 && (!evidence || evidence.exorcisms.length === 0) ? (
+        <motion.section {...panel(8)} aria-labelledby="exor-heading" className="space-y-3">
+          <h2 id="exor-heading" className="text-base font-semibold text-ink-dim">
+            Exorcisms
+          </h2>
+          <ul className="space-y-2">
+            {exorcismsFromRecord.map((e, i) => (
+              <li key={i} className="rounded-[var(--radius-card)] border border-amber-800/40 bg-amber-950/10 p-3 text-xs">
+                <p className="font-mono text-ink">{e.fn}</p>
+                <p className="text-ink-dim">{e.reason}</p>
+              </li>
+            ))}
+          </ul>
+        </motion.section>
+      ) : null}
+    </>
   );
 }
