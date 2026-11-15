@@ -20,6 +20,7 @@ import {
   loadSourceDiff,
 } from "@/lib/crypt";
 import { buildReplay } from "@/lib/ritual-replay";
+import { entryFile } from "@/lib/ritual-entry";
 import { validateRitualLog } from "@/lib/ritual";
 import { diffLines, diffStat } from "@/lib/diff-lines";
 
@@ -73,10 +74,21 @@ export default async function RitualPage({
   // browser bundle). Every value traces to record.json, ritual.json, or a
   // committed crypt file; nothing is invented. A fact absent from those files
   // (publish date, weekly downloads, tarball integrity) is simply omitted.
-  const corpsePkg = readCorpsePackageJson(name, version);
+  const corpsePkg = readPackageJson(name, version, "corpse");
+  const risenPkg = readPackageJson(name, version, "risen");
+  // Each diffable file with its rendered rows, change stat, and which side it
+  // exists on — so the client can feature the package ENTRY diff (resolved from
+  // `main`) and label a one-sided file (like the necromancer's test.js) rather
+  // than present it as the main diff (Requirement 15.11).
   const sourceFiles = loadSourceDiff(name, version).map((f) => {
     const rows = diffLines(f.corpse, f.risen);
-    return { file: f.file, rows, stat: diffStat(rows) };
+    return {
+      file: f.file,
+      rows,
+      stat: diffStat(rows),
+      inCorpse: f.corpse.trim() !== "",
+      inRisen: f.risen.trim() !== "",
+    };
   });
   const facts = {
     license: typeof corpsePkg?.license === "string" ? corpsePkg.license : null,
@@ -95,18 +107,21 @@ export default async function RitualPage({
       trialReportHref={`/trial/${encodeURIComponent(name)}/${encodeURIComponent(version)}`}
       facts={facts}
       sourceFiles={sourceFiles}
+      corpseEntry={entryFile(corpsePkg)}
+      risenEntry={entryFile(risenPkg)}
     />
   );
 }
 
-/** Read the committed corpse `package.json` for the license fact, or null when
- *  it is absent or unreadable — never throws. */
-function readCorpsePackageJson(
+/** Read a committed `package.json` (corpse or risen side) for the license and
+ *  entry (`main`) facts, or null when absent or unreadable — never throws. */
+function readPackageJson(
   name: string,
   version: string,
+  side: "corpse" | "risen",
 ): Record<string, unknown> | null {
   try {
-    const path = join(process.cwd(), "crypt", `${name}@${version}`, "corpse", "package.json");
+    const path = join(process.cwd(), "crypt", `${name}@${version}`, side, "package.json");
     if (!existsSync(path)) return null;
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
     return typeof parsed === "object" && parsed !== null

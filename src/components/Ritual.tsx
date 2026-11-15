@@ -27,16 +27,21 @@ import {
   type Replay,
   type ReplayAct,
 } from "@/lib/ritual-replay";
+import {
+  actFirstContentMs,
+  beatAt,
+  buildSchedule,
+  scaleSchedule,
+  type Beat,
+  type PacingSchedule,
+} from "@/lib/ritual-pacing";
+import { selectDiffFiles, type DiffSelection } from "@/lib/ritual-entry";
+import { NightScene } from "@/components/NightScene";
 import type { RitualEventOf } from "@/lib/ritual";
 import type { DiffRow } from "@/lib/diff-lines";
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risen-green rounded";
-
-/** Total wall-clock the animated replay takes, regardless of the real run's
- *  duration — real durations are compressed proportionally into this budget
- *  (Requirement 15.10). */
-const REPLAY_BUDGET_MS = 34_000;
 
 /** Extra facts the page read from committed files (never invented). */
 export interface RitualFacts {
@@ -45,11 +50,15 @@ export interface RitualFacts {
   publishedAs: string | null;
 }
 
-/** One source file's precomputed corpse-vs-risen diff (Requirement 15.11). */
+/** One source file's precomputed corpse-vs-risen diff (Requirement 15.11),
+ *  with which side(s) it exists on so the Modernize act can feature the entry
+ *  file and label a one-sided file rather than present it as the main diff. */
 export interface RitualSourceFile {
   file: string;
   rows: DiffRow[];
   stat: { added: number; removed: number };
+  inCorpse: boolean;
+  inRisen: boolean;
 }
 
 // --- "no replay available" panel (Requirement 15.5, 15.7) ------------------
@@ -141,6 +150,8 @@ export function Ritual({
   trialReportHref,
   facts,
   sourceFiles,
+  corpseEntry,
+  risenEntry,
 }: {
   replay: Replay;
   corpseName: string;
@@ -148,10 +159,35 @@ export function Ritual({
   trialReportHref: string;
   facts: RitualFacts;
   sourceFiles: RitualSourceFile[];
+  corpseEntry: string;
+  risenEntry: string;
 }) {
   const reduce = useReducedMotion();
   const [showEverything, setShowEverything] = useState<boolean>(false);
   const staticMode = reduce === true || showEverything;
+
+  // Choose the entry diff to feature and the secondary diffs (Requirement
+  // 15.11); pure, so it is safe to compute in the client from the data the
+  // server passed. The featured diff is the package entry (index.js resolved
+  // from `main`), never the necromancer's test.js.
+  const diff = useMemo(
+    () =>
+      selectDiffFiles(
+        sourceFiles.map((f) => ({
+          file: f.file,
+          stat: f.stat,
+          inCorpse: f.inCorpse,
+          inRisen: f.inRisen,
+        })),
+        { main: corpseEntry },
+        { main: risenEntry },
+      ),
+    [sourceFiles, corpseEntry, risenEntry],
+  );
+  const sourceByName = useMemo(
+    () => new Map(sourceFiles.map((f) => [f.file, f])),
+    [sourceFiles],
+  );
 
   return (
     <main className="bg-sky-1 text-ink">
@@ -162,7 +198,8 @@ export function Ritual({
           corpseVersion={corpseVersion}
           trialReportHref={trialReportHref}
           facts={facts}
-          sourceFiles={sourceFiles}
+          diff={diff}
+          sourceByName={sourceByName}
           showEverything={showEverything}
           onPlay={() => setShowEverything(false)}
         />
@@ -173,7 +210,8 @@ export function Ritual({
           corpseVersion={corpseVersion}
           trialReportHref={trialReportHref}
           facts={facts}
-          sourceFiles={sourceFiles}
+          diff={diff}
+          sourceByName={sourceByName}
           onShowEverything={() => setShowEverything(true)}
         />
       )}
@@ -200,15 +238,11 @@ function formatDate(iso: string): string {
 
 // --- animated, staged replay -----------------------------------------------
 
-/** Per-act share of the compressed replay budget, proportional to real
- *  duration with a floor so a near-instant act is still watchable. */
-function actShares(replay: Replay): number[] {
-  const durations = replay.acts.map((a) => Math.max(a.durationMs ?? 0, 1));
-  const total = durations.reduce((s, d) => s + d, 0) || 1;
-  const raw = durations.map((d) => d / total);
-  const floored = raw.map((r) => Math.max(r, 0.12));
-  const sum = floored.reduce((s, r) => s + r, 0);
-  return floored.map((r) => (r / sum) * REPLAY_BUDGET_MS);
+/** The number of changed diff rows in the featured entry file, so the pacing
+ *  schedule can let the Modernize lines light in sequence. Pure. */
+function changedRowCount(rows: DiffRow[] | undefined): number {
+  if (!rows) return 0;
+  return rows.filter((r) => r.kind !== "ctx").length;
 }
 
 function AnimatedReplay({
@@ -217,7 +251,8 @@ function AnimatedReplay({
   corpseVersion,
   trialReportHref,
   facts,
-  sourceFiles,
+  diff,
+  sourceByName,
   onShowEverything,
 }: {
   replay: Replay;
@@ -225,37 +260,68 @@ function AnimatedReplay({
   corpseVersion: string;
   trialReportHref: string;
   facts: RitualFacts;
-  sourceFiles: RitualSourceFile[];
+  diff: DiffSelection;
+  sourceByName: Map<string, RitualSourceFile>;
   onShowEverything: () => void;
 }) {
-  const shares = useMemo(() => actShares(replay), [replay]);
-  const [actIndex, setActIndex] = useState(0);
-  const [progress, setProgress] = useState(0); // 0..1 within the current act
+  // The content-paced schedule at 1x (Requirement 15.10): act lengths follow
+  // CONTENT (function cards, sampled inputs, attacks), not the real run's wall
+  // clock, so the Trial centrepiece is never crushed into a flash. The real
+  // duration of each act is still shown as text inside the act.
+  const primaryRows = diff.primary ? sourceByName.get(diff.primary.file)?.rows : undefined;
+  const schedule = useMemo(
+    () => buildSchedule(replay, changedRowCount(primaryRows)),
+    [replay, primaryRows],
+  );
+
+  // The whole clock is elapsed milliseconds at 1x. Speed is applied by scaling
+  // the schedule, so one monotonic clock drives everything and stepping is just
+  // moving the clock to a beat boundary.
+  const [elapsed, setElapsed] = useState(0); // ms at 1x
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const raf = useRef<number | null>(null);
   const last = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
-  const act = replay.acts[actIndex]!;
-  const actBudget = shares[actIndex]!;
-  const atEnd = actIndex === ACT_ORDER.length - 1 && progress >= 1;
+  const scaled = useMemo(() => scaleSchedule(schedule, speed), [schedule, speed]);
+  // `beatAt` reads the 1x schedule with the 1x elapsed clock.
+  const { beat, beatIndex, within } = beatAt(schedule, elapsed);
+  const atEnd = elapsed >= schedule.totalMs;
+  const actIndex = ACT_ORDER.indexOf(beat.act);
 
-  const goToAct = useCallback((i: number) => {
-    setActIndex(Math.max(0, Math.min(i, ACT_ORDER.length - 1)));
-    setProgress(0);
-    last.current = null;
-  }, []);
+  // Jump to the FIRST CONTENT beat of an act (skipping its title card) so a
+  // rail click or Step/Back while paused shows that act's content immediately,
+  // fully visible, never stuck behind the title overlay (defect 2).
+  const goToAct = useCallback(
+    (i: number) => {
+      const idx = Math.max(0, Math.min(i, ACT_ORDER.length - 1));
+      setElapsed(actFirstContentMs(schedule, ACT_ORDER[idx]!));
+      last.current = null;
+    },
+    [schedule],
+  );
+
+  // Step exactly one beat forward/back (one input, one attack, one function
+  // card), landing on the beat's start (defect 2).
+  const stepBeat = useCallback(
+    (dir: 1 | -1) => {
+      const target = Math.max(0, Math.min(beatIndex + dir, schedule.beats.length - 1));
+      setElapsed(schedule.beats[target]!.startMs);
+      last.current = null;
+    },
+    [beatIndex, schedule],
+  );
 
   const restart = useCallback(() => {
-    setActIndex(0);
-    setProgress(0);
+    setElapsed(0);
     setPlaying(true);
     last.current = null;
   }, []);
 
-  // Drive the clock with requestAnimationFrame; advance progress, roll into the
-  // next act at the end, and stop at the last act.
+  // Drive the clock with requestAnimationFrame. Advance the 1x elapsed clock by
+  // the real frame delta times the speed; stop at the end (do not loop — the
+  // Rise act holds, defect 1).
   useEffect(() => {
     if (!playing) {
       last.current = null;
@@ -265,15 +331,11 @@ function AnimatedReplay({
       if (last.current === null) last.current = now;
       const dt = (now - last.current) * speed;
       last.current = now;
-      setProgress((p) => {
-        const next = p + dt / actBudget;
-        if (next >= 1) {
-          if (actIndex < ACT_ORDER.length - 1) {
-            setActIndex((i) => i + 1);
-            return 0;
-          }
+      setElapsed((e) => {
+        const next = e + dt;
+        if (next >= schedule.totalMs) {
           setPlaying(false);
-          return 1;
+          return schedule.totalMs;
         }
         return next;
       });
@@ -283,11 +345,9 @@ function AnimatedReplay({
     return () => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
     };
-  }, [playing, speed, actBudget, actIndex]);
+  }, [playing, speed, schedule.totalMs]);
 
-  // Keyboard: space play/pause, arrows step acts, r restart. Bound to the
-  // stage region, which is focusable and auto-focused so the shortcuts work
-  // without a click.
+  // Keyboard: space play/pause, arrows step one beat, r restart.
   const onKey = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === " ") {
@@ -295,16 +355,21 @@ function AnimatedReplay({
         setPlaying((v) => !v);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        goToAct(actIndex + 1);
+        stepBeat(1);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        goToAct(actIndex - 1);
+        stepBeat(-1);
       } else if (e.key.toLowerCase() === "r") {
         restart();
       }
     },
-    [actIndex, goToAct, restart],
+    [stepBeat, restart],
   );
+
+  const act = replay.acts[actIndex]!;
+  // The title card shows ONLY on a title beat while playing; a paused jump
+  // lands on a content beat, so the overlay is absent then (defect 2).
+  const showTitle = playing && beat.kind === "title";
 
   return (
     <div
@@ -312,28 +377,35 @@ function AnimatedReplay({
       tabIndex={0}
       onKeyDown={onKey}
       aria-label={`Ritual replay of ${corpseName}@${corpseVersion}`}
+      data-testid="ritual-stage"
+      data-current-act={act.id}
       className={`relative flex min-h-screen flex-col outline-none ${FOCUS}`}
     >
       <TopRail
         replay={replay}
         facts={facts}
+        schedule={schedule}
         corpseName={corpseName}
         corpseVersion={corpseVersion}
         current={actIndex}
-        progress={progress}
+        elapsed={elapsed}
         onSelect={goToAct}
       />
 
-      {/* The stage: one act fills the space between the rails. */}
+      {/* The stage: one act fills the space between the rails, lit per act and
+          set against the shared night scene. */}
       <div className="relative flex-1 overflow-hidden">
         <ActStage
           key={act.id}
           act={act}
           actIndex={actIndex}
-          progress={progress}
+          beat={beat}
+          within={within}
+          showTitle={showTitle}
           replay={replay}
           facts={facts}
-          sourceFiles={sourceFiles}
+          diff={diff}
+          sourceByName={sourceByName}
           trialReportHref={trialReportHref}
         />
       </div>
@@ -343,12 +415,15 @@ function AnimatedReplay({
         speed={speed}
         atEnd={atEnd}
         onPlayPause={() => setPlaying((v) => !v)}
-        onStepBack={() => goToAct(actIndex - 1)}
-        onStep={() => goToAct(actIndex + 1)}
+        onStepBack={() => stepBeat(-1)}
+        onStep={() => stepBeat(1)}
         onSpeed={setSpeed}
         onRestart={restart}
         onShowEverything={onShowEverything}
       />
+      {/* Scale is applied through the schedule; referenced so the memo is not
+          dropped by a future refactor. */}
+      <span className="sr-only">{`paced for readability — ${Math.round(scaled.totalMs / 1000)}s at ${speed}x`}</span>
     </div>
   );
 }
@@ -358,20 +433,30 @@ function AnimatedReplay({
 function TopRail({
   replay,
   facts,
+  schedule,
   corpseName,
   corpseVersion,
   current,
-  progress,
+  elapsed,
   onSelect,
 }: {
   replay: Replay;
   facts: RitualFacts;
+  schedule: PacingSchedule;
   corpseName: string;
   corpseVersion: string;
   current: number;
-  progress: number;
+  elapsed: number;
   onSelect: (i: number) => void;
 }) {
+  // Per-act fill comes from the content schedule, not real time: how far the
+  // 1x elapsed clock has moved through each act's own window.
+  const actWindow = (act: ActId) => {
+    const beats = schedule.beats.filter((b) => b.act === act);
+    const start = beats[0]!.startMs;
+    const end = beats[beats.length - 1]!.startMs + beats[beats.length - 1]!.durationMs;
+    return { start, end };
+  };
   return (
     <div className="sticky top-[49px] z-30 border-b border-sky-4/60 bg-sky-1/85 backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-4 py-3 sm:px-8">
@@ -384,17 +469,29 @@ function TopRail({
           </h1>
           <p className="text-[11px] text-ink-mute sm:text-xs">{provenanceLabel(replay, facts)}</p>
         </div>
+        {/* Say once that the pacing is for readability, not real time
+            (Requirement 15.10, defect 1). */}
+        <p className="mt-0.5 text-[11px] text-ink-mute sm:text-xs">
+          Paced for readability, not real time — each act below shows its real
+          duration.
+        </p>
         <ol className="mt-2 flex gap-1.5" aria-label="Acts">
           {replay.acts.map((a, i) => {
             const state = i < current ? "done" : i === current ? "current" : "todo";
-            const fill = state === "done" ? 1 : state === "current" ? progress : 0;
+            const { start, end } = actWindow(a.id);
+            const fill =
+              state === "done"
+                ? 1
+                : state === "current"
+                  ? Math.max(0, Math.min(1, (elapsed - start) / Math.max(1, end - start)))
+                  : 0;
             return (
               <li key={a.id} className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => onSelect(i)}
                   aria-current={state === "current" ? "step" : undefined}
-                  title={`Act ${i + 1} — ${a.label} · ${formatDuration(a.durationMs)}`}
+                  title={`Act ${i + 1} — ${a.label} · real duration ${formatDuration(a.durationMs)}`}
                   className={`w-full rounded-md border px-2 py-1 text-left transition-colors ${FOCUS} ${
                     state === "current"
                       ? "border-risen-green/70 bg-sky-3"
@@ -517,56 +614,117 @@ function Kbd({ children }: { children: React.ReactNode }) {
 
 // --- the stage: one act at a time ------------------------------------------
 
-/** A full-viewport act with a cross-fade and a short title card. */
+/** Per-act lighting over the shared night scene (defect 4): a tinted radial
+ *  wash plus an edge glow colour. Cold blue for Exhume/Autopsy, amber workshop
+ *  light for Modernize, neutral→red handled inside Trial, green spectral light
+ *  for Rise. aria-hidden; it encodes the act, which the heading already names. */
+const ACT_LIGHT: Record<ActId, { wash: string; label: string }> = {
+  exhume: {
+    wash: "radial-gradient(60% 50% at 50% 30%, rgba(80,130,200,0.14), transparent 70%)",
+    label: "cold blue",
+  },
+  autopsy: {
+    wash: "radial-gradient(60% 50% at 50% 30%, rgba(80,130,200,0.14), transparent 70%)",
+    label: "cold blue",
+  },
+  modernize: {
+    wash: "radial-gradient(60% 55% at 50% 35%, rgba(240,163,94,0.16), transparent 70%)",
+    label: "amber workshop light",
+  },
+  trial: {
+    wash: "radial-gradient(60% 55% at 50% 35%, rgba(150,160,180,0.10), transparent 70%)",
+    label: "neutral",
+  },
+  rise: {
+    wash: "radial-gradient(60% 55% at 50% 40%, rgba(57,255,158,0.16), transparent 70%)",
+    label: "green spectral light",
+  },
+};
+
+/** A full-viewport act set against the night scene, lit per act. The title
+ *  card is a brief auto-play transition only and always dismisses itself. */
 function ActStage({
   act,
   actIndex,
-  progress,
+  beat,
+  within,
+  showTitle,
   replay,
   facts,
-  sourceFiles,
+  diff,
+  sourceByName,
   trialReportHref,
 }: {
   act: ReplayAct;
   actIndex: number;
-  progress: number;
+  beat: Beat;
+  within: number;
+  showTitle: boolean;
   replay: Replay;
   facts: RitualFacts;
-  sourceFiles: RitualSourceFile[];
+  diff: DiffSelection;
+  sourceByName: Map<string, RitualSourceFile>;
   trialReportHref: string;
 }) {
-  // The title card shows for the first slice of the act, then the content
-  // fades up underneath it.
-  const titleOpacity = progress < 0.12 ? 1 : Math.max(0, 1 - (progress - 0.12) / 0.1);
+  const light = ACT_LIGHT[act.id];
+  // The attack phase of the Trial turns the light RED (defect 4).
+  const redLight =
+    act.id === "trial" && (beat.kind === "trial-attack-large" || beat.kind === "trial-attack-rest");
+  const wash = redLight
+    ? "radial-gradient(60% 55% at 50% 40%, rgba(180,60,60,0.22), transparent 70%)"
+    : light.wash;
+
   return (
     <motion.section
       aria-label={`Act ${toRoman(actIndex + 1)} — ${act.label}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="relative mx-auto flex min-h-[calc(100vh-9rem)] max-w-6xl flex-col px-4 py-6 sm:px-8"
+      className="relative min-h-[calc(100vh-9rem)]"
     >
-      <TitleCard index={actIndex} label={act.label} opacity={titleOpacity} />
-      <div className="flex-1">
-        {act.id === "exhume" && <ExhumeAct act={act} facts={facts} progress={progress} />}
-        {act.id === "autopsy" && <AutopsyAct act={act} progress={progress} />}
-        {act.id === "modernize" && (
-          <ModernizeAct act={act} sourceFiles={sourceFiles} progress={progress} />
-        )}
-        {act.id === "trial" && <TrialAct act={act} progress={progress} replay={replay} />}
-        {act.id === "rise" && (
-          <RiseAct act={act} replay={replay} facts={facts} trialReportHref={trialReportHref} />
-        )}
+      {/* Shared night atmosphere behind the stage, dimmed low. */}
+      <NightScene intensity={0.35} />
+      {/* Per-act lighting wash. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[5]" style={{ background: wash }} />
+
+      <div className="relative mx-auto flex min-h-[calc(100vh-9rem)] max-w-6xl flex-col px-4 py-6 sm:px-8">
+        <TitleCard index={actIndex} label={act.label} show={showTitle} within={within} />
+        <div className="flex-1">
+          {act.id === "exhume" && <ExhumeAct act={act} facts={facts} within={beat.kind === "exhume" ? within : 1} />}
+          {act.id === "autopsy" && <AutopsyAct act={act} beat={beat} within={within} />}
+          {act.id === "modernize" && (
+            <ModernizeAct act={act} diff={diff} sourceByName={sourceByName} within={beat.kind === "modernize" ? within : 1} />
+          )}
+          {act.id === "trial" && <TrialAct act={act} beat={beat} within={within} replay={replay} />}
+          {act.id === "rise" && (
+            <RiseAct act={act} replay={replay} facts={facts} trialReportHref={trialReportHref} />
+          )}
+        </div>
       </div>
     </motion.section>
   );
 }
 
-function TitleCard({ index, label, opacity }: { index: number; label: string; opacity: number }) {
-  if (opacity <= 0.02) return null;
+function TitleCard({
+  index,
+  label,
+  show,
+  within,
+}: {
+  index: number;
+  label: string;
+  show: boolean;
+  within: number;
+}) {
+  // Only visible during the title BEAT while auto-playing; it fades itself out
+  // across the beat and is gone once the beat ends (defect 2). A paused jump
+  // never lands on a title beat, so `show` is false and the overlay is absent.
+  if (!show) return null;
+  const opacity = Math.max(0, 1 - within);
   return (
     <div
       aria-hidden="true"
+      data-testid="title-card"
       style={{ opacity }}
       className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-sky-1/80 backdrop-blur-sm"
     >
@@ -608,14 +766,14 @@ function ActHeading({
 function ExhumeAct({
   act,
   facts,
-  progress,
+  within,
 }: {
   act: ReplayAct;
   facts: RitualFacts;
-  progress: number;
+  within: number;
 }) {
   // The coffin rises from the soil as the act plays (transform/opacity only).
-  const rise = Math.min(1, progress / 0.6);
+  const rise = Math.min(1, within / 0.6);
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:items-center">
       <div>
@@ -664,14 +822,31 @@ function FactRow({ term, value }: { term: string; value: string | null }) {
 
 // --- Act II: Autopsy -------------------------------------------------------
 
-function AutopsyAct({ act, progress }: { act: ReplayAct; progress: number }) {
+function AutopsyAct({ act, beat, within }: { act: ReplayAct; beat: Beat; within: number }) {
   const surface = act.events.find((e) => e.type === "coroner-surface") as
     | RitualEventOf<"coroner-surface">
     | undefined;
   const corrections = act.events.filter((e) => e.type === "reconciliation") as RitualEventOf<"reconciliation">[];
   const correctedNames = new Set(corrections.flatMap((r) => r.corrected.map((c) => c.name)));
   const fns = surface?.functions ?? [];
-  const reveal = Math.max(0, Math.ceil(fns.length * clamp01((progress - 0.15) / 0.7)));
+
+  // Reveal one function card per `autopsy-function` beat; once the probe beat
+  // is reached, every card is shown and the probe stamp is lit (defect 1:
+  // pacing is per content, not per real time). A paused jump to this act lands
+  // on the first function beat, so at least one card is visible immediately.
+  let reveal: number;
+  let probeShown: boolean;
+  if (beat.kind === "autopsy-function") {
+    reveal = Math.min(fns.length, beat.index + 1);
+    probeShown = false;
+  } else if (beat.kind === "autopsy-probe") {
+    reveal = fns.length;
+    probeShown = within > 0.15;
+  } else {
+    // Title beat or anything else: show the first card so content is visible.
+    reveal = Math.max(1, Math.min(fns.length, 1));
+    probeShown = false;
+  }
 
   return (
     <div>
@@ -682,13 +857,14 @@ function AutopsyAct({ act, progress }: { act: ReplayAct; progress: number }) {
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Examination cards appear one function at a time. */}
-        <ul className="space-y-3">
+        <ul className="space-y-3" data-testid="autopsy-functions">
           {fns.map((fn, i) => {
             const shown = i < reveal;
             const corrected = correctedNames.has(fn.name);
             return (
               <li
                 key={fn.name}
+                data-testid="autopsy-function-card"
                 style={{
                   transform: shown ? "translateY(0)" : "translateY(8px)",
                   opacity: shown ? 1 : 0.15,
@@ -721,7 +897,10 @@ function AutopsyAct({ act, progress }: { act: ReplayAct; progress: number }) {
         </ul>
 
         {/* The ground-truth probe stamp. */}
-        <div className="rounded-xl border border-sky-4 bg-sky-1/50 p-4">
+        <div
+          className="rounded-xl border border-sky-4 bg-sky-1/50 p-4"
+          style={{ opacity: probeShown ? 1 : 0.2, transition: "opacity .4s ease" }}
+        >
           <p className="font-mono text-xs uppercase tracking-wider text-ink-mute">
             ground-truth probe
           </p>
@@ -766,47 +945,72 @@ function paramSpec(p: unknown): string {
 
 function ModernizeAct({
   act,
-  sourceFiles,
-  progress,
+  diff,
+  sourceByName,
+  within,
 }: {
   act: ReplayAct;
-  sourceFiles: RitualSourceFile[];
-  progress: number;
+  diff: DiffSelection;
+  sourceByName: Map<string, RitualSourceFile>;
+  within: number;
 }) {
   const rounds = act.events.filter((e) => e.type === "necromancer-round") as RitualEventOf<"necromancer-round">[];
   const exorcisms = act.events.filter((e) => e.type === "exorcism") as RitualEventOf<"exorcism">[];
-  // The exorcism is recorded in the trial stage, but when present we surface it
-  // here too as the declared difference the modernization introduced. (Fallback
-  // only — the trial act is its primary home.)
 
-  // Choose the file with the most changes to feature (the behavioural one).
-  const featured = [...sourceFiles].sort(
-    (a, b) => b.stat.added + b.stat.removed - (a.stat.added + a.stat.removed),
-  )[0];
-  const changedRowIndexes = featured
-    ? featured.rows.map((r, i) => (r.kind !== "ctx" ? i : -1)).filter((i) => i >= 0)
+  // The featured diff is the package ENTRY (corpse index.js vs risen index.js),
+  // resolved from `main` — never the necromancer's test.js (defect 3).
+  const primary = diff.primary;
+  const primaryFile = primary ? sourceByName.get(primary.file) : undefined;
+  const changedRowIndexes = primaryFile
+    ? primaryFile.rows.map((r, i) => (r.kind !== "ctx" ? i : -1)).filter((i) => i >= 0)
     : [];
-  const lit = Math.ceil(changedRowIndexes.length * clamp01((progress - 0.2) / 0.7));
+  const lit = Math.ceil(changedRowIndexes.length * clamp01(within));
   const litSet = new Set(changedRowIndexes.slice(0, lit));
 
   return (
     <div>
-      <ActHeading
-        index={2}
-        label="Modernize"
-        durationMs={act.durationMs}
-        note="replay compressed"
-      />
+      <ActHeading index={2} label="Modernize" durationMs={act.durationMs} note="replay paced for readability" />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="min-w-0">
-          {featured ? (
-            <DiffView file={featured} litSet={litSet} />
+          {primaryFile ? (
+            <DiffView file={primaryFile} title={`corpse ${primary!.file} → risen ${primary!.file}`} litSet={litSet} />
           ) : (
             <p className="rounded-xl border border-sky-4 bg-sky-2/60 p-4 text-sm text-ink-mute">
               No corpse source was committed for this record (the license gate
               did not permit it), so no diff can be shown.
             </p>
           )}
+
+          {/* Other changed files below, collapsed. A file that exists only on
+              one side (the necromancer's test.js) is labelled, never presented
+              as the main diff (defect 3). */}
+          {diff.secondary.length > 0 ? (
+            <div className="mt-3 space-y-2">
+              {diff.secondary.map((f) => {
+                const file = sourceByName.get(f.file);
+                if (!file) return null;
+                const originLabel =
+                  f.origin === "added-by-necromancer"
+                    ? "added by the necromancer"
+                    : f.origin === "removed"
+                      ? "removed"
+                      : "secondary diff";
+                return (
+                  <details key={f.file} className="rounded-xl border border-sky-4 bg-sky-2/40">
+                    <summary className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs ${FOCUS}`}>
+                      <span className="font-mono text-ink-dim">{f.file}</span>
+                      <span className="rounded bg-sky-4 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-mute">
+                        {originLabel}
+                      </span>
+                    </summary>
+                    <div className="border-t border-sky-4">
+                      <DiffView file={file} title={`corpse ${f.file} → risen ${f.file}`} litSet={new Set(file.rows.map((_, i) => i))} />
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
         <div className="space-y-4">
           <div className="rounded-xl border border-sky-4 bg-sky-2/60 p-4">
@@ -851,13 +1055,11 @@ function ExorcismNotice({ ex }: { ex: RitualEventOf<"exorcism"> }) {
   );
 }
 
-function DiffView({ file, litSet }: { file: RitualSourceFile; litSet: Set<number> }) {
+function DiffView({ file, title, litSet }: { file: RitualSourceFile; title: string; litSet: Set<number> }) {
   return (
     <div className="overflow-hidden rounded-xl border border-sky-4 bg-sky-0/70">
       <div className="flex items-center justify-between border-b border-sky-4 px-3 py-2">
-        <span className="font-mono text-xs text-ink-dim">
-          corpse → risen · {file.file}
-        </span>
+        <span className="font-mono text-xs text-ink-dim">{title}</span>
         <span className="font-mono text-xs">
           <span className="text-risen-green">+{file.stat.added}</span>{" "}
           <span className="text-edge-dead">−{file.stat.removed}</span>
@@ -902,37 +1104,34 @@ function DiffView({ file, litSet }: { file: RitualSourceFile; litSet: Set<number
 
 function TrialAct({
   act,
-  progress,
+  beat,
+  within,
   replay,
 }: {
   act: ReplayAct;
-  progress: number;
+  beat: Beat;
+  within: number;
   replay: Replay;
 }) {
   const attacks = act.events.filter((e) => e.type === "advisory-attack") as RitualEventOf<"advisory-attack">[];
   const possessions = act.events.filter((e) => e.type === "possession") as RitualEventOf<"possession">[];
   const exorcism = act.events.find((e) => e.type === "exorcism") as RitualEventOf<"exorcism"> | undefined;
 
-  // Phase a) equivalence runs for the first 55% of the act; phase b) the attack
-  // for the rest. When there are no attacks, equivalence fills the whole act.
-  const hasAttacks = attacks.length > 0;
-  const phaseBoundary = hasAttacks ? 0.55 : 1;
-  const inEquivalence = progress < phaseBoundary || !hasAttacks;
-  const equivProgress = clamp01(progress / phaseBoundary);
-  const attackProgress = hasAttacks ? clamp01((progress - phaseBoundary) / (1 - phaseBoundary)) : 0;
+  const inAttack = beat.kind === "trial-attack-large" || beat.kind === "trial-attack-rest";
 
   return (
     <div className="flex min-h-full flex-col">
       <ActHeading index={3} label="Trial" durationMs={act.durationMs} />
-      {inEquivalence ? (
-        <EquivalencePhase act={act} progress={equivProgress} replay={replay} />
-      ) : (
+      {inAttack ? (
         <AttackPhase
           attacks={attacks}
-          progress={attackProgress}
+          beat={beat}
+          within={within}
           possessions={possessions}
           exorcism={exorcism}
         />
+      ) : (
+        <EquivalencePhase act={act} beat={beat} within={within} replay={replay} />
       )}
     </div>
   );
@@ -940,24 +1139,36 @@ function TrialAct({
 
 function EquivalencePhase({
   act,
-  progress,
+  beat,
+  within,
   replay,
 }: {
   act: ReplayAct;
-  progress: number;
+  beat: Beat;
+  within: number;
   replay: Replay;
 }) {
   const groups = trialInputsByFunction(act);
   const stream = groups.flatMap((g) => g.inputs.map((inp) => ({ fn: g.fn, inp })));
-  const shownCount = Math.max(0, Math.min(stream.length, Math.ceil(stream.length * progress)));
+
+  // How many sampled inputs are revealed: one per `trial-input` beat. On a
+  // non-input beat (title, or when jumped to the act) show the first input so
+  // at least one sampled row is visible immediately (defect 2).
+  const shownCount =
+    beat.kind === "trial-input"
+      ? Math.min(stream.length, beat.index + 1)
+      : Math.min(stream.length, 1);
   const shown = stream.slice(0, shownCount);
   const latest = shown[shown.length - 1];
 
   const trueTotal = replay.totals?.inputsRun ?? null;
-  // Counter climbs to the TRUE total, paced by reveal progress.
-  const counter = trueTotal !== null ? Math.round(trueTotal * progress) : shownCount;
+  // The counter eases to the TRUE total (400) across the equivalence phase:
+  // reveal fraction is how far through the sampled stream we are, nudged to the
+  // full total as the last input's beat completes (defect 1).
+  const revealFraction = stream.length > 0 ? (beat.index + within) / stream.length : 1;
+  const counter =
+    trueTotal !== null ? Math.min(trueTotal, Math.round(trueTotal * clamp01(revealFraction))) : shownCount;
 
-  // Per-function progress bars.
   const perFn = groups.map((g) => {
     const total = g.inputs.length;
     const done = shown.filter((s) => s.fn === g.fn).length;
@@ -965,7 +1176,7 @@ function EquivalencePhase({
   });
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col" data-testid="trial-equivalence">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <p className="text-sm text-ink-dim">
           Each sampled real input runs through the corpse and the risen package
@@ -983,14 +1194,14 @@ function EquivalencePhase({
         </p>
       </div>
 
-      {/* Two altars: CORPSE and RISEN, with the latest input flying into both. */}
+      {/* Two stone altars: CORPSE and RISEN, with the latest input on each. */}
       <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2">
-        <Altar side="CORPSE" tone="dead" value={latest ? outcomeText(latest.inp.corpse) : "—"} />
-        <Altar side="RISEN" tone="risen" value={latest ? outcomeText(latest.inp.risen) : "—"} />
+        <Altar side="CORPSE" tone="dead" call={latest ? callText(latest.fn, latest.inp.input) : null} value={latest ? outcomeText(latest.inp.corpse) : "—"} />
+        <Altar side="RISEN" tone="risen" call={latest ? callText(latest.fn, latest.inp.input) : null} value={latest ? outcomeText(latest.inp.risen) : "—"} />
       </div>
 
       {latest ? (
-        <div className="mt-4 flex items-center justify-center gap-3">
+        <div className="mt-4 flex items-center justify-center gap-3" data-testid="trial-input-row">
           <span className="font-mono text-sm text-ink-dim">{callText(latest.fn, latest.inp.input)}</span>
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
@@ -1026,13 +1237,24 @@ function EquivalencePhase({
   );
 }
 
-function Altar({ side, tone, value }: { side: string; tone: "dead" | "risen"; value: string }) {
+/** A trial panel styled as a stone altar, reusing the tombstone stone face and
+ *  plinth so the CORPSE and RISEN panels read as two altars, not table columns
+ *  (defect 4). */
+function Altar({
+  side,
+  tone,
+  call,
+  value,
+}: {
+  side: string;
+  tone: "dead" | "risen";
+  call: string | null;
+  value: string;
+}) {
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-2xl border-2 p-6 ${
-        tone === "risen"
-          ? "border-risen-green/40 bg-risen-green/5"
-          : "border-edge-dead/40 bg-edge-dead/5"
+      className={`relative flex flex-col items-center rounded-t-2xl border-2 border-b-0 bg-stone-face/90 p-6 shadow-stone ${
+        tone === "risen" ? "border-risen-green/40" : "border-edge-dead/40"
       }`}
     >
       <p
@@ -1042,31 +1264,48 @@ function Altar({ side, tone, value }: { side: string; tone: "dead" | "risen"; va
       >
         {side}
       </p>
-      <p className="mt-3 max-w-full break-words text-center font-mono text-sm text-ink-dim">
-        {value}
-      </p>
+      {call ? <p className="mt-2 break-words text-center font-mono text-xs text-ink-mute">{call}</p> : null}
+      <p className="mt-3 max-w-full break-words text-center font-mono text-sm text-ink-dim">{value}</p>
+      {/* Stone plinth the altar stands on. */}
+      <span aria-hidden="true" className="absolute inset-x-[-6%] bottom-[-10px] h-3 rounded-b-md bg-stone-plinth" />
     </div>
   );
 }
 
 function AttackPhase({
   attacks,
-  progress,
+  beat,
+  within,
   possessions,
   exorcism,
 }: {
   attacks: RitualEventOf<"advisory-attack">[];
-  progress: number;
+  beat: Beat;
+  within: number;
   possessions: RitualEventOf<"possession">[];
   exorcism: RitualEventOf<"exorcism"> | undefined;
 }) {
   const advisoryId = attacks[0]?.id ?? "advisory";
-  // Attacks where the risen result matched the upstream fix exactly.
   const matchedFix = attacks.filter(
     (a) => a.upstream !== null && outcomeEquals(a.risen as LooseOutcome, a.upstream as LooseOutcome),
   ).length;
 
-  const shownCount = Math.max(1, Math.min(attacks.length, Math.ceil(attacks.length * progress)));
+  // The first few attacks are shown large, one per `trial-attack-large` beat;
+  // the remaining attacks are counted quickly on the single `trial-attack-rest`
+  // beat, the shown count easing to the true total (defect 1).
+  const largeCount = attacks.filter((_, i) => i < 6).length; // up to 6
+  let shownCount: number;
+  if (beat.kind === "trial-attack-large") {
+    shownCount = Math.min(attacks.length, beat.index + 1);
+  } else {
+    // 'rest' beat: climb from the large count to the full total.
+    shownCount = Math.min(
+      attacks.length,
+      Math.max(largeCount, Math.round(largeCount + (attacks.length - largeCount) * clamp01(within))),
+    );
+  }
+  shownCount = Math.max(1, shownCount);
+
   const latest = attacks[shownCount - 1]!;
   const matchedSoFar = attacks
     .slice(0, shownCount)
@@ -1076,10 +1315,13 @@ function AttackPhase({
     latest.upstream !== null && outcomeEquals(latest.risen as LooseOutcome, latest.upstream as LooseOutcome);
 
   return (
-    <div className="-mx-4 flex flex-1 flex-col rounded-2xl border-2 border-edge-dead/50 bg-edge-dead/10 p-5 sm:-mx-8">
+    <div
+      data-testid="trial-attack"
+      className="-mx-4 flex flex-1 flex-col rounded-2xl border-2 border-edge-dead/50 bg-edge-dead/10 p-5 sm:-mx-8"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-display text-xl font-bold text-edge-dead">
-          The attack · <span className="font-mono text-base">{advisoryId}</span>
+          The attack · <span className="font-mono text-base" data-testid="advisory-id">{advisoryId}</span>
         </p>
         <p className="font-mono text-sm text-ink-dim">
           <span className="text-risen-green">{matchedSoFar}</span> matched the fix of{" "}
@@ -1268,7 +1510,8 @@ function StaticDocument({
   corpseVersion,
   trialReportHref,
   facts,
-  sourceFiles,
+  diff,
+  sourceByName,
   showEverything,
   onPlay,
 }: {
@@ -1277,18 +1520,26 @@ function StaticDocument({
   corpseVersion: string;
   trialReportHref: string;
   facts: RitualFacts;
-  sourceFiles: RitualSourceFile[];
+  diff: DiffSelection;
+  sourceByName: Map<string, RitualSourceFile>;
   showEverything: boolean;
   onPlay: () => void;
 }) {
-  const featured = [...sourceFiles].sort(
-    (a, b) => b.stat.added + b.stat.removed - (a.stat.added + a.stat.removed),
-  )[0];
   const trialAct = replay.acts.find((a) => a.id === "trial");
   const attacks = (trialAct?.events.filter((e) => e.type === "advisory-attack") ?? []) as RitualEventOf<"advisory-attack">[];
   const matchedFix = attacks.filter(
     (a) => a.upstream !== null && outcomeEquals(a.risen as LooseOutcome, a.upstream as LooseOutcome),
   ).length;
+
+  // A terminal beat per act so every card, line, and stamp is fully shown in
+  // the static document (Requirement 15.9 — a readable, fully-visible timeline).
+  const doneBeat = (act: ActId, kind: Beat["kind"]): Beat => ({
+    act,
+    kind,
+    index: 999,
+    startMs: 0,
+    durationMs: 1,
+  });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
@@ -1300,6 +1551,9 @@ function StaticDocument({
           </span>
         </h1>
         <p className="mt-1 text-sm text-ink-mute">{provenanceLabel(replay, facts)}</p>
+        <p className="mt-1 text-sm text-ink-mute">
+          Paced for readability, not real time — each act shows its real duration.
+        </p>
         {showEverything ? (
           <button
             type="button"
@@ -1314,9 +1568,11 @@ function StaticDocument({
       <div className="space-y-10">
         {replay.acts.map((act, i) => (
           <section key={act.id} aria-label={`${toRoman(i + 1)}. ${act.label}`}>
-            {act.id === "exhume" && <ExhumeAct act={act} facts={facts} progress={1} />}
-            {act.id === "autopsy" && <AutopsyAct act={act} progress={1} />}
-            {act.id === "modernize" && <ModernizeAct act={act} sourceFiles={sourceFiles} progress={1} />}
+            {act.id === "exhume" && <ExhumeAct act={act} facts={facts} within={1} />}
+            {act.id === "autopsy" && <AutopsyAct act={act} beat={doneBeat("autopsy", "autopsy-probe")} within={1} />}
+            {act.id === "modernize" && (
+              <ModernizeAct act={act} diff={diff} sourceByName={sourceByName} within={1} />
+            )}
             {act.id === "trial" && (
               <StaticTrial act={act} replay={replay} attacks={attacks} matchedFix={matchedFix} />
             )}
@@ -1327,8 +1583,8 @@ function StaticDocument({
         ))}
       </div>
 
-      {/* Keep the featured file referenced even when trial has no attacks. */}
-      <span className="sr-only">{featured ? featured.file : "no diff"}</span>
+      {/* Keep the featured diff referenced even when trial has no attacks. */}
+      <span className="sr-only">{diff.primary ? diff.primary.file : "no diff"}</span>
     </div>
   );
 }
