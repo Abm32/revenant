@@ -406,3 +406,17 @@ A strengthened trial is only useful if the resurrections already produced can be
 7. THE SYSTEM SHALL NOT, in retrial mode, run `npm publish`, open a pull request, or hand-edit any committed crypt record; the retrial writes its record only through the worker's `writeCryptRecord`/`writeRitualLog` path, exactly as a normal run does.
 8. WHEN `--retrial` is passed AND `<dir>` holds the worker-written `advisories-input.json` THE SYSTEM SHALL use those advisory records, SHALL take the oracle version from the exhumed upstream package's own `package.json`, and SHALL take the corpse license from the corpse's own `package.json` through the normal license gate, so nothing in the record is invented.
 9. WHEN `--retrial` is passed AND `<dir>` holds the ritual log of the run that produced the pair THE SYSTEM SHALL carry that log's events before its first trial stage forward unchanged and append the retrial's own events after them with non-decreasing times, so the replay still shows the real exhume, autopsy and necromancer steps.
+
+### Requirement 20: Repair rejected witnesses instead of ending possessed
+
+**User story:** As the operator, I want a resurrection whose security fix is real but whose declared witnesses are wrong to be sent back to the necromancer, so that a mistake in the evidence does not waste a correct fix.
+
+The `minimist@0.0.8` and `deep-extend@0.4.2` runs each produced a correct fix and were still recorded possessed: the necromancer declared witnesses as a bare argument (`["--__proto__.x=1"]` for a function that takes one array) or declared witnesses that change nothing observable. The trial was right to reject them. The repair loop, however, only fed back drift, so the run ended there.
+
+#### Acceptance criteria
+
+1. WHEN a trial round reports one or more rejected witnesses THE SYSTEM SHALL run a further necromancer round, within the existing bound on repair rounds, even when the round reports no possession.
+2. WHEN a necromancer round is run to repair witnesses THE SYSTEM SHALL write every rejected witness, with its function, input and reason, to `witness-repair-input.json` in the working directory, and SHALL instruct the necromancer to correct or remove each one without weakening the fix or widening a predicate.
+3. THE SYSTEM SHALL state in the necromancer's instructions that a witness is the complete argument list of one call, applied as `fn(...witness)`, and that the trial also compares side effects on built-in prototypes.
+4. WHEN a round has no drift THE SYSTEM SHALL NOT leave a `repair-input.json` from an earlier round in the working directory, and likewise for `witness-repair-input.json` when a round has no rejected witness.
+5. WHEN rejected witnesses remain after the last permitted round THE SYSTEM SHALL record the resurrection as possessed, exactly as before; a rejected witness is never dropped by the worker and the witness check is never relaxed.

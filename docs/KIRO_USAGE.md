@@ -8,15 +8,15 @@ Live app: https://revenant-fawn.vercel.app
 
 | Kiro feature | Where | What it did |
 |---|---|---|
-| Specs | `.kiro/specs/revenant-core`, `.kiro/specs/revenant-hardening` | 2 specs, 34 correctness properties, every task merged as its own pull request |
+| Specs | `.kiro/specs/revenant-core`, `.kiro/specs/revenant-hardening` | 2 specs, 40 correctness properties, every task merged as its own pull request |
 | Steering | `.kiro/steering/` (5 files) | Vocabulary, stack, file layout, test rules, git rules that every session reads first |
 | Custom agents | `.kiro/agents/coroner.json`, `necromancer.json` | Run inside the product to autopsy and raise dead packages |
 | Kiro CLI headless | `scripts/kiro-task.sh`, `src/worker/run-kiro.ts` | Built the project task by task; drives each resurrection |
 | Hooks | `.kiro/hooks/` (4 files) | Tests on save, spec traceability, data-source contract, guard on outward actions |
 | MCP | `.kiro/settings/mcp.json`, `src/mcp/` | Kiro consumed context7 and fetch; Revenant ships its own MCP server that Kiro can call |
-| Property-based testing | 33 `*.property.test.ts` files | Each design property is one fast-check test, tagged with its property number |
+| Property-based testing | 38 `*.property.test.ts` files | Each design property is one fast-check test, tagged with its property number |
 
-Numbers at the time of writing: 220 commits, 32 merged pull requests, 399 tests across 71 files, 3 real resurrections in `crypt/`, about 485 Kiro credits.
+Numbers at the time of writing: 291 commits, 41 merged pull requests, 575 tests across 92 files, 3 real resurrections in `crypt/`, all three published to npm. Kiro's monthly request allowance was used up on 15 November; see "Where Kiro stopped" below.
 
 ## Spec-driven development
 
@@ -24,13 +24,13 @@ The whole project was built from specs, not from chat.
 
 **`revenant-core`** holds 10 requirements in EARS form, a design with 14 correctness properties, and 14 tasks. We wrote the requirements and design first, in Kiro's spec format, then handed Kiro one task at a time.
 
-**`revenant-hardening`** was written by Kiro itself. After the first real resurrection verified only 2 of 4 functions, we gave Kiro the four observed weaknesses (the coroner misreading the API surface, a plain interface, stale dependencies, a single resurrection) and asked for requirements, design and tasks. It produced 13 requirements, 20 correctness properties of its own, and 15 tasks, and then implemented them.
+**`revenant-hardening`** was written by Kiro itself. After the first real resurrection verified only 2 of 4 functions, we gave Kiro the four observed weaknesses (the coroner misreading the API surface, a plain interface, stale dependencies, a single resurrection) and asked for requirements, design and tasks. It produced 13 requirements, 20 correctness properties of its own, and 15 tasks, and then implemented them. The spec has kept growing as real runs exposed new weaknesses: it now holds 20 requirements, 26 properties and 22 tasks.
 
 What the spec structure bought us:
 
 - **Properties became tests one to one.** The design states properties such as "unknown never condemns" (a data source that fails must never make a verdict worse). Each has exactly one fast-check test carrying the comment `// Feature: <spec>, Property N: <title>`, so a reviewer can go from a sentence in `design.md` to the test that enforces it.
 - **A property test found a real bug the examples missed.** After a dependency upgrade, the severity property failed about once in fourteen runs: fast-check had generated an invalid date as the scan time. Kiro did not loosen the test. It added an acceptance criterion defining behaviour for an invalid scan time, added Property 14 to the core design, and fixed the verdict engine (PR #24).
-- **Bugs were fixed spec first.** When alive packages were found engraved with a death cross, the fix began as Requirement 12 and Property 19 of the hardening spec, then code (PR #31). The spec stayed the source of truth through 32 pull requests.
+- **Bugs were fixed spec first.** When alive packages were found engraved with a death cross, the fix began as Requirement 12 and Property 19 of the hardening spec, then code (PR #31). The spec stayed the source of truth through 41 pull requests.
 - **Traceability.** Every task branch ends in a commit with a `Spec-Task:` trailer, and each task is one pull request.
 
 Compared with free-form prompting, the spec made long unattended runs possible. A task prompt could be four lines, because the acceptance criteria, contracts and properties were already on disk for Kiro to read.
@@ -106,11 +106,20 @@ Two episodes are worth recording because they shaped the product.
 1. **A false "no applicable advisories".** The first record for `querystringify@0.0.4` claimed no advisory applied. The package has a known prototype-override advisory. The pipeline had never passed advisory data to the agent, and the agent had filled the gap with a guess. We specified advisory accounting: the worker fetches advisories itself and the record must account for each one.
 2. **A false "fixed".** The next record said the advisory was fixed, while `parse('toString=pwned').toString` still returned `'pwned'`. We specified the upstream-fix oracle: generate attack inputs where the corpse and the first fixed upstream version disagree, and require the risen package to side with the fix.
 
-Both were found by running the risen package by hand, and both were fixed by Kiro from a new spec requirement. The lesson we took: an agent's claim about its own work is a hypothesis, and the product's job is to test it.
+3. **A real fix judged a failure.** Raising `minimist@0.0.8` and `deep-extend@0.4.2`, both prototype-pollution advisories, ended possessed although the fixes were correct. The trial compared only return values and thrown errors, and prototype pollution is a side effect on shared built-ins: the corpse returned the same value and quietly changed `Object.prototype`. We specified side-effect observation (Requirement 18): every call's outcome now records what it changed on the built-in prototypes, and that is part of every comparison. Re-judged under the stricter trial, the remaining failures were the agent's own evidence: witnesses written in the wrong shape, or witnesses that changed nothing. Requirement 20 sends rejected witnesses back to the necromancer rather than ending the run.
+
+All three were found by running the risen package by hand, and each was fixed from a new spec requirement. The lesson we took: an agent's claim about its own work is a hypothesis, and the product's job is to test it.
+
+## Where Kiro stopped
+
+Kiro's monthly request allowance ran out on 15 November, in the middle of the side-effect task. The first four commits of that pull request (spec, trial change, tests, interface) are Kiro's. The rest of it, and the witness-repair change that followed, were written by hand from the same spec, through the same gate. Pull request #40 says so in its description. Because a resurrection is itself a Kiro session, `minimist` and `deep-extend` wait for the allowance to reset before their repair round can run; their records are not in the crypt, and nothing about them was edited by hand.
+
+Two failures in the product's own use of Kiro are also worth recording. The necromancer spent a whole 20-minute budget writing its own fuzzers, and when the timeout fired only the top process was killed while the session ran on for over two hours. Requirement 17 fixed both: the agent is told the trial is the judge, and a timeout now kills the whole process group.
 
 ## Honest limits
 
 - The upstream-fix oracle needs an upstream version that fixed the advisory. Where none exists, the advisory stays open and the record is not publishable.
 - When upstream carries unrelated changes on the same inputs, an attack input counts as fixed if the risen output differs from both the corpse and upstream. That is weaker than exact agreement, so advisory fixes are still spot-checked by hand.
 - Resurrections run locally with `kiro-cli`; the deployed site scans, shows verdicts and serves the trial reports of packages already in the crypt.
-- Nothing has been published to npm, and no pull request has been opened against a third-party repository. Both are opt-in flags that have never been used.
+- The three risen packages are published as `@abhimanyurb/querystringify@0.0.4`, `@abhimanyurb/querystring@0.2.1` and `@abhimanyurb/flatten@1.0.3`, through a separate publish-only command that is a dry run by default. Kiro never runs it. No pull request has been opened against a third-party repository.
+- Side-effect observation covers `Object.prototype`, `Array.prototype`, `Function.prototype`, `String.prototype` and `Object`. Other side effects (files, network, other globals) are not observed.

@@ -38,7 +38,7 @@ import type { Known } from "../lib/types";
 import { prepareScratchAgents } from "./agents";
 import { autopsy } from "./autopsy";
 import { exhume, type FetchLike } from "./exhume";
-import { modernize, ADVISORIES_INPUT_FILE, MAX_REPAIR_ROUNDS, readExorcisms, readAndValidateAccounting, type DriftCounterexample, type OracleSourceRef } from "./modernize";
+import { modernize, repairPlan, ADVISORIES_INPUT_FILE, MAX_REPAIR_ROUNDS, readExorcisms, readAndValidateAccounting, type DriftCounterexample, type OracleSourceRef } from "./modernize";
 import { probeExports } from "../lib/trial/exports";
 import { parseSurface } from "../lib/trial/surface";
 import { rise, writeCryptRecord, writeRitualLog, type CryptRecord, type RiseFlags } from "./rise";
@@ -345,15 +345,13 @@ export async function runResurrection(
     let trialResult: TrialResult | undefined;
 
     for (let round = 0; round <= MAX_REPAIR_ROUNDS; round++) {
-      const repair: DriftCounterexample[] =
+      // What the previous trial round asks the necromancer to repair: drift
+      // (Requirement 13.4) and rejected witnesses (Requirement 20).
+      const plan =
         round === 0 || !trialResult
-          ? []
-          : trialResult.possessions.map((p) => ({
-              fn: p.fn,
-              input: p.input,
-              corpse: p.corpse.kind === "return" ? p.corpse.value : null,
-              risen: p.risen.kind === "return" ? p.risen.value : null,
-            }));
+          ? { drift: [], witnesses: [] }
+          : repairPlan(trialResult);
+      const repair: DriftCounterexample[] = plan.drift;
 
       recorder.necromancerRound(round, round === 0 ? "modernize" : "repair");
 
@@ -364,6 +362,7 @@ export async function runResurrection(
             ? { timeoutMs: args.modernizeTimeoutMs }
             : {}),
           ...(repair.length > 0 ? { repair } : {}),
+          ...(plan.witnesses.length > 0 ? { witnessRepair: plan.witnesses } : {}),
         }),
       );
       risenDir = modernizeResult.risenDir;
@@ -402,8 +401,8 @@ export async function runResurrection(
         trialResult.possessions.map((p) => ({ fn: p.fn, input: p.input })),
       );
 
-      // Clean trial (no possessions): nothing to repair, stop here.
-      if (trialResult.possessions.length === 0) break;
+      // Clean trial (no possessions, no rejected witness): nothing to repair.
+      if (!repairPlan(trialResult).needed) break;
       // Possessions remain and the repair budget is exhausted: leave the
       // result as-is; `resurrectionStatus` records it possessed.
     }
