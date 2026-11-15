@@ -1,0 +1,567 @@
+// Example tests for the publish-risen pure core (revenant-hardening task 17.1).
+// See .kiro/specs/revenant-hardening/requirements.md Requirement 16.
+//
+// These tests exercise every gate and helper with plain data. No test reaches
+// the registry and no test runs `npm publish`; the orchestration test uses a
+// fake spawner.
+
+import { describe, expect, it } from "vitest";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Spawner, SpawnResult } from "./types";
+import {
+  PUBLISH_ALLOWLIST,
+  outcomesAgree,
+  packAllowed,
+  parsePublishArgs,
+  parseTarget,
+  publishGates,
+  publishRisen,
+  resolveScope,
+  scopedName,
+  scopedNameWithVersion,
+  smokeMismatches,
+  stagedManifest,
+  stagedReadme,
+  type PublishGateInput,
+  type PublishRecordView,
+  type SmokeSample,
+} from "./publish";
+
+function record(overrides: Partial<PublishRecordView> = {}): PublishRecordView {
+  return {
+    corpse: { name: "querystringify", version: "0.0.4" },
+    risen: { source: "crypt/querystringify@0.0.4/risen", publishedAs: null },
+    status: "risen",
+    trial: {
+      functionsVerified: 2,
+      functionsUnverified: 0,
+      inputsRun: 400,
+      possessions: [],
+      exorcisms: [{ fn: "parse" }],
+    },
+    ...overrides,
+  };
+}
+
+function gateInput(overrides: Partial<PublishGateInput> = {}): PublishGateInput {
+  return {
+    record: record(),
+    corpseLicense: "MIT",
+    licensePresent: true,
+    ritualTotals: {
+      functionsVerified: 2,
+      functionsUnverified: 0,
+      inputsRun: 400,
+      possessions: 0,
+      exorcisms: 1,
+    },
+    alreadyOnRegistry: false,
+    ...overrides,
+  };
+}
+
+describe("scopedName", () => {
+  it("scopes an unscoped corpse name", () => {
+    expect(scopedName("@abhimanyurb", "querystringify")).toBe("@abhimanyurb/querystringify");
+  });
+  it("strips an existing scope and re-scopes", () => {
+    expect(scopedName("@me", "@old/pkg")).toBe("@me/pkg");
+  });
+  it("refuses an empty, unprefixed, or slashed scope", () => {
+    expect(() => scopedName("", "p")).toThrow();
+    expect(() => scopedName("me", "p")).toThrow();
+    expect(() => scopedName("@me/x", "p")).toThrow();
+  });
+  it("never yields the unscoped corpse name", () => {
+    const n = scopedName("@me", "querystringify");
+    expect(n).not.toBe("querystringify");
+    expect(n.startsWith("@me/")).toBe(true);
+  });
+  it("appends the version", () => {
+    expect(scopedNameWithVersion("@me", "flatten", "1.0.3")).toBe("@me/flatten@1.0.3");
+  });
+});
+
+describe("resolveScope", () => {
+  it("prefers the flag", () => {
+    expect(resolveScope("@flag", { NPM_SCOPE: "@env" })).toBe("@flag");
+  });
+  it("falls back to NPM_SCOPE", () => {
+    expect(resolveScope(null, { NPM_SCOPE: "@env" })).toBe("@env");
+  });
+  it("is null when neither is set", () => {
+    expect(resolveScope(null, {})).toBeNull();
+    expect(resolveScope("  ", {})).toBeNull();
+  });
+});
+
+describe("publishGates", () => {
+  it("allows a clean risen record with every gate satisfied", () => {
+    const r = publishGates(gateInput());
+    expect(r.allowed).toBe(true);
+    expect(r.refusals).toEqual([]);
+  });
+
+  it("refuses a possessed record", () => {
+    const r = publishGates(gateInput({ record: record({ status: "possessed" }) }));
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/possessed|not 'risen'|refuses/);
+  });
+
+  it("refuses an open-advisory record", () => {
+    const r = publishGates(gateInput({ record: record({ status: "open-advisory" }) }));
+    expect(r.allowed).toBe(false);
+  });
+
+  it("refuses a non-permissive license", () => {
+    const r = publishGates(gateInput({ corpseLicense: "GPL-3.0" }));
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/does not permit redistribution/);
+  });
+
+  it("refuses a missing LICENSE file", () => {
+    const r = publishGates(gateInput({ licensePresent: false }));
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/no LICENSE file/);
+  });
+
+  it("refuses when the ritual totals disagree with the record", () => {
+    const r = publishGates(
+      gateInput({
+        ritualTotals: {
+          functionsVerified: 2,
+          functionsUnverified: 0,
+          inputsRun: 999,
+          possessions: 0,
+          exorcisms: 1,
+        },
+      }),
+    );
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/ritual totals disagree/);
+  });
+
+  it("refuses a missing ritual log", () => {
+    const r = publishGates(gateInput({ ritualTotals: null }));
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/ritual.json is missing/);
+  });
+
+  it("refuses a record already published", () => {
+    const r = publishGates(
+      gateInput({ record: record({ risen: { source: "x", publishedAs: "@me/q@0.0.4" } }) }),
+    );
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/already published/);
+  });
+
+  it("refuses when the name is already on the registry", () => {
+    const r = publishGates(gateInput({ alreadyOnRegistry: true }));
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/already present on the registry/);
+  });
+
+  it("refuses when the registry could not be reached", () => {
+    const r = publishGates(gateInput({ alreadyOnRegistry: null }));
+    expect(r.allowed).toBe(false);
+    expect(r.refusals.join(" ")).toMatch(/could not reach the registry/);
+  });
+});
+
+describe("stagedManifest", () => {
+  const manifest = stagedManifest(
+    "@me",
+    { name: "querystringify", version: "0.0.4" },
+    { author: "Arnout Kazemier", license: "MIT", keywords: ["qs"], description: "d" },
+    "git+https://github.com/Abm32/revenant.git",
+    {
+      corpse: { name: "querystringify", version: "0.0.4" },
+      seed: 42,
+      kiroCliVersion: "kiro-cli 2.0.1",
+      inputsRun: 400,
+      functionsVerified: 2,
+      advisoriesFixed: 1,
+      trialReportUrl: "https://example/trial",
+    },
+  );
+
+  it("uses the scoped name and corpse version", () => {
+    expect(manifest.name).toBe("@me/querystringify");
+    expect(manifest.version).toBe("0.0.4");
+  });
+  it("preserves author, license, keywords, description", () => {
+    expect(manifest.author).toBe("Arnout Kazemier");
+    expect(manifest.license).toBe("MIT");
+    expect(manifest.keywords).toEqual(["qs"]);
+    expect(manifest.description).toBe("d");
+  });
+  it("points repository at this repo with the crypt directory", () => {
+    expect(manifest.repository).toMatchObject({
+      directory: "crypt/querystringify@0.0.4/risen",
+    });
+  });
+  it("sets public publishConfig and a files allowlist excluding test.js", () => {
+    expect(manifest.publishConfig).toEqual({ access: "public" });
+    expect(manifest.files).not.toContain("test.js");
+    expect(manifest.files).toContain("index.js");
+  });
+  it("records provenance under revenant", () => {
+    expect(manifest.revenant).toMatchObject({
+      seed: 42,
+      inputsRun: 400,
+      functionsVerified: 2,
+      advisoriesFixed: 1,
+    });
+  });
+});
+
+describe("stagedReadme", () => {
+  const readme = stagedReadme({
+    scope: "@me",
+    corpse: { name: "querystringify", version: "0.0.4" },
+    originalAuthor: "Arnout Kazemier",
+    license: "MIT",
+    inputsRun: 400,
+    functionsVerified: 2,
+    functionsUnverified: 0,
+    advisoriesFixed: 1,
+    advisoriesHow: "checked against the upstream fix",
+    exorcisms: [{ fn: "parse", reason: "proto guard" }],
+    ritualUrl: "https://example/ritual",
+    trialReportUrl: "https://example/trial",
+  });
+
+  it("states it is not affiliated with the original authors", () => {
+    expect(readme).toMatch(/not affiliated with the original authors/i);
+  });
+  it("credits the original author and license", () => {
+    expect(readme).toContain("Arnout Kazemier");
+    expect(readme).toContain("MIT");
+  });
+  it("shows the version-pinned overrides snippet", () => {
+    expect(readme).toContain("npm:@me/querystringify@0.0.4");
+  });
+  it("lists the declared exorcisms and links", () => {
+    expect(readme).toContain("proto guard");
+    expect(readme).toContain("https://example/ritual");
+    expect(readme).toContain("https://example/trial");
+  });
+});
+
+describe("packAllowed", () => {
+  it("allows exactly the allowlist", () => {
+    const r = packAllowed(PUBLISH_ALLOWLIST.map((f) => `package/${f}`));
+    expect(r.allowed).toBe(true);
+    expect(r.offenders).toEqual([]);
+  });
+  it("refuses a non-allowlisted file like test.js", () => {
+    const r = packAllowed(["package/index.js", "package/test.js"]);
+    expect(r.allowed).toBe(false);
+    expect(r.offenders).toContain("test.js");
+  });
+});
+
+describe("outcomesAgree / smokeMismatches", () => {
+  it("agrees on deeply-equal return values", () => {
+    expect(outcomesAgree({ kind: "return", value: { a: 1 } }, { kind: "return", value: { a: 1 } })).toBe(true);
+  });
+  it("disagrees on different values or kinds", () => {
+    expect(outcomesAgree({ kind: "return", value: 1 }, { kind: "return", value: 2 })).toBe(false);
+    expect(outcomesAgree({ kind: "return", value: 1 }, { kind: "throw", errorClass: "E" })).toBe(false);
+  });
+  it("reports only the mismatching samples", () => {
+    const samples: SmokeSample[] = [
+      { fn: "a", input: [], recorded: { kind: "return", value: 1 }, observed: { kind: "return", value: 1 } },
+      { fn: "b", input: [], recorded: { kind: "return", value: 1 }, observed: { kind: "return", value: 2 } },
+    ];
+    const bad = smokeMismatches(samples);
+    expect(bad).toHaveLength(1);
+    expect(bad[0]!.fn).toBe("b");
+  });
+});
+
+describe("parseTarget / parsePublishArgs", () => {
+  it("splits name@version on the last @", () => {
+    expect(parseTarget("querystringify@0.0.4")).toEqual({ name: "querystringify", version: "0.0.4" });
+    expect(parseTarget("@scope/pkg@1.2.3")).toEqual({ name: "@scope/pkg", version: "1.2.3" });
+  });
+  it("defaults to a dry run and reads --scope/--execute", () => {
+    const a = parsePublishArgs(["flatten@1.0.3", "--scope", "@me"]);
+    expect(a).toEqual({ target: "flatten@1.0.3", scope: "@me", execute: false });
+    const b = parsePublishArgs(["flatten@1.0.3", "--scope=@me", "--execute"]);
+    expect(b.execute).toBe(true);
+    expect(b.scope).toBe("@me");
+  });
+  it("throws without a target", () => {
+    expect(() => parsePublishArgs(["--scope", "@me"])).toThrow(/missing target/);
+  });
+});
+
+describe("publishRisen orchestration (dry run, fake spawner)", () => {
+  function ok(stdout = ""): SpawnResult {
+    return { code: 0, signal: null, stdout, stderr: "", timedOut: false };
+  }
+
+  /** Build a minimal crypt fixture: record.json, ritual.json, risen/ dir. */
+  function fixture(): { repoRoot: string; cryptDir: string } {
+    const repoRoot = mkdtempSync(join(tmpdir(), "revenant-publish-"));
+    const cryptDir = join(repoRoot, "crypt", "flatten@1.0.3");
+    const risen = join(cryptDir, "risen");
+    mkdirSync(risen, { recursive: true });
+    writeFileSync(
+      join(risen, "package.json"),
+      JSON.stringify({ name: "flatten", version: "1.0.3", license: "MIT", main: "index.js", author: "Josh" }),
+    );
+    writeFileSync(join(risen, "index.js"), "module.exports = function () { return []; };\n");
+    writeFileSync(join(risen, "LICENSE"), "MIT License\n");
+    const trial = {
+      seed: 42,
+      isolation: "child-process",
+      functionsVerified: 1,
+      functionsUnverified: 0,
+      inputsRun: 200,
+      possessions: [],
+      exorcisms: [],
+      unverifiedSurface: [],
+      groundTruthExports: [{ name: "default", arity: 1 }],
+    };
+    writeFileSync(
+      join(cryptDir, "record.json"),
+      JSON.stringify({
+        corpse: { name: "flatten", version: "1.0.3" },
+        risen: { source: "crypt/flatten@1.0.3/risen", publishedAs: null },
+        status: "risen",
+        stages: [],
+        trial,
+        kiroCliVersion: "kiro-cli 2.0.1",
+      }),
+    );
+    writeFileSync(
+      join(cryptDir, "ritual.json"),
+      JSON.stringify([
+        { type: "run-started", t: 0, corpse: { name: "flatten", version: "1.0.3" }, seed: 42 },
+        {
+          type: "trial-input",
+          t: 1,
+          fn: "default",
+          index: 0,
+          input: [[1, [2]]],
+          corpse: { kind: "return", value: [1, 2] },
+          risen: { kind: "return", value: [1, 2] },
+          agree: true,
+        },
+        {
+          type: "run-finished",
+          t: 2,
+          status: "risen",
+          seed: 42,
+          kiroCliVersion: "kiro-cli 2.0.1",
+          sampled: false,
+          totals: {
+            functionsVerified: 1,
+            functionsUnverified: 0,
+            inputsRun: 200,
+            possessions: 0,
+            exorcisms: 0,
+            advisories: 0,
+          },
+        },
+      ]),
+    );
+    return { repoRoot, cryptDir };
+  }
+
+  /** A fake spawner: npm view -> 404 (not taken); pack --dry-run/pack -> an
+   *  allowlisted file list; install -> ok; node smoke runner -> the recorded
+   *  outcome; npm publish -> MUST NOT be called on a dry run. */
+  function fakeSpawner(onPublish: () => void): Spawner {
+    return async (command, options) => {
+      if (command === "npm" && options.args[0] === "view") {
+        return { code: 1, signal: null, stdout: "", stderr: "E404 not found", timedOut: false };
+      }
+      if (command === "npm" && options.args[0] === "pack" && options.args.includes("--dry-run")) {
+        return ok(
+          JSON.stringify([
+            {
+              size: 512,
+              files: PUBLISH_ALLOWLIST.filter((f) => f !== "advisories.json" && f !== "exorcisms.json" && f !== "index.d.ts" && f !== "RESURRECTION.md").map((p) => ({ path: p })),
+            },
+          ]),
+        );
+      }
+      if (command === "npm" && options.args[0] === "pack") {
+        return ok(JSON.stringify([{ filename: "flatten-1.0.3.tgz" }]));
+      }
+      if (command === "npm" && options.args[0] === "install") {
+        return ok();
+      }
+      if (command === "node") {
+        // The smoke runner reads calls on stdin; reply with the recorded risen
+        // outcome for the one sampled input.
+        return ok(JSON.stringify({ kind: "return", value: [1, 2] }) + "\n");
+      }
+      if (command === "npm" && options.args[0] === "publish") {
+        onPublish();
+        return ok();
+      }
+      return ok();
+    };
+  }
+
+  it("passes every gate and writes nothing under crypt on a dry run", async () => {
+    const { repoRoot, cryptDir } = fixture();
+    try {
+      let published = false;
+      const lines: string[] = [];
+      const outcome = await publishRisen(fakeSpawner(() => (published = true)), {
+        target: "flatten@1.0.3",
+        scope: "@me",
+        execute: false,
+        repoRoot,
+        repoUrl: "git+https://github.com/Abm32/revenant.git",
+        log: (l) => lines.push(l),
+      });
+
+      expect(outcome.gates.allowed).toBe(true);
+      expect(outcome.published).toBe(false);
+      expect(outcome.name).toBe("@me/flatten@1.0.3");
+      expect(outcome.smokeFailures).toEqual([]);
+      // Never ran npm publish on a dry run.
+      expect(published).toBe(false);
+      // The committed record is untouched: publishedAs still null.
+      const record = JSON.parse(readFileSync(join(cryptDir, "record.json"), "utf8"));
+      expect(record.risen.publishedAs).toBeNull();
+      // No `published` event appended to the ritual.
+      const log = JSON.parse(readFileSync(join(cryptDir, "ritual.json"), "utf8"));
+      expect(log.some((e: { type: string }) => e.type === "published")).toBe(false);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses without a scope and never stages", async () => {
+    const { repoRoot } = fixture();
+    try {
+      const outcome = await publishRisen(fakeSpawner(() => {}), {
+        target: "flatten@1.0.3",
+        scope: null,
+        execute: false,
+        repoRoot,
+        repoUrl: "x",
+        log: () => {},
+      });
+      expect(outcome.gates.allowed).toBe(false);
+      expect(outcome.gates.refusals.join(" ")).toMatch(/no npm scope/);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses when the record is already published", async () => {
+    const { repoRoot, cryptDir } = fixture();
+    try {
+      const record = JSON.parse(readFileSync(join(cryptDir, "record.json"), "utf8"));
+      record.risen.publishedAs = "@me/flatten@1.0.3";
+      writeFileSync(join(cryptDir, "record.json"), JSON.stringify(record));
+      const outcome = await publishRisen(fakeSpawner(() => {}), {
+        target: "flatten@1.0.3",
+        scope: "@me",
+        execute: false,
+        repoRoot,
+        repoUrl: "x",
+        log: () => {},
+      });
+      expect(outcome.gates.allowed).toBe(false);
+      expect(outcome.gates.refusals.join(" ")).toMatch(/already published/);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("on --execute, publishes from staging and records publishedAs + published event", async () => {
+    const { repoRoot, cryptDir } = fixture();
+    try {
+      let published = false;
+      const outcome = await publishRisen(fakeSpawner(() => (published = true)), {
+        target: "flatten@1.0.3",
+        scope: "@me",
+        execute: true,
+        repoRoot,
+        repoUrl: "x",
+        log: () => {},
+      });
+      expect(published).toBe(true);
+      expect(outcome.published).toBe(true);
+      const record = JSON.parse(readFileSync(join(cryptDir, "record.json"), "utf8"));
+      expect(record.risen.publishedAs).toBe("@me/flatten@1.0.3");
+      const log = JSON.parse(readFileSync(join(cryptDir, "ritual.json"), "utf8"));
+      const ev = log.find((e: { type: string }) => e.type === "published");
+      expect(ev).toBeDefined();
+      expect(ev.name).toBe("@me/flatten@1.0.3");
+      expect(ev.url).toContain("npmjs.com/package/@me/flatten");
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses to publish when a non-allowlisted file would ship", async () => {
+    const { repoRoot } = fixture();
+    try {
+      const spawn: Spawner = async (command, options) => {
+        if (command === "npm" && options.args[0] === "view") {
+          return { code: 1, signal: null, stdout: "", stderr: "E404", timedOut: false };
+        }
+        if (command === "npm" && options.args[0] === "pack" && options.args.includes("--dry-run")) {
+          return ok(JSON.stringify([{ size: 1, files: [{ path: "index.js" }, { path: "test.js" }] }]));
+        }
+        return ok();
+      };
+      const outcome = await publishRisen(spawn, {
+        target: "flatten@1.0.3",
+        scope: "@me",
+        execute: false,
+        repoRoot,
+        repoUrl: "x",
+        log: () => {},
+      });
+      expect(outcome.gates.allowed).toBe(false);
+      expect(outcome.gates.refusals.join(" ")).toMatch(/non-allowlisted files: test\.js/);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses to publish when the smoke test mismatches", async () => {
+    const { repoRoot } = fixture();
+    try {
+      const spawn: Spawner = async (command, options) => {
+        if (command === "npm" && options.args[0] === "view") {
+          return { code: 1, signal: null, stdout: "", stderr: "E404", timedOut: false };
+        }
+        if (command === "npm" && options.args[0] === "pack" && options.args.includes("--dry-run")) {
+          return ok(JSON.stringify([{ size: 1, files: [{ path: "index.js" }, { path: "package.json" }, { path: "LICENSE" }, { path: "README.md" }] }]));
+        }
+        if (command === "npm" && options.args[0] === "pack") return ok(JSON.stringify([{ filename: "f.tgz" }]));
+        if (command === "npm" && options.args[0] === "install") return ok();
+        // Return a DIFFERENT value than the recorded [1,2].
+        if (command === "node") return ok(JSON.stringify({ kind: "return", value: [9, 9] }) + "\n");
+        return ok();
+      };
+      const outcome = await publishRisen(spawn, {
+        target: "flatten@1.0.3",
+        scope: "@me",
+        execute: false,
+        repoRoot,
+        repoUrl: "x",
+        log: () => {},
+      });
+      expect(outcome.gates.allowed).toBe(false);
+      expect(outcome.gates.refusals.join(" ")).toMatch(/smoke mismatch/);
+      expect(existsSync(join(repoRoot, ".morgue"))).toBe(true);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+});

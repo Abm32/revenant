@@ -305,9 +305,9 @@ export function stagedReadme(input: StagedReadmeInput): string {
 
   return `# ${name}
 
-A **Revenant resurrection** of \`${input.corpse.name}@${input.corpse.version}\`. This fork is
-produced and maintained by the Revenant project and is **not affiliated with the
-original authors** of \`${input.corpse.name}\`.
+A **Revenant resurrection** of \`${input.corpse.name}@${input.corpse.version}\`.
+This fork is produced and maintained by the Revenant project.
+It is not affiliated with the original authors of \`${input.corpse.name}\`.
 
 ## Credit
 
@@ -454,7 +454,10 @@ export function parseTarget(target: string): { name: string; version: string } {
 }
 
 /** Resolve the npm scope from the flag or the environment (Requirement 16.2). */
-export function resolveScope(flagScope: string | null, env: NodeJS.ProcessEnv): string | null {
+export function resolveScope(
+  flagScope: string | null,
+  env: { NPM_SCOPE?: string | undefined },
+): string | null {
   const s = (flagScope ?? env.NPM_SCOPE ?? "").trim();
   return s === "" ? null : s;
 }
@@ -469,7 +472,7 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
   const log = input.log ?? ((line: string) => process.stdout.write(line + "\n"));
 
   const corpse = parseTarget(input.target);
-  const scope = resolveScope(input.scope, process.env);
+  const scope = resolveScope(input.scope, { NPM_SCOPE: process.env.NPM_SCOPE });
   if (scope === null) {
     const gates: PublishGateResult = {
       allowed: false,
