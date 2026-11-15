@@ -132,6 +132,21 @@ describe("validateRitualLog", () => {
     if (!r.ok) expect(r.errors.join(" ")).toMatch(/not the last event/);
   });
 
+  it("accepts a published event appended after run-finished", () => {
+    // publish-risen appends this after the run finished (Requirement 16.9).
+    const log = wellFormed();
+    log.push({
+      type: "published",
+      t: 12,
+      name: "@scope/q@1.0.0",
+      url: "https://www.npmjs.com/package/@scope/q",
+    });
+    const parsed = parseRitualLog(log);
+    expect(parsed).not.toBeNull();
+    const r = validateRitualLog(log, totals);
+    expect(r.ok).toBe(true);
+  });
+
   it("rejects totals taken from a sample instead of the true run", () => {
     const log = wellFormed();
     // The log claims inputsRun 400, but the true run did 500: a sample must

@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "resurrect": "node scripts/resurrect.mjs",
+    "publish-risen": "node scripts/publish-risen.mjs",
     "mcp": "node scripts/mcp.mjs"
   },
   "dependencies": {

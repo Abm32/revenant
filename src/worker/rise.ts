@@ -1,15 +1,17 @@
-// rise: write the crypt record and decide publish/PR actions (task 10.5).
+// rise: write the crypt record and decide the PR action (task 10.5).
 // Contract: see .kiro/specs/revenant-core/design.md ("Worker", rise; "Crypt
 // record") and Requirement 8.1, 8.2, 8.3, 8.4, 8.5, 6.6.
 //
 // `rise` turns a finished trial into a committed crypt record
-// (`crypt/<name>@<version>/record.json`) and performs publish/PR only when the
-// operator passed the explicit opt-in flags AND the resurrection is allowed.
-// The decision of whether a publish/PR may happen is a pure function
-// (`publishDecision`, `pullRequestDecision`) so it can be property-tested
-// (Property 13: possessed is never publishable). The actions themselves
-// (npm publish, gh pr create) go through the injected `Spawner`; tests pass a
-// fake and no real publish/PR is attempted.
+// (`crypt/<name>@<version>/record.json`) and opens a PR only when the operator
+// passed `--open-pr` AND the resurrection is allowed. The decisions of whether
+// a publish/PR may happen are pure functions (`publishDecision`,
+// `pullRequestDecision`) so they can be property-tested (Property 13:
+// possessed is never publishable). `publishDecision` is reused by the
+// dedicated publish path (`src/worker/publish.ts`); the rise stage itself no
+// longer runs `npm publish` — publishing has one home, `publish-risen`
+// (revenant-hardening Requirement 16.10). The PR action goes through the
+// injected `Spawner`; tests pass a fake and no real PR is attempted.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -33,15 +35,15 @@ export interface CryptRecord {
   kiroCliVersion: string;
 }
 
-/** Operator opt-ins. Both default to off; neither opt-in means no publish,
- *  push, or PR (Requirement 8.5). */
+/** Operator opt-ins for the rise stage. The PR opt-in remains here; the
+ *  publish opt-in was removed from the resurrection run. Publishing now has a
+ *  single home, `src/worker/publish.ts` (`npm run publish-risen`), which
+ *  publishes the already-verified build from the committed crypt via a staged
+ *  copy under a scope. The resurrection worker NEVER runs `npm publish`
+ *  (revenant-hardening Requirement 16.10). */
 export interface RiseFlags {
-  /** `--publish`: publish the risen package under the configured npm scope. */
-  publish?: boolean;
   /** `--open-pr <owner/repo>`: open a PR replacing the dependency. */
   openPr?: string | null;
-  /** npm scope to publish under, from the environment/config. */
-  npmScope?: string;
 }
 
 /**
@@ -75,13 +77,14 @@ export function resurrectionStatus(trial: TrialResult): "risen" | "possessed" | 
 /**
  * Decide whether the risen package may be published. Pure (Property 13).
  *
- * Publication is allowed only when the operator passed the explicit publish
- * opt-in AND the resurrection is not possessed (Requirement 8.2, 8.3). A
- * possessed or open-advisory resurrection is never publishable whatever flags
- * are passed (Requirement 8.2; revenant-hardening Requirement 10.7);
- * `status === 'failed'` is likewise never publishable.
+ * Publication is allowed only when the operator asked to publish AND the
+ * resurrection is a clean `risen` build (Requirement 8.2, 8.3). A possessed,
+ * open-advisory, or failed resurrection is never publishable whatever flags are
+ * passed (Requirement 8.2; revenant-hardening Requirement 10.7). This pure gate
+ * is reused by the dedicated publish path (`src/worker/publish.ts`,
+ * Requirement 16.4); the rise stage itself no longer publishes.
  */
-export function publishDecision(status: ResurrectionStatus, flags: RiseFlags): boolean {
+export function publishDecision(status: ResurrectionStatus, flags: { publish?: boolean }): boolean {
   return flags.publish === true && status === "risen";
 }
 
@@ -126,26 +129,29 @@ export interface RiseInput {
 export interface RiseResult {
   record: CryptRecord;
   recordPath: string;
+  /** Always false: the resurrection worker no longer publishes (Requirement
+   *  16.10). Publishing is done by `npm run publish-risen`. Kept on the result
+   *  for callers that still read it. */
   published: boolean;
   pullRequestOpened: boolean;
 }
 
 /**
- * Write the crypt record and perform any opted-in publish/PR. The publish and
- * PR gates are the pure decisions above; the actions themselves use the
- * injected spawner (npm publish, gh pr create). Returns the record and what was
- * done.
+ * Write the crypt record and perform any opted-in PR. The PR gate is the pure
+ * decision above; the action uses the injected spawner (gh pr create). The
+ * resurrection worker never publishes — that is `publish-risen`'s job
+ * (Requirement 16). Returns the record and what was done.
  */
 export async function rise(spawn: Spawner, input: RiseInput): Promise<RiseResult> {
   const status = resurrectionStatus(input.trial);
 
-  const mayPublish = publishDecision(status, input.flags);
   const mayOpenPr = pullRequestDecision(status, input.flags);
 
-  let publishedAs: string | null = null;
-  if (mayPublish) {
-    publishedAs = await publishRisen(spawn, input);
-  }
+  // Publishing is no longer a side effect of the resurrection run. It has one
+  // home: `npm run publish-risen`, which publishes the already-verified build
+  // from the committed crypt via a staged copy (Requirement 16). `rise` always
+  // records `publishedAs: null`; `publish-risen` sets it after a real publish.
+  const publishedAs: string | null = null;
   if (mayOpenPr) {
     await openPullRequest(spawn, input);
   }
@@ -184,7 +190,7 @@ export async function rise(spawn: Spawner, input: RiseInput): Promise<RiseResult
   };
 
   const recordPath = writeCryptRecord(input.repoRoot, input.corpse, record);
-  return { record, recordPath, published: mayPublish, pullRequestOpened: mayOpenPr };
+  return { record, recordPath, published: false, pullRequestOpened: mayOpenPr };
 }
 
 /** The crypt directory for a corpse: `<repoRoot>/crypt/<name>@<version>`. */
@@ -259,20 +265,6 @@ export function writeRitualLog(
   const path = join(dir, "ritual.json");
   writeFileSync(path, JSON.stringify(log, null, 2) + "\n", "utf8");
   return path;
-}
-
-/** Publish the risen package via the injected spawner. Returns the published
- *  name (`<scope>/<name>`) or `null` on a non-zero exit. */
-async function publishRisen(spawn: Spawner, input: RiseInput): Promise<string | null> {
-  const result = await spawn("npm", {
-    args: ["publish", "--access", "public"],
-    cwd: input.risenSource,
-    timeoutMs: 120_000,
-  });
-  if (result.code !== 0) return null;
-  const scope = input.flags.npmScope;
-  const base = input.corpse.name.replace(/^@[^/]+\//, "");
-  return scope ? `${scope}/${base}` : base;
 }
 
 /** Open a PR on the target repo via the injected spawner (gh). */

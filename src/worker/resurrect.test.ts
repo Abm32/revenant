@@ -36,7 +36,7 @@ describe("parseArgs (task 10.7)", () => {
     expect(a.name).toBe("left-pad");
     expect(a.range).toBe("1.3.0");
     expect(a.seed).toBe(0);
-    expect(a.flags.publish).toBeUndefined();
+    expect(a.flags.openPr).toBeUndefined();
     expect(a.recordFailures).toBe(false);
   });
 
@@ -46,12 +46,15 @@ describe("parseArgs (task 10.7)", () => {
     expect(a.range).toBe("18.0.0");
   });
 
-  it("parses --seed, --publish, --open-pr, --record-failures", () => {
-    const a = parseArgs(["p@1.0.0", "--seed", "7", "--publish", "--open-pr", "o/r", "--record-failures"]);
+  it("parses --seed, --open-pr, --record-failures", () => {
+    const a = parseArgs(["p@1.0.0", "--seed", "7", "--open-pr", "o/r", "--record-failures"]);
     expect(a.seed).toBe(7);
-    expect(a.flags.publish).toBe(true);
     expect(a.flags.openPr).toBe("o/r");
     expect(a.recordFailures).toBe(true);
+  });
+
+  it("rejects --publish, directing to publish-risen", () => {
+    expect(() => parseArgs(["p@1.0.0", "--publish"])).toThrow(/publish-risen/);
   });
 
   it("throws on a missing spec and on an unknown flag", () => {
@@ -353,7 +356,7 @@ describe("runResurrection: upstream-oracle check (Requirement 11)", () => {
     };
 
     const outcome = await runResurrection(
-      { name: "demo", range: "1.0.0", seed: 42, flags: { publish: true }, recordFailures: false },
+      { name: "demo", range: "1.0.0", seed: 42, flags: {}, recordFailures: false },
       {
         spawn,
         fetchImpl,

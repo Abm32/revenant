@@ -406,8 +406,16 @@ export function overridesSnippet(record: OverridesRecord): OverridesResult {
       reason: "The risen build is not published yet, so there is no package to override to.",
     };
   }
+  // `publishedAs` is `<scope>/<basename>@<version>` when written by the
+  // publish-risen path (revenant-hardening Requirement 16.9), so it already
+  // pins the version. A value without a trailing `@<version>` (an older record)
+  // falls back to `@latest`. The leading scope `@` is not a version separator,
+  // so look only after the last `/`.
+  const slash = publishedAs.lastIndexOf("/");
+  const tail = slash >= 0 ? publishedAs.slice(slash + 1) : publishedAs;
+  const target = tail.includes("@") ? `npm:${publishedAs}` : `npm:${publishedAs}@latest`;
   const snippet = JSON.stringify(
-    { overrides: { [record.corpse.name]: `npm:${publishedAs}@latest` } },
+    { overrides: { [record.corpse.name]: target } },
     null,
     2,
   );
@@ -419,4 +427,19 @@ export function overridesSnippet(record: OverridesRecord): OverridesResult {
  *  verbatim so the command targets the scanned version. */
 export function resurrectCommand(name: string, version: string): string {
   return `npm run resurrect -- ${name}@${version}`;
+}
+
+/** The npm registry page URL for a published scoped name. Pure. `publishedAs`
+ *  is `<scope>/<basename>@<version>` (revenant-hardening Requirement 16.9); the
+ *  registry page is keyed by the name without the version, so strip a trailing
+ *  `@<version>` (never the leading scope `@`). Returns `null` when nothing is
+ *  published. */
+export function npmPackageUrl(publishedAs: string | null): string | null {
+  if (!publishedAs) return null;
+  const slash = publishedAs.lastIndexOf("/");
+  const tail = slash >= 0 ? publishedAs.slice(slash + 1) : publishedAs;
+  const atInTail = tail.lastIndexOf("@");
+  const name =
+    atInTail > 0 ? publishedAs.slice(0, slash + 1 + atInTail) : publishedAs;
+  return `https://www.npmjs.com/package/${name}`;
 }

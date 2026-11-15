@@ -141,19 +141,15 @@ describe("rise: opt-ins (Requirement 8.3, 8.4, 8.5)", () => {
     expect(r.pullRequestOpened).toBe(false);
   });
 
-  it("publishes only with --publish on a non-possessed resurrection", async () => {
+  it("never publishes from the resurrection run (publishing is publish-risen's job)", async () => {
+    // The rise stage no longer runs `npm publish` under any condition
+    // (Requirement 16.10): publishing moved to `npm run publish-risen`, which
+    // stages a scoped copy of the already-verified crypt build.
     const { spawn, calls } = recordingSpawner();
-    const r = await rise(spawn, base({ flags: { publish: true } }));
-    expect(r.published).toBe(true);
-    expect(calls.some((c) => c.command === "npm" && c.options.args[0] === "publish")).toBe(true);
-  });
-
-  it("refuses to publish a possessed resurrection even with --publish", async () => {
-    const { spawn, calls } = recordingSpawner();
-    const r = await rise(spawn, base({ trial: trial(1), flags: { publish: true } }));
-    expect(r.record.status).toBe("possessed");
+    const r = await rise(spawn, base({ flags: {} }));
     expect(r.published).toBe(false);
-    expect(calls.some((c) => c.command === "npm")).toBe(false);
+    expect(r.record.risen.publishedAs).toBeNull();
+    expect(calls.some((c) => c.command === "npm" && c.options.args[0] === "publish")).toBe(false);
   });
 
   it("opens a PR only with --open-pr on a non-possessed resurrection", async () => {

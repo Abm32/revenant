@@ -14,6 +14,15 @@ import { cryptKey, loadCryptRecords } from "@/lib/crypt";
 export default function Home() {
   const records = loadCryptRecords();
   const risenKeys = records.map((r) => cryptKey(r.corpse.name, r.corpse.version));
+  // Published builds, keyed `name@version` -> `<scope>/<basename>@<version>`,
+  // so a matching stone can show the npm link and overrides snippet
+  // (revenant-hardening Requirement 16.11). Empty until a build is published.
+  const publishedNames: Record<string, string> = {};
+  for (const r of records) {
+    if (r.risen.publishedAs) {
+      publishedNames[cryptKey(r.corpse.name, r.corpse.version)] = r.risen.publishedAs;
+    }
+  }
 
   const feature =
     records.find((r) => r.corpse.name === "querystringify") ?? records[0] ?? null;
@@ -34,7 +43,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen">
-      <Graveyard risenKeys={risenKeys} featured={featured} />
+      <Graveyard risenKeys={risenKeys} publishedNames={publishedNames} featured={featured} />
     </main>
   );
 }

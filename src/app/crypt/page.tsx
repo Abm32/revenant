@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCryptRecords, loadRitualLog, recordEquivalence } from "@/lib/crypt";
 import { advisoriesClear } from "@/lib/advisories";
+import { npmPackageUrl } from "@/lib/presentation";
 
 export const metadata: Metadata = { title: "The crypt — Revenant" };
 
@@ -41,6 +42,7 @@ export default function CryptPage() {
       advisoriesClear: acc ? advisoriesClear(acc) : false,
       possessions: r.trial.possessions.length,
       exorcisms: r.trial.exorcisms.length,
+      publishedAs: r.risen.publishedAs,
       hasRitual: loadRitualLog(r.corpse.name, r.corpse.version) !== null,
     };
   });
@@ -123,6 +125,20 @@ export default function CryptPage() {
                         ? "Partial coverage: some function unverified or some parameter omitted."
                         : "Coverage unknown for this record."}
                   </p>
+
+                  {row.publishedAs ? (
+                    <p className="mt-2 text-xs text-ink-mute">
+                      Published as{" "}
+                      <a
+                        href={npmPackageUrl(row.publishedAs) ?? "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`font-mono text-risen-green underline ${FOCUS}`}
+                      >
+                        {row.publishedAs}
+                      </a>
+                    </p>
+                  ) : null}
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     {row.hasRitual ? (

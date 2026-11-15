@@ -39,6 +39,8 @@ import {
   isTombstone,
   latestPublishText,
   mossFor,
+  npmPackageUrl,
+  overridesSnippet,
   resolvedPublishText,
 } from "@/lib/presentation";
 
@@ -66,6 +68,10 @@ export interface TombstoneProps {
   plot: Plot;
   now: Date;
   risen?: boolean;
+  /** When the risen build is published, `<scope>/<basename>@<version>`, so the
+   *  stone shows the npm link and overrides snippet (revenant-hardening
+   *  Requirement 16.11). `null`/absent means not published yet. */
+  publishedAs?: string | null;
   index?: number;
   /** Briefly highlighted after being targeted from the worst-advisories panel
    *  (Requirement 14.4). A transient visual cue only; carries no datum. */
@@ -79,6 +85,7 @@ export function Tombstone({
   plot,
   now,
   risen = false,
+  publishedAs = null,
   index = 0,
   highlighted = false,
   registerRef,
@@ -93,6 +100,13 @@ export function Tombstone({
   const deathMark = deathMarkFor(verdict.verdict, facts);
   const living = verdict.verdict === "alive";
   const dead = verdict.verdict === "dead";
+
+  // Overrides snippet for a published risen build (Requirement 16.11). Built
+  // from the corpse name/version and the published name; empty when unpublished.
+  const publishedOverrides = overridesSnippet({
+    corpse: { name: facts.name, version: facts.resolvedVersion },
+    risen: { publishedAs },
+  });
 
   const edge = VERDICT_EDGE[verdict.verdict];
   const glowBlur = glow.intensity ? GLOW_BLUR[glow.intensity] : 0;
@@ -377,13 +391,33 @@ export function Tombstone({
                   </Link>
                 </p>
               )}
-              {risen && (
-                <p className="text-[11px] text-stone-400">
-                  The risen build is not published yet, so no{" "}
-                  <code className="text-stone-300">overrides</code> snippet is
-                  shown; run the ritual locally to build it.
-                </p>
-              )}
+              {risen &&
+                (publishedAs ? (
+                  <div className="space-y-1 text-[11px] text-stone-300">
+                    <p>
+                      Published as{" "}
+                      <a
+                        href={npmPackageUrl(publishedAs) ?? "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-emerald-200 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green"
+                      >
+                        {publishedAs}
+                      </a>
+                    </p>
+                    {publishedOverrides.published ? (
+                      <pre className="overflow-x-auto rounded border border-stone-800 bg-stone-950 p-2 font-mono text-[11px] text-stone-200">
+                        <code>{publishedOverrides.snippet}</code>
+                      </pre>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-stone-400">
+                    The risen build is not published yet, so no{" "}
+                    <code className="text-stone-300">overrides</code> snippet is
+                    shown; run the ritual locally to build it.
+                  </p>
+                ))}
 
               {!risen && grave && (
                 <div className="space-y-2 text-xs text-stone-300">

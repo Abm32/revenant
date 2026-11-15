@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { overridesSnippet, resurrectCommand } from "./presentation";
+import { npmPackageUrl } from "./presentation";
 import { diffLines, diffStat } from "./diff-lines";
 
 describe("overridesSnippet", () => {
@@ -26,12 +27,43 @@ describe("overridesSnippet", () => {
     expect(r.published).toBe(false);
     if (!r.published) expect(r.reason).toMatch(/not published yet/);
   });
+
+  it("pins the version when publishedAs already carries one", () => {
+    // publish-risen writes `<scope>/<basename>@<version>` (Requirement 16.9),
+    // which the snippet must use verbatim rather than appending @latest.
+    const r = overridesSnippet({
+      corpse: { name: "querystringify", version: "0.0.4" },
+      risen: { publishedAs: "@abhimanyurb/querystringify@0.0.4" },
+    });
+    expect(r.published).toBe(true);
+    if (r.published) {
+      expect(r.snippet).toContain("npm:@abhimanyurb/querystringify@0.0.4");
+      expect(r.snippet).not.toContain("@latest");
+      expect(() => JSON.parse(r.snippet)).not.toThrow();
+    }
+  });
 });
 
 describe("resurrectCommand", () => {
   it("names the exact local worker command for the scanned version", () => {
     expect(resurrectCommand("flatten", "1.0.3")).toBe(
       "npm run resurrect -- flatten@1.0.3",
+    );
+  });
+});
+
+describe("npmPackageUrl", () => {
+  it("is null when nothing is published", () => {
+    expect(npmPackageUrl(null)).toBeNull();
+  });
+  it("strips a trailing version but keeps the scope", () => {
+    expect(npmPackageUrl("@abhimanyurb/querystringify@0.0.4")).toBe(
+      "https://www.npmjs.com/package/@abhimanyurb/querystringify",
+    );
+  });
+  it("handles a name without a version", () => {
+    expect(npmPackageUrl("@me/flatten")).toBe(
+      "https://www.npmjs.com/package/@me/flatten",
     );
   });
 });

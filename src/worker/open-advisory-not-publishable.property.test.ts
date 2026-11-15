@@ -49,10 +49,9 @@ const openAccountingArb: fc.Arbitrary<AdvisoryAccounting> = fc.oneof(
     })),
 );
 
-const flagsArb: fc.Arbitrary<RiseFlags> = fc.record({
+const flagsArb: fc.Arbitrary<RiseFlags & { publish?: boolean }> = fc.record({
   publish: fc.option(fc.boolean(), { nil: undefined }),
   openPr: fc.option(fc.string(), { nil: undefined }),
-  npmScope: fc.option(fc.string(), { nil: undefined }),
 });
 
 function trialWith(accounting: AdvisoryAccounting): TrialResult {

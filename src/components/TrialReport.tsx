@@ -20,7 +20,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import type { CryptRecord } from "@/lib/crypt";
 import type { Outcome } from "@/lib/trial/types";
-import { trialCoverage } from "@/lib/presentation";
+import { trialCoverage, overridesSnippet, npmPackageUrl } from "@/lib/presentation";
 import type { TrialEvidence } from "@/lib/trial-evidence";
 import { possessionResolution } from "@/lib/trial-evidence";
 import type { DiffRow } from "@/lib/diff-lines";
@@ -140,6 +140,7 @@ export function TrialReport({
 }: TrialReportProps) {
   const reduce = useReducedMotion();
   const { corpse, risen, status, trial, stages, kiroCliVersion } = record;
+  const publishedOverrides = overridesSnippet(record);
   const coverage = trialCoverage(trial.functionsVerified, trial.functionsUnverified);
   const { verified, unverified, total: totalSurface } = coverage;
   const perFunction = trial.coverage?.perFunction ?? [];
@@ -466,8 +467,31 @@ export function TrialReport({
             <dt className="text-ink-mute">Risen source</dt>
             <dd className="font-mono break-all text-ink-dim">{risen.source}</dd>
             <dt className="text-ink-mute">Published as</dt>
-            <dd>{risen.publishedAs ?? "not published"}</dd>
+            <dd>
+              {risen.publishedAs ? (
+                <a
+                  href={npmPackageUrl(risen.publishedAs) ?? "#"}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono text-risen-green underline underline-offset-2"
+                >
+                  {risen.publishedAs}
+                </a>
+              ) : (
+                "not published"
+              )}
+            </dd>
           </dl>
+          {publishedOverrides.published ? (
+            <div className="mt-3 space-y-1.5">
+              <p className="text-xs text-ink-mute">
+                Swap it in via <code className="font-mono">package.json</code> overrides:
+              </p>
+              <pre className="overflow-x-auto rounded border border-ink-faint/30 bg-black/30 p-3 text-xs text-ink-dim">
+                <code>{publishedOverrides.snippet}</code>
+              </pre>
+            </div>
+          ) : null}
           <ol className="mt-2 space-y-0.5 text-xs text-ink-mute">
             {stages.map((s, i) => (
               <li key={`${s.stage}-${i}`}>
