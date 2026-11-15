@@ -596,7 +596,7 @@ The command is `npm run publish-risen -- <name>@<version> [--scope @x] [--execut
 - **(b) type declarations.** For each shipped `.js/.cjs/.mjs` module, the sibling `.d.ts` of the same base name is added when it exists in the map.
 - **(c) fixed metadata.** The members of `{ package.json, README.md, LICENSE, RESURRECTION.md, advisories.json, exorcisms.json }` that exist in the map.
 
-`shippedFiles` is pure (a map in, a sorted array out), total, idempotent on its own output, always contains the entry, and never returns a path outside the root (Property 23). `packAllowed(fileList, allowed)` then refuses any packed path (after stripping the `package/` prefix) that is not in that computed `allowed` set, so an unexpected file such as a stray `test/index.js` is still refused.
+`shippedFiles` is pure (a map in, a sorted array out), total, idempotent on its own output, always contains the entry, and never returns a path outside the root (Property 23). `packAllowed(fileList, allowed)` then refuses any packed path (after stripping the `package/` prefix) that is not in that computed `allowed` set, so an unexpected file such as a stray `test/index.js` is still refused. The impure caller passes `shippedFiles(...) ∪ { package.json, README.md, LICENSE, RESURRECTION.md, advisories.json, exorcisms.json }` as the `allowed` set, because staging always writes `package.json` and `README.md` and npm force-includes `README`, `LICENSE`, `package.json`, and the main file regardless of the `files` field; those metadata names are therefore always permitted even when the committed risen directory did not contain them.
 
 **Impure orchestration (one function, injected `Spawner` and clock).** `publishRisen(spawn, input)`:
 

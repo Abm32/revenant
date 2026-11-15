@@ -11,19 +11,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Spawner, SpawnResult } from "./types";
 import {
-  PUBLISH_ALLOWLIST,
+  METADATA_FILES,
   outcomesAgree,
   packAllowed,
   parsePublishArgs,
   parseTarget,
   publishGates,
   publishRisen,
+  resolveEntry,
   resolveScope,
   scopedName,
   scopedNameWithVersion,
+  shippedFiles,
   smokeMismatches,
   stagedManifest,
   stagedReadme,
+  type FileMap,
   type PublishGateInput,
   type PublishRecordView,
   type SmokeSample,
@@ -185,6 +188,7 @@ describe("stagedManifest", () => {
       advisoriesFixed: 1,
       trialReportUrl: "https://example/trial",
     },
+    ["index.js", "index.d.ts", "LICENSE", "README.md", "package.json"],
   );
 
   it("uses the scoped name and corpse version", () => {
@@ -202,10 +206,12 @@ describe("stagedManifest", () => {
       directory: "crypt/querystringify@0.0.4/risen",
     });
   });
-  it("sets public publishConfig and a files allowlist excluding test.js", () => {
+  it("sets public publishConfig and a computed files set", () => {
     expect(manifest.publishConfig).toEqual({ access: "public" });
-    expect(manifest.files).not.toContain("test.js");
     expect(manifest.files).toContain("index.js");
+    expect(manifest.files).toContain("index.d.ts");
+    // package.json is always included by npm and dropped from the list.
+    expect(manifest.files).not.toContain("package.json");
   });
   it("records provenance under revenant", () => {
     expect(manifest.revenant).toMatchObject({
@@ -251,15 +257,119 @@ describe("stagedReadme", () => {
 });
 
 describe("packAllowed", () => {
-  it("allows exactly the allowlist", () => {
-    const r = packAllowed(PUBLISH_ALLOWLIST.map((f) => `package/${f}`));
+  const allowed = ["index.js", "index.d.ts", "package.json", "README.md", "LICENSE"];
+  it("allows exactly the computed set", () => {
+    const r = packAllowed(allowed.map((f) => `package/${f}`), allowed);
     expect(r.allowed).toBe(true);
     expect(r.offenders).toEqual([]);
   });
-  it("refuses a non-allowlisted file like test.js", () => {
-    const r = packAllowed(["package/index.js", "package/test.js"]);
+  it("refuses a file outside the computed set like test/index.js", () => {
+    const r = packAllowed(["package/index.js", "package/test/index.js"], allowed);
     expect(r.allowed).toBe(false);
-    expect(r.offenders).toContain("test.js");
+    expect(r.offenders).toContain("test/index.js");
+  });
+});
+
+describe("shippedFiles / resolveEntry", () => {
+  it("follows the entry's relative require closure (querystring crypt layout)", () => {
+    // Built from the committed crypt/querystring@0.2.1/risen layout: index.js
+    // requires ./decode and ./encode; each has a sibling .d.ts; test/ must be
+    // excluded. This is exactly the case the fixed allowlist got wrong.
+    const map: FileMap = {
+      "index.js":
+        "'use strict';\nexports.decode = require('./decode');\nexports.encode = require('./encode');\n",
+      "decode.js": "module.exports = function decode() {};\n",
+      "encode.js": "module.exports = function encode() {};\n",
+      "index.d.ts": 'import d from "./decode";\nimport e from "./encode";\n',
+      "decode.d.ts": "declare function decode(): void;\nexport = decode;\n",
+      "encode.d.ts": "declare function encode(): void;\nexport = encode;\n",
+      "package.json": "{}",
+      "README.md": "# qs",
+      "LICENSE": "MIT",
+      "RESURRECTION.md": "risen",
+      "advisories.json": "[]",
+      "CHANGELOG.md": "changes",
+      "test/index.js": "require('../index.js');\n",
+      "test/querystring.test.js": "test();\n",
+    };
+    const files = shippedFiles(map, "index.js");
+    expect(files).toEqual([
+      "LICENSE",
+      "README.md",
+      "RESURRECTION.md",
+      "advisories.json",
+      "decode.d.ts",
+      "decode.js",
+      "encode.d.ts",
+      "encode.js",
+      "index.d.ts",
+      "index.js",
+      "package.json",
+    ]);
+    // The decode/encode local deps that the fixed allowlist dropped are shipped.
+    expect(files).toContain("decode.js");
+    expect(files).toContain("encode.js");
+    // Nothing from the test tree, and not the non-metadata CHANGELOG.md.
+    expect(files.some((f) => f.startsWith("test/"))).toBe(false);
+    expect(files).not.toContain("CHANGELOG.md");
+  });
+
+  it("defaults main to index.js and resolves a directory index", () => {
+    const map: FileMap = {
+      "index.js": "require('./lib');\n",
+      "lib/index.js": "module.exports = 1;\n",
+      "package.json": "{}",
+    };
+    expect(resolveEntry(map, undefined)).toBe("index.js");
+    expect(shippedFiles(map, undefined)).toEqual(["index.js", "lib/index.js", "package.json"]);
+  });
+
+  it("honours a non-default main and bundles only its closure", () => {
+    const map: FileMap = {
+      "dist/main.cjs": "const h = require('./helper');\n",
+      "dist/helper.cjs": "module.exports = 1;\n",
+      "index.js": "require('./orphan');\n",
+      "orphan.js": "module.exports = 2;\n",
+      "LICENSE": "MIT",
+    };
+    const files = shippedFiles(map, "dist/main.cjs");
+    expect(files).toEqual(["LICENSE", "dist/helper.cjs", "dist/main.cjs"]);
+    // index.js/orphan.js are not reachable from the chosen entry.
+    expect(files).not.toContain("index.js");
+    expect(files).not.toContain("orphan.js");
+  });
+
+  it("ignores bare specifiers and never ships node_modules or dotfiles", () => {
+    const map: FileMap = {
+      "index.js": "require('lodash');\nrequire('./local');\nrequire('fs');\n",
+      "local.js": "module.exports = 1;\n",
+      "node_modules/lodash/index.js": "module.exports = {};\n",
+      ".secret.js": "module.exports = 'nope';\n",
+      "package.json": "{}",
+    };
+    const files = shippedFiles(map, "index.js");
+    expect(files).toEqual(["index.js", "local.js", "package.json"]);
+    expect(files.some((f) => f.includes("node_modules"))).toBe(false);
+    expect(files.some((f) => f.startsWith("."))).toBe(false);
+  });
+
+  it("never follows a require that escapes the root", () => {
+    const map: FileMap = {
+      "index.js": "require('../../etc/passwd');\nrequire('./ok');\n",
+      "ok.js": "module.exports = 1;\n",
+    };
+    const files = shippedFiles(map, "index.js");
+    expect(files).toEqual(["index.js", "ok.js"]);
+  });
+
+  it("returns only metadata when the entry does not resolve", () => {
+    const map: FileMap = { "README.md": "# x", "LICENSE": "MIT" };
+    expect(shippedFiles(map, "index.js")).toEqual(["LICENSE", "README.md"]);
+  });
+
+  it("exposes the fixed metadata set", () => {
+    expect(METADATA_FILES).toContain("RESURRECTION.md");
+    expect(METADATA_FILES).toContain("exorcisms.json");
   });
 });
 
@@ -386,7 +496,7 @@ describe("publishRisen orchestration (dry run, fake spawner)", () => {
           JSON.stringify([
             {
               size: 512,
-              files: PUBLISH_ALLOWLIST.filter((f) => f !== "advisories.json" && f !== "exorcisms.json" && f !== "index.d.ts" && f !== "RESURRECTION.md").map((p) => ({ path: p })),
+              files: [{ path: "index.js" }, { path: "package.json" }, { path: "LICENSE" }],
             },
           ]),
         );
@@ -541,7 +651,7 @@ describe("publishRisen orchestration (dry run, fake spawner)", () => {
           return { code: 1, signal: null, stdout: "", stderr: "E404", timedOut: false };
         }
         if (command === "npm" && options.args[0] === "pack" && options.args.includes("--dry-run")) {
-          return ok(JSON.stringify([{ size: 1, files: [{ path: "index.js" }, { path: "package.json" }, { path: "LICENSE" }, { path: "README.md" }] }]));
+          return ok(JSON.stringify([{ size: 1, files: [{ path: "index.js" }, { path: "package.json" }, { path: "LICENSE" }] }]));
         }
         if (command === "npm" && options.args[0] === "pack") return ok(JSON.stringify([{ filename: "f.tgz" }]));
         if (command === "npm" && options.args[0] === "install") return ok();

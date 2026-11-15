@@ -25,12 +25,14 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { licenseGate } from "../lib/license";
 import { publishDecision, type CryptRecord } from "./rise";
@@ -38,11 +40,10 @@ import type { Spawner } from "./types";
 
 // --- pure core -----------------------------------------------------------
 
-/** The files a risen tarball is permitted to ship (Requirement 16.7). Anything
- *  outside this set (for example `test.js`) must not be published. */
-export const PUBLISH_ALLOWLIST = [
-  "index.js",
-  "index.d.ts",
+/** The fixed metadata files a risen tarball always ships when present
+ *  (Requirement 16.7(c)). These are shipped in addition to the entry's local
+ *  require/import closure (a) and the matching `.d.ts` files (b). */
+export const METADATA_FILES = [
   "package.json",
   "README.md",
   "LICENSE",
@@ -50,6 +51,176 @@ export const PUBLISH_ALLOWLIST = [
   "advisories.json",
   "exorcisms.json",
 ] as const;
+
+/** A map of risen-directory-relative file paths (POSIX, no leading `./`) to
+ *  their text contents. The whole shipped-set computation is a pure function of
+ *  this map plus the `main` entry. */
+export type FileMap = Record<string, string>;
+
+const SHIPPABLE_CODE_EXT = [".js", ".cjs", ".mjs", ".json"] as const;
+
+/** Normalise a relative path to POSIX form with no leading `./`, collapsing
+ *  `.`/`..` segments. Returns `null` when the path climbs above the root
+ *  (so the closure can never escape the risen directory, Requirement 16.7). */
+function normalizeWithin(path: string): string | null {
+  const parts = path.replace(/\\/g, "/").split("/");
+  const out: string[] = [];
+  for (const part of parts) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (out.length === 0) return null; // escapes the root
+      out.pop();
+      continue;
+    }
+    out.push(part);
+  }
+  return out.join("/");
+}
+
+/** The directory portion of a POSIX relative path (`""` for a top-level file). */
+function dirOf(path: string): string {
+  const i = path.lastIndexOf("/");
+  return i === -1 ? "" : path.slice(0, i);
+}
+
+/** Join a base directory and a relative specifier into a normalised path within
+ *  the root, or `null` when it escapes. */
+function resolveFrom(baseDir: string, spec: string): string | null {
+  return normalizeWithin(baseDir === "" ? spec : `${baseDir}/${spec}`);
+}
+
+/** A path segment that must never be shipped: `node_modules`, a dotfile/dotdir,
+ *  or a test file/dir. The metadata set is checked separately and is exempt. */
+function isForbiddenSegment(path: string): boolean {
+  return path.split("/").some(
+    (seg) =>
+      seg === "node_modules" ||
+      seg.startsWith(".") ||
+      seg === "test" ||
+      seg === "tests" ||
+      seg === "__tests__" ||
+      /\.(test|spec)\.[cm]?[jt]s$/.test(seg),
+  );
+}
+
+/**
+ * Resolve a relative module specifier against a base directory to an existing
+ * shippable file in the map (Requirement 16.7(a)). Tries the specifier as-is,
+ * then with each code extension, then as a directory with an `index.*`. Returns
+ * the normalised path, or `null` when nothing resolves, the path escapes the
+ * root, or the resolved path is forbidden. Pure.
+ */
+function resolveLocalModule(fileMap: FileMap, baseDir: string, spec: string): string | null {
+  const base = resolveFrom(baseDir, spec);
+  if (base === null) return null;
+  const candidates: string[] = [];
+  // Exact path (only when it already names a shippable file).
+  if (SHIPPABLE_CODE_EXT.some((ext) => base.endsWith(ext))) candidates.push(base);
+  for (const ext of SHIPPABLE_CODE_EXT) candidates.push(`${base}${ext}`);
+  for (const ext of SHIPPABLE_CODE_EXT) candidates.push(`${base}/index${ext}`);
+  for (const cand of candidates) {
+    if (cand in fileMap && !isForbiddenSegment(cand)) return cand;
+  }
+  return null;
+}
+
+/** Extract the relative module specifiers (leading `.`) of a source file's
+ *  `require(...)`, `import ... from "..."`, and `import("...")` forms. Bare
+ *  specifiers are ignored: they name a dependency, not a shipped file. */
+function relativeSpecifiers(source: string): string[] {
+  const specs: string[] = [];
+  const patterns = [
+    /\brequire\(\s*(['"])([^'"]+)\1\s*\)/g,
+    /\bimport\s+(?:[^'"]*?\bfrom\s*)?(['"])([^'"]+)\1/g,
+    /\bimport\(\s*(['"])([^'"]+)\1\s*\)/g,
+    /\bexport\s+(?:[^'"]*?\bfrom\s*)(['"])([^'"]+)\1/g,
+  ];
+  for (const re of patterns) {
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(source)) !== null) {
+      const spec = m[2]!;
+      if (spec.startsWith(".")) specs.push(spec);
+    }
+  }
+  return specs;
+}
+
+/** The normalised resolved entry path from a `main` field, defaulting to
+ *  `index.js`. Returns the resolved shippable path, or `null` when `main` does
+ *  not resolve to a shippable file in the map. */
+export function resolveEntry(fileMap: FileMap, main: string | null | undefined): string | null {
+  const spec = (main ?? "index.js").trim() || "index.js";
+  const asRelative = spec.startsWith(".") ? spec : `./${spec}`;
+  return resolveLocalModule(fileMap, "", asRelative);
+}
+
+/**
+ * The exact set of risen-directory files a tarball may ship (Requirement 16.7),
+ * computed purely from the risen file map and the `main` entry. It is the union
+ * of (a) the entry plus the transitive closure of its RELATIVE local
+ * require/import specifiers resolving to `.js/.cjs/.mjs/.json` files inside the
+ * root, (b) the sibling `.d.ts` of each shipped code module when present, and
+ * (c) the fixed metadata files that exist in the map. The closure never follows
+ * a path outside the root and never includes `node_modules`, test files, or
+ * dotfiles. Returns a sorted, de-duplicated list. Pure, total, and idempotent
+ * (Property 23).
+ */
+export function shippedFiles(fileMap: FileMap, main: string | null | undefined): string[] {
+  const shipped = new Set<string>();
+
+  // (a) entry + transitive local closure.
+  const entry = resolveEntry(fileMap, main);
+  if (entry !== null) {
+    const queue = [entry];
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      if (shipped.has(current)) continue;
+      shipped.add(current);
+      // JSON modules have no requires to follow.
+      if (current.endsWith(".json")) continue;
+      const source = fileMap[current];
+      if (source === undefined) continue;
+      const baseDir = dirOf(current);
+      for (const spec of relativeSpecifiers(source)) {
+        const resolved = resolveLocalModule(fileMap, baseDir, spec);
+        if (resolved !== null && !shipped.has(resolved)) queue.push(resolved);
+      }
+    }
+  }
+
+  // (b) matching `.d.ts` for each shipped code module.
+  for (const path of [...shipped]) {
+    const m = path.match(/^(.*)\.[cm]?js$/);
+    if (!m) continue;
+    const dts = `${m[1]}.d.ts`;
+    if (dts in fileMap && !isForbiddenSegment(dts)) shipped.add(dts);
+  }
+
+  // (c) fixed metadata set, when present.
+  for (const meta of METADATA_FILES) {
+    if (meta in fileMap) shipped.add(meta);
+  }
+
+  return [...shipped].sort();
+}
+
+/** Decide whether a packed file list ships only files in the computed shipped
+ *  set (Requirement 16.7). Pure. `offenders` is empty exactly when `allowed`.
+ *  npm prefixes packed paths with `package/`; that prefix is stripped first. */
+export function packAllowed(
+  fileList: readonly string[],
+  allowed: readonly string[],
+): {
+  allowed: boolean;
+  offenders: string[];
+} {
+  const allow = new Set<string>(allowed);
+  const offenders = fileList
+    .map((f) => f.replace(/^package\//, "").trim())
+    .filter((f) => f.length > 0)
+    .filter((f) => !allow.has(f));
+  return { allowed: offenders.length === 0, offenders };
+}
 
 /**
  * The scoped published name `<scope>/<basename>`, where `<basename>` is the
@@ -208,8 +379,10 @@ export interface OriginalManifest {
  * (Requirement 16.5). The name is scoped, the version is the corpse version,
  * author/license/keywords/description are preserved, `repository` points at
  * THIS repo with the crypt directory, `publishConfig.access` is public, the
- * `files` allowlist excludes `test.js`, and a `revenant` provenance block
- * records what was proven. Pure.
+ * `files` field is the computed shipped file set (Requirement 16.7 — the
+ * entry's local closure, matching `.d.ts` files, and the fixed metadata set,
+ * never the whole risen tree), and a `revenant` provenance block records what
+ * was proven. Pure.
  */
 export function stagedManifest(
   scope: string,
@@ -217,6 +390,7 @@ export function stagedManifest(
   original: OriginalManifest,
   repoUrl: string,
   provenance: RevenantProvenance,
+  files: readonly string[],
 ): Record<string, unknown> {
   const manifest: Record<string, unknown> = {
     name: scopedName(scope, corpse.name),
@@ -233,10 +407,11 @@ export function stagedManifest(
       directory: `crypt/${corpse.name}@${corpse.version}/risen`,
     },
     main: "index.js",
-    // Ship only the allowlisted files; `test.js` is deliberately excluded
-    // (Requirement 16.7). Entries absent from the risen dir are simply ignored
-    // by npm, so listing the whole allowlist is safe.
-    files: PUBLISH_ALLOWLIST.filter((f) => f !== "package.json"),
+    // Ship exactly the computed shipped file set (Requirement 16.7); the entry
+    // and its local require closure, matching .d.ts files, and metadata. The
+    // whole risen `test/` tree and any other file is excluded. `package.json`
+    // itself is always included by npm, so it is dropped from the list.
+    files: files.filter((f) => f !== "package.json"),
     publishConfig: { access: "public" },
     engines: { node: ">=22" },
     revenant: {
@@ -345,21 +520,6 @@ ${override}
 - Ritual replay: ${input.ritualUrl}
 - Trial report: ${input.trialReportUrl}
 `;
-}
-
-/** Decide whether a packed file list ships only allowlisted files
- *  (Requirement 16.7). Pure. `offenders` is empty exactly when `allowed`. */
-export function packAllowed(fileList: readonly string[]): {
-  allowed: boolean;
-  offenders: string[];
-} {
-  const allow = new Set<string>(PUBLISH_ALLOWLIST);
-  // npm prefixes packed paths with `package/`; normalise before checking.
-  const offenders = fileList
-    .map((f) => f.replace(/^package\//, "").trim())
-    .filter((f) => f.length > 0)
-    .filter((f) => !allow.has(f));
-  return { allowed: offenders.length === 0, offenders };
 }
 
 /** A call outcome as it crosses the IPC boundary (loose; matches the trial's
@@ -531,6 +691,16 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
   try {
     cpSync(risenDir, staging, { recursive: true });
 
+    // Read the committed risen tree into a file map and compute the exact
+    // shipped file set (Requirement 16.7): the entry's local require closure,
+    // matching .d.ts files, and the fixed metadata set. Anything else (for
+    // example the risen `test/` tree) is excluded from `files` and refused by
+    // the pack check.
+    const risenFiles = readRisenFileMap(risenDir);
+    const mainEntry =
+      typeof risenManifest.main === "string" ? (risenManifest.main as string) : "index.js";
+    const shipped = shippedFiles(risenFiles, mainEntry);
+
     const provenance: RevenantProvenance = {
       corpse,
       seed: record.trial.seed,
@@ -540,7 +710,7 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
       advisoriesFixed: countAdvisoriesFixed(record),
       trialReportUrl: trialUrl(corpse),
     };
-    const manifest = stagedManifest(scope, corpse, risenManifest, input.repoUrl, provenance);
+    const manifest = stagedManifest(scope, corpse, risenManifest, input.repoUrl, provenance, shipped);
     writeFileSync(
       join(staging, "package.json"),
       JSON.stringify(manifest, null, 2) + "\n",
@@ -572,7 +742,13 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
     const packList = await packDryRun(spawn, staging);
     log(`staged tarball: ${packList.files.length} files, ${packList.sizeBytes} bytes`);
     for (const f of packList.files) log(`  ${f}`);
-    const allow = packAllowed(packList.files);
+    // The pack-allowed set is the computed shipped set plus the fixed metadata
+    // set: staging always writes `package.json` and `README.md` (and npm
+    // force-includes `README`, `LICENSE`, `package.json`, and the main file
+    // regardless of `files`), so those metadata names must be allowed even when
+    // the committed risen dir did not contain them.
+    const packAllowedSet = [...new Set([...shipped, ...METADATA_FILES])];
+    const allow = packAllowed(packList.files, packAllowedSet);
     if (!allow.allowed) {
       const gates2: PublishGateResult = {
         allowed: false,
@@ -660,6 +836,30 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
 function printRefusals(log: (line: string) => void, gates: PublishGateResult): void {
   log("REFUSED to publish:");
   for (const r of gates.refusals) log(`  - ${r}`);
+}
+
+/** Read the committed risen tree into a `FileMap` (POSIX relative paths to text
+ *  contents) for `shippedFiles`. `node_modules` and dotfiles/dotdirs are
+ *  skipped during the walk; they can never enter the shipped set anyway, and
+ *  skipping them keeps the map small. The risen dir is trusted committed data,
+ *  not untrusted corpse code. */
+function readRisenFileMap(risenDir: string): FileMap {
+  const map: FileMap = {};
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir)) {
+      if (entry === "node_modules" || entry.startsWith(".")) continue;
+      const abs = join(dir, entry);
+      const st = statSync(abs);
+      if (st.isDirectory()) {
+        walk(abs);
+      } else if (st.isFile()) {
+        const rel = relative(risenDir, abs).split(sep).join("/");
+        map[rel] = readFileSync(abs, "utf8");
+      }
+    }
+  };
+  if (existsSync(risenDir)) walk(risenDir);
+  return map;
 }
 
 /** Read the run-finished totals from `ritual.json`, or `null` when absent or
