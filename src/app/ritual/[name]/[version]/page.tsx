@@ -10,14 +10,18 @@
 // so they serve on Vercel without a live resurrection (Requirement 15.15).
 
 import type { Metadata } from "next";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Ritual, NoReplay } from "@/components/Ritual";
 import {
   findCryptRecord,
   loadCryptRecords,
   loadRitualLog,
+  loadSourceDiff,
 } from "@/lib/crypt";
 import { buildReplay } from "@/lib/ritual-replay";
 import { validateRitualLog } from "@/lib/ritual";
+import { diffLines, diffStat } from "@/lib/diff-lines";
 
 interface RouteParams {
   name: string;
@@ -63,12 +67,52 @@ export default async function RitualPage({
 
   const replay = buildReplay(log);
 
+  // Enriched facts and the real corpse-vs-risen diff, read from the committed
+  // files at build time (there is no database — .kiro/steering/tech.md) and
+  // passed to the client replay as plain data (keeping node:fs out of the
+  // browser bundle). Every value traces to record.json, ritual.json, or a
+  // committed crypt file; nothing is invented. A fact absent from those files
+  // (publish date, weekly downloads, tarball integrity) is simply omitted.
+  const corpsePkg = readCorpsePackageJson(name, version);
+  const sourceFiles = loadSourceDiff(name, version).map((f) => {
+    const rows = diffLines(f.corpse, f.risen);
+    return { file: f.file, rows, stat: diffStat(rows) };
+  });
+  const facts = {
+    license: typeof corpsePkg?.license === "string" ? corpsePkg.license : null,
+    // record.stages[0].startedAt is the real wall-clock start of the run; the
+    // ritual log itself only carries ms-since-start, so the date comes from the
+    // record (also a committed crypt file).
+    recordedAt: record.stages[0]?.startedAt ?? null,
+    publishedAs: record.risen.publishedAs,
+  };
+
   return (
     <Ritual
       replay={replay}
       corpseName={name}
       corpseVersion={version}
       trialReportHref={`/trial/${encodeURIComponent(name)}/${encodeURIComponent(version)}`}
+      facts={facts}
+      sourceFiles={sourceFiles}
     />
   );
+}
+
+/** Read the committed corpse `package.json` for the license fact, or null when
+ *  it is absent or unreadable — never throws. */
+function readCorpsePackageJson(
+  name: string,
+  version: string,
+): Record<string, unknown> | null {
+  try {
+    const path = join(process.cwd(), "crypt", `${name}@${version}`, "corpse", "package.json");
+    if (!existsSync(path)) return null;
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+    return typeof parsed === "object" && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
 }
