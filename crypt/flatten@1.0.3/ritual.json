@@ -1087,5 +1087,11 @@
       "exorcisms": 0,
       "advisories": 0
     }
+  },
+  {
+    "type": "published",
+    "t": 338089,
+    "name": "@abhimanyurb/flatten@1.0.3",
+    "url": "https://www.npmjs.com/package/@abhimanyurb/flatten"
   }
 ]

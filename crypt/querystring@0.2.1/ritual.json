@@ -2099,5 +2099,11 @@
       "exorcisms": 0,
       "advisories": 0
     }
+  },
+  {
+    "type": "published",
+    "t": 208696,
+    "name": "@abhimanyurb/querystring@0.2.1",
+    "url": "https://www.npmjs.com/package/@abhimanyurb/querystring"
   }
 ]
