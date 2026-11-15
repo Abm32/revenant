@@ -1,0 +1,1091 @@
+[
+  {
+    "type": "run-started",
+    "t": 0,
+    "corpse": {
+      "name": "flatten",
+      "version": "1.0.3"
+    },
+    "seed": 42
+  },
+  {
+    "type": "stage-started",
+    "t": 0,
+    "stage": "exhume"
+  },
+  {
+    "type": "stage-finished",
+    "t": 25,
+    "stage": "exhume",
+    "durationMs": 25,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 25,
+    "stage": "autopsy"
+  },
+  {
+    "type": "coroner-surface",
+    "t": 56774,
+    "functions": [
+      {
+        "name": "flatten",
+        "params": [
+          {
+            "kind": "array"
+          },
+          {
+            "kind": "number",
+            "optional": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "reconciliation",
+    "t": 56774,
+    "round": 1,
+    "corrected": [
+      {
+        "kind": "missing",
+        "name": "default",
+        "detail": "export present in the corpse but absent from the coroner surface"
+      },
+      {
+        "kind": "missing",
+        "name": "module.exports",
+        "detail": "export present in the corpse but absent from the coroner surface"
+      },
+      {
+        "kind": "extra",
+        "name": "flatten",
+        "detail": "surface entry names an export the corpse does not expose"
+      }
+    ]
+  },
+  {
+    "type": "coroner-surface",
+    "t": 106910,
+    "functions": [
+      {
+        "name": "default",
+        "params": [
+          {
+            "kind": "array"
+          },
+          {
+            "kind": "number",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "module.exports",
+        "params": [
+          {
+            "kind": "array"
+          },
+          {
+            "kind": "number",
+            "optional": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "stage-finished",
+    "t": 106910,
+    "stage": "autopsy",
+    "durationMs": 106885,
+    "outcome": "ok"
+  },
+  {
+    "type": "necromancer-round",
+    "t": 107578,
+    "round": 0,
+    "kind": "modernize"
+  },
+  {
+    "type": "stage-started",
+    "t": 107578,
+    "stage": "modernize"
+  },
+  {
+    "type": "stage-finished",
+    "t": 337997,
+    "stage": "modernize",
+    "durationMs": 230419,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 337997,
+    "stage": "trial"
+  },
+  {
+    "type": "trial-input",
+    "t": 338057,
+    "fn": "default",
+    "index": 0,
+    "input": [
+      [],
+      1e-323
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338057,
+    "fn": "default",
+    "index": 1,
+    "input": [
+      [
+        -9007199254740991,
+        "\n"
+      ],
+      -736891290
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        -9007199254740991,
+        "\n"
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        -9007199254740991,
+        "\n"
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338057,
+    "fn": "default",
+    "index": 2,
+    "input": [
+      [],
+      null
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 3,
+    "input": [
+      [],
+      null
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 4,
+    "input": [
+      [],
+      6.4e-323
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 5,
+    "input": [
+      [],
+      1.7954845769525005e+93
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 6,
+    "input": [
+      [
+        null,
+        -2147483631
+      ],
+      -9007199254740991
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        null,
+        -2147483631
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        null,
+        -2147483631
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 7,
+    "input": [
+      [],
+      4.743230442260694e-100
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 8,
+    "input": [
+      [],
+      9007199254740991
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 9,
+    "input": [
+      [
+        false,
+        1,
+        -1952562027,
+        ""
+      ],
+      0
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        false,
+        1,
+        -1952562027,
+        ""
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        false,
+        1,
+        -1952562027,
+        ""
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 10,
+    "input": [
+      [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ],
+      -30
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338058,
+    "fn": "default",
+    "index": 11,
+    "input": [
+      [],
+      1.7976931348623125e+308
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338059,
+    "fn": "default",
+    "index": 25,
+    "input": [
+      [
+        "Ca05l",
+        false,
+        null,
+        null
+      ],
+      -1294098804
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        "Ca05l",
+        false,
+        null,
+        null
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        "Ca05l",
+        false,
+        null,
+        null
+      ]
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338060,
+    "fn": "default",
+    "index": 50,
+    "input": [
+      [],
+      -9007199254740991
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338064,
+    "fn": "default",
+    "index": 75,
+    "input": [
+      [],
+      -1
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338065,
+    "fn": "default",
+    "index": 100,
+    "input": [
+      [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ],
+      0
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ]
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338066,
+    "fn": "default",
+    "index": 125,
+    "input": [
+      [],
+      -2.5333995600593404e-95
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338067,
+    "fn": "default",
+    "index": 150,
+    "input": [
+      [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ],
+      -3.333029854481655e-187
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ]
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338067,
+    "fn": "default",
+    "index": 175,
+    "input": [
+      [],
+      -5
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 0,
+    "input": [
+      [],
+      1e-323
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 1,
+    "input": [
+      [
+        -9007199254740991,
+        "\n"
+      ],
+      -736891290
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        -9007199254740991,
+        "\n"
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        -9007199254740991,
+        "\n"
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 2,
+    "input": [
+      [],
+      null
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 3,
+    "input": [
+      [],
+      null
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 4,
+    "input": [
+      [],
+      6.4e-323
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 5,
+    "input": [
+      [],
+      1.7954845769525005e+93
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 6,
+    "input": [
+      [
+        null,
+        -2147483631
+      ],
+      -9007199254740991
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        null,
+        -2147483631
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        null,
+        -2147483631
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 7,
+    "input": [
+      [],
+      4.743230442260694e-100
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 8,
+    "input": [
+      [],
+      9007199254740991
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 9,
+    "input": [
+      [
+        false,
+        1,
+        -1952562027,
+        ""
+      ],
+      0
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        false,
+        1,
+        -1952562027,
+        ""
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        false,
+        1,
+        -1952562027,
+        ""
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 10,
+    "input": [
+      [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ],
+      -30
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ]
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338069,
+    "fn": "module.exports",
+    "index": 11,
+    "input": [
+      [],
+      1.7976931348623125e+308
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 338070,
+    "fn": "module.exports",
+    "index": 25,
+    "input": [
+      [
+        "Ca05l",
+        false,
+        null,
+        null
+      ],
+      -1294098804
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        "Ca05l",
+        false,
+        null,
+        null
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        "Ca05l",
+        false,
+        null,
+        null
+      ]
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338070,
+    "fn": "module.exports",
+    "index": 50,
+    "input": [
+      [],
+      -9007199254740991
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338072,
+    "fn": "module.exports",
+    "index": 75,
+    "input": [
+      [],
+      -1
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338073,
+    "fn": "module.exports",
+    "index": 100,
+    "input": [
+      [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ],
+      0
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ]
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338073,
+    "fn": "module.exports",
+    "index": 125,
+    "input": [
+      [],
+      -2.5333995600593404e-95
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338074,
+    "fn": "module.exports",
+    "index": 150,
+    "input": [
+      [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ],
+      -3.333029854481655e-187
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ]
+    },
+    "risen": {
+      "kind": "return",
+      "value": [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ]
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 338075,
+    "fn": "module.exports",
+    "index": 175,
+    "input": [
+      [],
+      -5
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": []
+    },
+    "risen": {
+      "kind": "return",
+      "value": []
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "stage-finished",
+    "t": 338076,
+    "stage": "trial",
+    "durationMs": 79,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 338086,
+    "stage": "rise"
+  },
+  {
+    "type": "stage-finished",
+    "t": 338088,
+    "stage": "rise",
+    "durationMs": 2,
+    "outcome": "ok"
+  },
+  {
+    "type": "run-finished",
+    "t": 338088,
+    "status": "risen",
+    "seed": 42,
+    "kiroCliVersion": "kiro-cli 2.0.1",
+    "sampled": true,
+    "totals": {
+      "functionsVerified": 2,
+      "functionsUnverified": 0,
+      "inputsRun": 400,
+      "possessions": 0,
+      "exorcisms": 0,
+      "advisories": 0
+    }
+  }
+]

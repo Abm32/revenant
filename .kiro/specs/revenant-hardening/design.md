@@ -536,3 +536,48 @@ No new correctness property is required: the redesign is presentation-only and i
 ### Security
 
 No data source, verdict, trial, crypt, or license-gate code is touched; untrusted corpse/risen code still runs only in the worker's child processes. The added community components are presentational client components with no network calls of their own.
+
+## Record a truthful run log and replay it as evidence (Requirement 15)
+
+This section turns a resurrection from a static crypt record into watchable, auditable evidence. It touches only the worker (to *emit* a log as it runs) and the web layer (to *replay* it); no verdict, trial, license-gate, or crypt datum changes.
+
+### Ritual event model — `src/lib/ritual.ts` (new, pure)
+
+A Zod schema defines a discriminated union of ritual events, all carrying `t` (milliseconds since run start, a non-negative integer). The variants:
+
+- `run-started` `{ t, corpse: { name, version }, seed }`
+- `stage-started` / `stage-finished` `{ t, stage, durationMs? }` for `exhume | autopsy | modernize | trial | rise`
+- `coroner-surface` `{ t, functions: { name, params: ParamSpec-as-plain }[] }`
+- `reconciliation` `{ t, round, corrected: { kind: "missing" | "extra" | "arityMismatch", name, detail }[] }`
+- `necromancer-round` `{ t, round, kind: "modernize" | "repair" }`
+- `trial-input` `{ t, fn, index, input, corpse: Outcome, risen: Outcome, agree, sampledEvery? }` — a sampled input, not every input
+- `possession` `{ t, fn, input, corpse, risen, repairedInRound: number | null }` — every possession ever seen, with the repair round that fixed it (or null if unrepaired)
+- `advisory-attack` `{ t, id, input, corpse, upstream, risen }`
+- `exorcism` `{ t, fn, reason, advisoryId: string | null }`
+- `run-finished` `{ t, status, seed, kiroCliVersion, sampled, totals: { functionsVerified, functionsUnverified, inputsRun, possessions, exorcisms, advisories } }`
+
+`totals` are the **true** counts of the whole run, carried out of the trial result, independent of how many `trial-input` events the sample kept. `sampled` is `true` when any function had more inputs than the sample kept.
+
+The module is pure: `parseRitualLog(unknown): RitualLog | null` (Zod `safeParse`; returns `null`, never throws, on malformed input — Requirement 15.5) and `validateRitualLog(events): { ok: true } | { ok: false; errors: string[] }` which checks the structural invariants the schema cannot: non-decreasing `t`, every `stage-finished` preceded by a matching `stage-started`, and a single trailing `run-finished` whose `totals` match the counts the worker computed for the whole run. No I/O, no clock.
+
+The worker builds the log through a tiny `RitualRecorder` (`push(event)`, `elapsed()` using an injected clock, `toJSON()`), passed into `runTrial` so sampled `trial-input`, `possession`, `advisory-attack`, and `exorcism` events are emitted *as the trial runs* (not reconstructed). Sampling rule: keep the first `RITUAL_SAMPLE_HEAD = 12` inputs per function, then every `RITUAL_SAMPLE_EVERY = 25`th. The recorder tracks a byte budget (`RITUAL_MAX_BYTES ≈ 300 KB`); once exceeded it stops appending `trial-input` events but keeps structural and possession/advisory events, and the final `sampled` flag is set. The worker writes `ritual.json` next to `record.json` in the rise stage via `src/lib/crypt.ts` (`writeRitualLog`) and reads it back with a pure loader (`loadRitualLog`) the web app uses.
+
+### Corpse source for the diff — `src/worker/rise.ts`, `src/lib/license.ts` (reused)
+
+The risen source is already copied to `crypt/<name>@<version>/risen`. When `licenseGate` already passed (the resurrection only proceeds on a permissive license), the rise stage also copies the corpse's exhumed entry sources into `crypt/<name>@<version>/corpse/` so the trial report can show a real diff. The gate is the existing one, reused, not a second copy of the rule; when it does not permit redistribution no corpse source is written and the UI shows the risen source alone.
+
+### Replay and evidence — web layer
+
+- `/ritual/[name]/[version]/page.tsx` (server component, prerendered via `generateStaticParams` from `loadCryptRecords`, read at build time) loads the record and the ritual log and renders `Ritual.tsx` (client) with the parsed events, or a "no replay available" panel when the log is missing or malformed (Requirement 15.5, 15.7). The page also reads, at build time, the committed facts the replay engraves — the corpse `package.json` license and the record's wall-clock start date — and the real corpse-vs-risen diff (`loadSourceDiff` + `diffLines`), and passes them as plain data; a fact absent from the log/record (publish date, weekly downloads, tarball integrity hash) is omitted, never invented.
+- `buildReplay` (`src/lib/ritual-replay.ts`, pure) groups the log into the five acts. A detail event is filed under its *owning* act via a fixed `type → act` map (`coroner-surface`/`reconciliation → autopsy`, `necromancer-round → modernize`, `trial-input`/`possession`/`advisory-attack`/`exorcism → trial`), not merely the stage that happens to be open. The worker emits some detail events just outside their stage bracket (a `necromancer-round` immediately before `stage-started modernize`; the `exorcism` immediately after `stage-finished trial`), so assigning by the open stage alone would silently drop them; the map keeps them. Each act's events are then re-sorted by `t` (non-decreasing `t` is a validated log invariant, so this only tidies the orphan-before-start case).
+- `Ritual.tsx` plays the five acts as a staged, one-viewport-per-act experience (not a column of log boxes): a persistent top rail names the acts and labels the run as a replay with its seed, `kiro-cli` version, recorded date, and real duration; a fixed bottom transport bar gives play/pause, step, speed 1x/2x/4x, restart, and skip with visible keyboard shortcuts (space, ← →, R); acts cross-fade behind a short title card. Act I Exhume engraves the recorded facts on a rising coffin; Act II Autopsy reveals the coroner's per-function findings and the ground-truth probe stamp; Act III Modernize shows the real side-by-side diff with changed lines lighting up, the necromancer round(s), and the exorcism notice; Act IV Trial runs equivalence (facing CORPSE/RISEN altars, a counter climbing to the true `inputsRun`, per-function bars) then the attack (the advisory id, each attack input large with corpse marked VULNERABLE, the upstream fix, and risen marked FIXED only when it equals upstream — an attack where risen diverges from upstream is shown honestly and *not* stamped fixed), stopping on a possession when the log records one; Act V Rise stamps the record's verdict seal and a plaque of the true totals plus the publish state. "Skip animation — show everything" and `prefers-reduced-motion` both render the full static document (every sampled input and every attack in tables). Motion is transform/opacity only.
+- `TrialReport.tsx` gains the ritual link, the collapsible corpse-vs-risen diff (a pure `diffLines` helper plus plain-CSS syntax colouring, no new dependency), the per-advisory attack table, the sampled-input table, every possession with its resolution, and exorcisms with justification (15.11). Its banner is a `<section>`, not a `<header>`, so the shared site `<header>` from the layout is the one header on the page.
+- The shared site chrome (`SiteHeader`/`SiteFooter`) is rendered once, by the root `layout.tsx`. Page components (`/crypt`, the ritual replay, the "no replay" panel) do not render their own copy, so every page has exactly one `<header>`.
+- `/crypt/page.tsx` lists every record (15.13) with a verdict seal and the true totals (functions verified, inputs run, possessions, exorcisms, advisories fixed), in the same stamp language as the ritual Rise act; `Tombstone.tsx`/`Graveyard.tsx` route risen stones to the ritual and show the local-command panel for an uncrypted dead/dying stone (15.12); the home hero's "Watch a resurrection" entry is a seal-stamped card carrying the featured record's true totals, fed from the server page; a pure `overridesSnippet(record)` in `src/lib/presentation.ts` returns the `overrides` snippet only when `record.risen.publishedAs` is set, else a "not published yet" marker (15.14).
+
+
+### Correctness property
+
+21. **A ritual log is valid exactly when it is well-formed and its totals are true.** For any generated valid ritual log (events in non-decreasing time order, every `stage-finished` matched by an earlier `stage-started`, a single trailing `run-finished` whose `totals` equal the counts the full run produced), `validateRitualLog` returns `ok`; and for any log that violates one of these — times out of order, an unmatched `finished`, or a `run-finished` whose totals are taken from the kept sample instead of the true run totals — `validateRitualLog` returns `not ok` naming the violation, and `parseRitualLog` of malformed input returns `null` without throwing. *Validates: Requirement 15.1, 15.3, 15.4, 15.5*
+
+This is the single new pure gate. The replay and the evidence views add no correctness property: like the Requirement 14 redesign they are presentation-only and read their figures straight from the validated log and the crypt record. The existing properties remain in force.

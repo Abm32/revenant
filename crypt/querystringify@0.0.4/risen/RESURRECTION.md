@@ -1,135 +1,108 @@
-# RESURRECTION.md — querystringify@0.0.4
+# Resurrection: querystringify@0.0.4
 
 ## Summary
 
-`querystringify@0.0.4` is a small CommonJS query-string parser/serializer with two
-public exports, `parse(query)` and `stringify(obj, prefix)`. It was resurrected to
-remove the single advisory that affects this version while preserving every other
-observable behaviour of the corpse exactly.
-
-The corpse has no runtime dependencies and uses only standard ES5 / CommonJS
-features, so it already loads on Node.js 22. The only substantive change is the
-ported security fix; everything else is byte-for-byte behaviour preservation.
+`risen/` is a modernized copy of `querystringify@0.0.4`. It keeps the public
+API (`parse`, `stringify`), the CommonJS module format, and all behaviour of
+the corpse, except for one declared security fix in `parse`.
 
 ## What changed
 
-### `index.js`
+### `parse` — prototype-pollution guard (GHSA-hxcm-v35h-mg2x)
 
-1. **Prototype-pollution guard (security fix, see Advisories).** The corpse's
-   `parse` assigned every decoded key directly onto a fresh result object:
+The corpse writes every parsed key directly onto the result object:
 
-   ```js
-   for (; part = parser.exec(query); result[decodeURIComponent(part[1])] = decodeURIComponent(part[2]));
-   ```
+```js
+result[decodeURIComponent(part[1])] = decodeURIComponent(part[2]);
+```
 
-   The risen `parse` rewrites this as an explicit `while` loop and skips any key
-   that is **not yet an own property of the result but already resolves on its
-   prototype chain**:
+A key that names a property inherited from `Object.prototype` (for example
+`toString`, `valueOf`, `hasOwnProperty`, `constructor`, `isPrototypeOf`,
+`propertyIsEnumerable`, `toLocaleString`, `__defineGetter__`,
+`__defineSetter__`, `__lookupGetter__`, `__lookupSetter__`) is therefore
+overridden by an attacker-controlled own property.
 
-   ```js
-   if (!has.call(result, key) && (key in result)) continue;
-   result[key] = value;
-   ```
+The risen `parse` skips assignment when the key is not already one of our own
+keys yet still resolves on the result object — i.e. it is an inherited built-in:
 
-   This prevents a malicious query string from overriding built-in properties
-   (`toString`, `valueOf`, `hasOwnProperty`, `constructor`, `isPrototypeOf`,
-   `propertyIsEnumerable`, `toLocaleString`, `__defineGetter__`, `__defineSetter__`,
-   `__lookupGetter__`, `__lookupSetter__`) on the returned object.
+```js
+if (!has.call(result, key) && (key in result)) continue;
+result[key] = value;
+```
 
-2. No other logic changed. `stringify` is identical to the corpse.
+This blocks the whole class of built-in overrides while leaving every other
+input untouched.
 
-### `package.json`
+Behaviour deliberately preserved (not changed by the fix):
 
-- Added `"type": "commonjs"` so `require()` keeps working regardless of any
-  ancestor `package.json` that declares `"type": "module"`. Node 22 otherwise
-  treats a bare `.js` file as ESM when an ancestor sets module type, which would
-  break consumers of this CommonJS package.
-- Replaced the old test tooling (`mocha` 2.4.x, `istanbul` 0.4.x, `pre-commit`
-  1.1.x — all stale) with the Node.js built-in test runner. `npm test` now runs
-  `node --test`. No third-party dependency is required.
+- Ordinary duplicate keys keep the corpse's "last value wins" rule. After the
+  first assignment the key is an own property, so the guard lets later
+  occurrences overwrite it (`a=1&a=2` -> `{ a: '2' }`).
+- `__proto__=<string>` is a no-op in the corpse too (assigning a string to
+  `__proto__` does not change the prototype and creates no own property), so
+  corpse and risen agree and this key is **not** treated as vulnerable.
+- `decodeURIComponent` is used exactly as in the corpse. The corpse's
+  `URIError` on malformed escapes (`%`, `%E0%A4%A`, ...) is preserved.
 
-### `test.js`
+### Minimal fix only — rejected upstream drift
 
-The unpacked corpse contained **no** `test.js` (the autopsy records that the
-published README and test.js were absent). A fresh suite was written from the
-corpse's observed behaviour plus the security fix, using `node:test` /
-`node:assert`. No existing test was deleted or weakened. All 22 tests pass on
-Node 22, including under `--throw-deprecation`.
+The upstream fixed version (`2.0.0`, in `oracle/corpse`) bundles a second,
+unrelated change: a private `decode()` helper that runs
+`input.replace(/\+/g, ' ')` before `decodeURIComponent`, turning `+` into a
+space. The advisory GHSA-hxcm-v35h-mg2x is about prototype pollution only; it
+says nothing about `+` decoding. Porting that `+`-to-space change would alter
+`parse` output on inputs the advisory never makes the corpse vulnerable on
+(for example `a=1+2` -> `{ a: '1 2' }` instead of the corpse's `{ a: '1+2' }`).
+That is drift, so it was **not** ported. Only the prototype-pollution guard was
+taken from upstream, and it was adapted so that ordinary duplicate keys keep the
+corpse's last-wins behaviour rather than upstream's first-wins behaviour (which
+is a side effect of upstream's blunt `if (key in result) continue;`).
+
+### `stringify`
+
+Unchanged. The advisory does not concern it and its behaviour is preserved
+byte-for-byte.
 
 ## Dependencies replaced
 
-No **runtime** dependencies existed, so none were replaced or inlined.
-
-The stale **dev** dependencies (`mocha` 2.4.x, `istanbul` 0.4.x, `assume` 1.4.x,
-`pre-commit` 1.1.x) were removed in favour of the Node.js standard-library test
-runner (`node --test` with `node:test` / `node:assert`). No new third-party
-dependency was added.
+None. The corpse has no runtime dependencies, and none were added. The stale
+`devDependencies` (`assume@1.4.x`, `istanbul@0.4.x`, `mocha@2.4.x`,
+`pre-commit@1.1.x`) were dropped because they are 2015-era majors that do not
+install cleanly or run on Node.js 22 and are not needed: the tests were
+rewritten against Node's built-in test runner (`node:test` / `node:assert`),
+which adds no third-party dependency.
 
 ## Advisories
 
-`advisories-input.json` lists exactly one advisory for this version. It is the
-only source of truth used; no other advisory was considered.
+`advisories-input.json` lists exactly one advisory for this version:
 
-### GHSA-hxcm-v35h-mg2x — Prototype Pollution in querystringify — **fixed**
+- **GHSA-hxcm-v35h-mg2x** — Prototype Pollution in querystringify (fixed in
+  2.0.0). **Status: fixed.** The fix is the `parse` guard described above. It
+  changes observable behaviour only for the vulnerable class of inputs, which is
+  declared in `risen/exorcisms.json` (`fn: parse`). See `risen/advisories.json`.
 
-- **Summary (from input):** It is possible to override built-in properties of the
-  resulting query-string object if a malicious string is inserted in the query
-  string. Fixed upstream in `2.0.0`.
-- **Fix source:** Ported from the upstream fixed version `2.0.0`
-  (`oracle/corpse/index.js`), as named in `advisories-input.json.oracleSources`.
-- **What was ported:** Only the prototype-pollution guard. Upstream 2.0.0 bundled
-  **two** changes into the same release:
-  1. the prototype-pollution guard (the actual advisory fix), and
-  2. an unrelated `+`-to-space decoding change (a new private `decode()` helper
-     doing `input.replace(/\+/g, ' ')`).
-  Per the "minimal security fix only" rule, change (2) was **deliberately not
-  ported**: the risen `parse` still returns `{ a: "b+c" }` for `a=b+c`, exactly
-  like the corpse.
-- **Narrowed vs upstream:** Upstream used a broad `if (key in result) continue;`
-  guard. That guard also changed duplicate **ordinary**-key precedence from the
-  corpse's last-write-wins (`a=1&a=2` → `{ a: "2" }`) to first-write-wins
-  (`{ a: "1" }`). That precedence flip is not required by the advisory and would
-  be drift on non-vulnerable inputs, so the guard was narrowed to
-  `if (!has.call(result, key) && (key in result)) continue;`. This blocks exactly
-  the built-in overrides the advisory describes while preserving the corpse's
-  last-write-wins behaviour for ordinary keys.
-- **Verification:** A fuzz run of 500,000 random query strings confirmed that the
-  set of inputs on which risen differs from the corpse is **exactly** the set on
-  which the corpse overrides an inherited built-in property — no more, no less.
-- **Observable behaviour change** is declared in `exorcisms.json` (see below).
-
-`advisories.json` contains exactly one entry, for this id, marked `fixed` and
-referencing the exorcism.
+No other advisory was considered or acted on.
 
 ## Exorcism
 
-Because the fix changes observable output for the vulnerable inputs (the corpse
-exposes the overridden built-in as an own property of the result; the risen
-package does not), the difference is declared in `exorcisms.json`:
+`risen/exorcisms.json` declares the single behaviour change for `parse`. Its
+`when` predicate selects exactly the queries whose first occurrence of a key
+resolves to an inherited built-in property (excluding `__proto__`, where
+string assignment is a harmless no-op and corpse and risen agree). On those
+inputs the corpse overrides a built-in and the risen package does not, so the
+two genuinely differ; on every other input they are identical. Nine concrete
+witnesses are included, each verified to match the predicate and to produce a
+real corpse-vs-risen difference.
 
-- **fn:** `parse`
-- **when:** a predicate that faithfully simulates the corpse's decode-key-and-value
-  loop and returns `true` exactly when the corpse would reach and perform an
-  override of an inherited built-in property. It returns `false` when decoding
-  throws (the corpse and risen both throw `URIError` identically there, so they
-  do not differ) and excludes `__proto__` (assigning a **string** to `__proto__`
-  is ignored by the prototype setter, so the corpse is not actually vulnerable
-  there and the two agree).
-- **reason:** GHSA-hxcm-v35h-mg2x.
-- **witnesses:** twelve concrete inputs (`toString=1`, `valueOf=2`,
-  `hasOwnProperty=3`, `constructor=4`, `isPrototypeOf=5`, `propertyIsEnumerable=6`,
-  `toLocaleString=7`, `__defineGetter__=8`, `__defineSetter__=9`,
-  `__lookupGetter__=10`, `__lookupSetter__=11`, `foo=bar&toString=evil`), each of
-  which the predicate matches and on each of which corpse and risen genuinely
-  differ.
+## Node.js 22
 
-## Could not modernize / notes
+- Module format kept as CommonJS; `require('querystringify')` still works.
+- `engines` set to `>=22`.
+- Loads and runs with no deprecation warnings from the package's own code.
 
-- **Malformed percent sequences still throw `URIError`.** The corpse's `parse`
-  throws `URIError` (unhandled) on input like `%E0%A4%A`. This is preserved
-  unchanged — it is part of the corpse's observable contract and is not covered
-  by the supplied advisory, so changing it would be drift.
-- **No README in the corpse.** The unpacked corpse shipped only `package.json`,
-  `LICENSE`, and `index.js`; there was no README or test.js to carry over.
-- **LICENSE** is copied verbatim from the corpse. No copyright notice was altered
-  and no new author/contributor was added.
+## Could not modernize
+
+Nothing was left un-modernized. The corpse referenced a `test.js` in its
+`package.json` scripts, but no such file existed in the corpse, so there were no
+original tests to carry forward; a fresh suite covering the documented behaviour
+and the security fix was added instead.

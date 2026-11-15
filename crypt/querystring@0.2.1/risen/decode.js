@@ -57,12 +57,8 @@ module.exports = function(qs, sep, eq, options) {
         kstr, vstr, k, v;
 
     if (idx >= 0) {
-      // Resurrection note: String.prototype.substr (legacy/Annex B) replaced
-      // with String.prototype.slice. For the non-negative indices used here
-      // (idx = indexOf(eq) >= 0), slice(0, idx) and slice(idx + 1) are exactly
-      // equivalent to the original substr calls. Behaviour is preserved.
-      kstr = x.slice(0, idx);
-      vstr = x.slice(idx + 1);
+      kstr = x.substr(0, idx);
+      vstr = x.substr(idx + 1);
     } else {
       kstr = x;
       vstr = '';

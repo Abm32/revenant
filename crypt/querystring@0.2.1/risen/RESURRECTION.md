@@ -1,148 +1,100 @@
-# RESURRECTION.md — `querystring@0.2.1`
-
-Resurrected by the Necromancer stage of the Revenant pipeline. This document records
-every change, the reasoning, and anything that could not be modernized.
+# RESURRECTION.md — querystring@0.2.1
 
 ## Summary
 
-The corpse is **dormant, not broken** (per `autopsy.md`): a verbatim backport of
-Node's legacy pre-WHATWG `querystring` module, frozen as a standalone CommonJS package
-with **zero runtime dependencies**. The resurrection is therefore a conservative
-modernization. Public behaviour is preserved exactly; it was verified against the
-corpse over 12,000 generated inputs with **zero differences** (see "Trial" below).
+`querystring@0.2.1` is a userland CommonJS port of Node's legacy `querystring`
+module. It has **no runtime dependencies** and uses **no deprecated Node.js
+APIs**, so the resurrection is a metadata-only modernization. Every line of
+runtime source and every type declaration is byte-for-byte identical to the
+corpse. Behaviour is unchanged.
 
 ## What changed
 
-### 1. `decode.js` — deprecated API removed (`String.prototype.substr` → `slice`)
+### Source code: nothing
 
-The only deprecated runtime API in the corpse was `String.prototype.substr`
-(Annex B / legacy), used at the original `decode.js:62-63`:
+`index.js`, `decode.js`, and `encode.js` are copied verbatim from the corpse.
+Verified identical with `diff`. The functions use only `decodeURIComponent`,
+`encodeURIComponent`, `Object.keys`, `Object.prototype.hasOwnProperty.call`,
+`Array.isArray`, and `isFinite` — all current, warning-free APIs on Node.js 22+.
+No modernization of the logic was needed, and none was made: with no advisories
+to address (see below), rule 1 (behaviour is sacred) forbids changing it.
 
-```js
-// corpse
-kstr = x.substr(0, idx);
-vstr = x.substr(idx + 1);
-```
+### Type declarations: nothing
 
-Replaced with `String.prototype.slice`:
+`index.d.ts`, `decode.d.ts`, `encode.d.ts` copied verbatim.
 
-```js
-// risen
-kstr = x.slice(0, idx);
-vstr = x.slice(idx + 1);
-```
+### `package.json` (metadata only)
 
-This branch only runs when `idx = x.indexOf(eq) >= 0`, so both arguments are
-non-negative. For non-negative indices, `substr(0, idx)` ≡ `slice(0, idx)` and
-`substr(idx + 1)` ≡ `slice(idx + 1)`. Equivalence was proven exhaustively over the
-delimiter/token shapes the code can produce; **no observable behaviour changes.**
+- **`engines.node`**: `>=0.4.x` → `>=18`. The original range targeted Node
+  versions long out of support. `>=18` reflects the currently supported range
+  and covers the Node.js 22 load requirement. This does not affect runtime
+  behaviour.
+- **`exports` field added**: maps `.` to `index.js` and exposes the `./decode`
+  and `./encode` subpaths, each with its `.d.ts` types, plus `./package.json`.
+  `main` is **kept** (`index.js`) and the root `default` condition points at
+  `index.js`, so existing `require('querystring')` and
+  `require('querystring/decode')` consumers keep working (verified).
+- **`types` field added**: `index.d.ts`, so the shipped declarations are
+  discoverable.
+- **`devDependencies` removed**: `test ~0.x.0`, `retape ~0.x.0`,
+  `tape ~0.1.5`. These were ancient, loosely ranged, and dead. The corpse's
+  `test` script invoked `./test/common-index.js` and `./test/tap-index.js`,
+  **neither of which shipped in the corpse** (no `test/` directory exists), so
+  these dependencies had nothing to run.
+- **`scripts`**: the two broken test scripts were replaced with a single
+  `test` → `node ./test/index.js` that runs the new smoke tests (below).
 
-### 2. `package.json` — modernized metadata (no runtime behaviour change)
+## Dependencies replaced
 
-- `engines.node`: `>=0.4.x` (a ~2011 version line) → `>=18`. The code uses only
-  long-stable APIs (`Array.isArray`, `Object.keys`, `Object.prototype.hasOwnProperty`,
-  `encodeURIComponent`/`decodeURIComponent`, `String.prototype.slice`), so it runs
-  cleanly on Node.js 22.
-- Added an `exports` map with explicit `require` (and `types`) conditions for `.`,
-  `./decode`, `./encode`, and `./package.json`. `main` is retained so existing
-  `require('querystring')` and `require('querystring/decode')` consumers keep working.
-  Verified: `require()` of the package and both subpaths resolve to the same functions.
-- Added `types: "index.d.ts"`. The hand-written `.d.ts` files already shipped but were
-  never declared in `package.json` (noted in the autopsy as latent drift). Declaring
-  them is a metadata-only change.
-- Added a `files` allowlist so only the intended artifacts are packed.
-- **Removed** the ancient, unmaintained `devDependencies`
-  (`test ~0.x.0`, `retape ~0.x.0`, `tape ~0.1.5`). These are dev-only, do not affect
-  runtime, and no longer install/resolve. They are replaced by Node's built-in test
-  runner (`node --test`), which requires no third-party packages.
-- `scripts.test`: the corpse pointed at `./test/common-index.js` and
-  `./test/tap-index.js`, neither of which exists in the corpse snapshot (confirmed by
-  the autopsy). Repointed to `node --test`.
+None. The corpse declared no runtime `dependencies`, and nothing was inlined or
+substituted. No new third-party dependency was added. The test suite uses only
+the Node.js standard library (`node:test`, `node:assert`).
 
-### 3. Verbatim-preserved files
+## Advisories
 
-`index.js`, `encode.js`, all three `.d.ts` files, `README.md`, and `CHANGELOG.md` are
-carried over unchanged (apart from the `decode.js` edit above). `encode.js` uses no
-deprecated APIs, so it is byte-for-byte identical except for being a fresh copy.
+`advisories-input.json` reports `known: true` with an **empty `advisories`
+array** and an **empty `oracleSources` array**. There are therefore **zero
+advisory ids** affecting this version per the only authorized source of truth.
 
-## Dependencies
+- `risen/advisories.json` is an empty array `[]` — exactly one entry per
+  supplied id, and zero ids were supplied.
+- No vulnerability was fixed, because none was listed.
+- No `risen/exorcisms.json` was written: an exorcism only exists to declare an
+  intended behaviour change from a security fix, and no security fix was made,
+  so there is no behaviour change to declare.
 
-- **Replaced:** none at runtime — the corpse had no runtime dependencies.
-- **Added:** none. The guard tests use only `node:test` and `node:assert`, both part of
-  the Node.js standard library. No new third-party dependency was introduced.
+No advisory not present in `advisories-input.json` was considered or reasoned
+about.
 
-## Security advisories addressed
+## Tests (rule 6)
 
-**None — `advisories-input.json` lists zero advisories (`known: true`, empty `advisories` array).**
+The corpse's own tests could **not** be preserved because they were not present:
+`package.json` referenced `./test/common-index.js` and `./test/tap-index.js`,
+but the corpse shipped no `test/` directory and no test files (confirmed in the
+autopsy's "Uncertainties" section). No existing test was deleted or weakened —
+there were none to begin with.
 
-Per the pipeline rules, `advisories-input.json` is the only source of truth about
-advisories for this version. It reports `known: true` with an **empty** `advisories`
-array, i.e. advisory data was available and there are no advisories affecting
-`querystring@0.2.1`.
+`risen/test/index.js` adds standard-library smoke tests that assert the public
+surface from `surface.json`/`autopsy.md`: the four exports and their identities
+(`parse === decode`, `stringify === encode`), parsing, repeated-key array
+collapsing, `+`→space, missing-`=` handling, empty/non-string input, `maxKeys`
+(including `<= 0` meaning no limit), the `URIError` on malformed percent-escapes,
+encoding of arrays/booleans/non-finite numbers/non-scalars, `null` obj handling,
+and the `name` fallback. All 17 pass on Node.js (verified with
+`--throw-deprecation`, no warnings emitted).
 
-- `risen/advisories.json` is written as an **empty array `[]`** — exactly one entry per
-  supplied advisory id, and there are zero ids. No advisory id is invented or reasoned
-  about.
-- Because there is no advisory to fix, **no security fix changes observable behaviour**,
-  so **`risen/exorcisms.json` is intentionally absent.** Creating an exorcism without a
-  genuine advisory would be using it to mask an undeclared difference — prohibited.
-- The obvious candidate for this family of packages is prototype pollution via a
-  `__proto__` key in `decode`. This was investigated directly: in the corpse,
-  `decode("__proto__=polluted")` returns `{}`, does **not** create an own `__proto__`
-  property, and does **not** mutate `Object.prototype` (assigning a *string* through the
-  `__proto__` setter on a plain object literal is a silent no-op). The risen code behaves
-  identically (verified above). There is no advisory in `advisories-input.json` covering
-  this and no observable vulnerability to fix, so behaviour is preserved unchanged.
+## Could not modernize
 
-## The package's own tests
+- **The `options.decodeURIComponent` parameter is documented but never read.**
+  `decode.d.ts` advertises an `options.decodeURIComponent` function, but
+  `decode.js` always calls the global `decodeURIComponent` and ignores the
+  option. This is a pre-existing discrepancy in the corpse. Honouring the option
+  would change observable behaviour for callers that pass it, which rule 1
+  forbids without an advisory-backed exorcism. Left as-is; the declaration was
+  preserved verbatim rather than silently "fixed".
 
-The corpse's `package.json` referenced `./test/common-index.js` and
-`./test/tap-index.js`, but **no `test/` directory was present** in the corpse snapshot
-(confirmed in `autopsy.md` → "Uncertainties"). There were therefore no original tests
-to carry over, delete, or weaken.
+## License
 
-To guard the resurrection, a new behavioural suite was added at
-`risen/test/querystring.test.js` using the Node.js built-in test runner. It encodes the
-EARS behaviours from the autopsy (default `sep`/`eq`, `+`→space, first-`eq` split,
-repeated-key arrays, `maxKeys` default/limit/unlimited, shadowed `hasOwnProperty`,
-`URIError` on malformed percent-encoding, primitive coercion in `encode`, the
-non-object `name` branch, and the `__proto__` non-pollution case). Run with:
-
-```sh
-cd risen && npm test   # == node --test
-```
-
-All 24 tests pass on Node.js 22.
-
-## Trial (old-vs-new equivalence)
-
-A differential harness ran `corpse` and `risen` with 12,000 identical generated inputs
-(8,000 `decode`, 4,000 `encode`), covering random tokens, valid/invalid
-percent-encodings, embedded delimiters, custom multi-char `sep`/`eq`, `maxKeys`
-variants (including `0` and negative), arrays, non-finite numbers, `null`/`undefined`,
-and the non-object `name` branch. Both return values and thrown error classes were
-compared.
-
-Result: **0 differences** across all 12,000 runs. The run was also executed under
-`--throw-deprecation --pending-deprecation`, and the risen code emitted **no
-deprecation warnings**.
-
-## License and attribution
-
-`LICENSE` is preserved **byte-for-byte** (verified with `diff`). The Joyent/Node
-contributors MIT header at the top of `decode.js` and `encode.js` is kept unchanged.
-The original author attribution in `package.json` is unchanged. The Necromancer added
-itself to nothing.
-
-## Could not modernize / known residue
-
-- **`.d.ts` drift (left as-is deliberately):** `decode.d.ts` documents an
-  `options.decodeURIComponent` hook that the code has never read; decoding always uses
-  the global `decodeURIComponent`. Removing it from the typings is a compile-time-only
-  change, but it could break consumers who reference that type member, so the typings
-  are preserved verbatim and the drift is documented here instead. The runtime ignores
-  that option exactly as the corpse did.
-- **Two names per function:** `decode`/`parse` and `encode`/`stringify` remain the same
-  function objects under two names, matching the corpse and `surface.json`.
-- No export's behaviour was changed to make anything pass; rule 1 holds for all four
-  exports.
+`LICENSE` is preserved unchanged (byte-identical). All copyright headers in
+`decode.js` and `encode.js` (Joyent, Inc. and other Node contributors) are
+intact. No authorship was added anywhere.

@@ -1,0 +1,4515 @@
+[
+  {
+    "type": "run-started",
+    "t": 0,
+    "corpse": {
+      "name": "querystringify",
+      "version": "0.0.4"
+    },
+    "seed": 42
+  },
+  {
+    "type": "stage-started",
+    "t": 0,
+    "stage": "exhume"
+  },
+  {
+    "type": "stage-finished",
+    "t": 23,
+    "stage": "exhume",
+    "durationMs": 23,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 23,
+    "stage": "autopsy"
+  },
+  {
+    "type": "coroner-surface",
+    "t": 47697,
+    "functions": [
+      {
+        "name": "stringify",
+        "params": [
+          {
+            "kind": "object"
+          },
+          {
+            "kind": "string",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "parse",
+        "params": [
+          {
+            "kind": "string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "stage-finished",
+    "t": 47697,
+    "stage": "autopsy",
+    "durationMs": 47674,
+    "outcome": "ok"
+  },
+  {
+    "type": "necromancer-round",
+    "t": 49771,
+    "round": 0,
+    "kind": "modernize"
+  },
+  {
+    "type": "stage-started",
+    "t": 49771,
+    "stage": "modernize"
+  },
+  {
+    "type": "stage-finished",
+    "t": 292338,
+    "stage": "modernize",
+    "durationMs": 242567,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 292338,
+    "stage": "trial"
+  },
+  {
+    "type": "trial-input",
+    "t": 292427,
+    "fn": "stringify",
+    "index": 0,
+    "input": [
+      {
+        "%": null
+      },
+      "\n"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "\n%25=null"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "\n%25=null"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292428,
+    "fn": "stringify",
+    "index": 1,
+    "input": [
+      {
+        "": {}
+      },
+      "\"v"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "\"v=%5Bobject%20Object%5D"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "\"v=%5Bobject%20Object%5D"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292428,
+    "fn": "stringify",
+    "index": 2,
+    "input": [
+      {},
+      " "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292428,
+    "fn": "stringify",
+    "index": 3,
+    "input": [
+      {},
+      ""
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292428,
+    "fn": "stringify",
+    "index": 4,
+    "input": [
+      {
+        "F": false,
+        " \"~": false,
+        "": "💀",
+        ";Fj1]>z": "Xajj#>x:"
+      },
+      ""
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "F=false&%20%22~=false&=%F0%9F%92%80&%3BFj1%5D%3Ez=Xajj%23%3Ex%3A"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "F=false&%20%22~=false&=%F0%9F%92%80&%3BFj1%5D%3Ez=Xajj%23%3Ex%3A"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292429,
+    "fn": "stringify",
+    "index": 5,
+    "input": [
+      {},
+      "%z!&}5Da*"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292429,
+    "fn": "stringify",
+    "index": 6,
+    "input": [
+      {},
+      "💀"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292429,
+    "fn": "stringify",
+    "index": 7,
+    "input": [
+      {
+        "-o": false,
+        "c": true,
+        "ca": 0,
+        "&|": false,
+        "&a": " "
+      },
+      "M"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "M-o=false&c=true&ca=0&%26%7C=false&%26a=%20"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "M-o=false&c=true&ca=0&%26%7C=false&%26a=%20"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292429,
+    "fn": "stringify",
+    "index": 8,
+    "input": [
+      {
+        "": {
+          "KtQ": 928710306
+        }
+      },
+      " "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": " =%5Bobject%20Object%5D"
+    },
+    "risen": {
+      "kind": "return",
+      "value": " =%5Bobject%20Object%5D"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292429,
+    "fn": "stringify",
+    "index": 9,
+    "input": [
+      {
+        "CC'|oxS;": false,
+        "che ;m": null,
+        "Yw": true,
+        "uX": false
+      },
+      "\n"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "\nCC'%7CoxS%3B=false&che%20%3Bm=null&Yw=true&uX=false"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "\nCC'%7CoxS%3B=false&che%20%3Bm=null&Yw=true&uX=false"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292429,
+    "fn": "stringify",
+    "index": 10,
+    "input": [
+      {
+        ".g rx": {
+          "*SM/": "V8Ci/",
+          "ru[s": null,
+          "`m": "ihSYF$#h@"
+        }
+      },
+      "&ZLt%MYH"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "&ZLt%MYH.g%20rx=%5Bobject%20Object%5D"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "&ZLt%MYH.g%20rx=%5Bobject%20Object%5D"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292429,
+    "fn": "stringify",
+    "index": 11,
+    "input": [
+      {},
+      "null"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292430,
+    "fn": "stringify",
+    "index": 25,
+    "input": [
+      {},
+      "< C"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292431,
+    "fn": "stringify",
+    "index": 50,
+    "input": [
+      {},
+      "💀"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292432,
+    "fn": "stringify",
+    "index": 75,
+    "input": [
+      {},
+      "!^"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292433,
+    "fn": "stringify",
+    "index": 100,
+    "input": [
+      {
+        "%]VFY": null,
+        "": -2064424099,
+        "LOD": null,
+        "c7c+(": 0
+      },
+      "null"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "null%25%5DVFY=null&=-2064424099&LOD=null&c7c%2B(=0"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "null%25%5DVFY=null&=-2064424099&LOD=null&c7c%2B(=0"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292434,
+    "fn": "stringify",
+    "index": 125,
+    "input": [
+      {
+        "Tz$an;j": {
+          "": true,
+          "7ER": "n\"#"
+        },
+        "FT-*": {
+          "D(2<,^": null,
+          "&<W=}N": "0"
+        },
+        "`7qm": {
+          "w*M": "\n"
+        }
+      },
+      "YF&&!p?}"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "YF&&!p?}Tz%24an%3Bj=%5Bobject%20Object%5D&FT-*=%5Bobject%20Object%5D&%607qm=%5Bobject%20Object%5D"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "YF&&!p?}Tz%24an%3Bj=%5Bobject%20Object%5D&FT-*=%5Bobject%20Object%5D&%607qm=%5Bobject%20Object%5D"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292437,
+    "fn": "stringify",
+    "index": 150,
+    "input": [
+      {},
+      "RG.i"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292439,
+    "fn": "stringify",
+    "index": 175,
+    "input": [
+      {},
+      "DZ}VB,kk"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292442,
+    "fn": "parse",
+    "index": 0,
+    "input": [
+      "null"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "null": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "null": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292442,
+    "fn": "parse",
+    "index": 1,
+    "input": [
+      "x$Z"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "x$Z": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "x$Z": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292442,
+    "fn": "parse",
+    "index": 2,
+    "input": [
+      "w "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "w ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "w ": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292442,
+    "fn": "parse",
+    "index": 3,
+    "input": [
+      "\n"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292442,
+    "fn": "parse",
+    "index": 4,
+    "input": [
+      ""
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292442,
+    "fn": "parse",
+    "index": 5,
+    "input": [
+      "X"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "X": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "X": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292442,
+    "fn": "parse",
+    "index": 6,
+    "input": [
+      ""
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292443,
+    "fn": "parse",
+    "index": 7,
+    "input": [
+      "\n"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292443,
+    "fn": "parse",
+    "index": 8,
+    "input": [
+      "0"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292443,
+    "fn": "parse",
+    "index": 9,
+    "input": [
+      "YCC'|ox"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "YCC'|ox": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "YCC'|ox": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292443,
+    "fn": "parse",
+    "index": 10,
+    "input": [
+      "L.g rxuM"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "L.g rxuM": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "L.g rxuM": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292443,
+    "fn": "parse",
+    "index": 11,
+    "input": [
+      "0"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 292444,
+    "fn": "parse",
+    "index": 25,
+    "input": [
+      "6< "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "6< ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "6< ": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292446,
+    "fn": "parse",
+    "index": 50,
+    "input": [
+      "\n"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292448,
+    "fn": "parse",
+    "index": 75,
+    "input": [
+      " "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        " ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        " ": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292450,
+    "fn": "parse",
+    "index": 100,
+    "input": [
+      "O%]VFY=?Uk"
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "URIError",
+      "message": "URI malformed"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "URIError",
+      "message": "URI malformed"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292452,
+    "fn": "parse",
+    "index": 125,
+    "input": [
+      ""
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292454,
+    "fn": "parse",
+    "index": 150,
+    "input": [
+      "QRG.io/BB_"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "QRG.io/BB_": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "QRG.io/BB_": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 292456,
+    "fn": "parse",
+    "index": 175,
+    "input": [
+      "undefined"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "undefined": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "undefined": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292460,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=x"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "x"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292460,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "valueOf=z"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "valueOf": "z"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292460,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "hasOwnProperty=y"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "hasOwnProperty": "y"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292460,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "constructor=c"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "constructor": "c"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292460,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "isPrototypeOf=i"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "isPrototypeOf": "i"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292460,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=p"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "p"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292460,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString=t"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": "t"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292461,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toString=x&a=3"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "3",
+        "toString": "x"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "3"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292461,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=x&toString=w"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "w"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292462,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292462,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292462,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&valueOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "valueOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "hasOwnProperty"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "hasOwnProperty": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "constructor"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "constructor": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&constructor=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "constructor": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&propertyIsEnumerable=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "propertyIsEnumerable": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&constructor=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "constructor": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292463,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292464,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&propertyIsEnumerable=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "propertyIsEnumerable": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292464,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupSetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupSetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292464,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292465,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292465,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292465,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupGetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupGetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292465,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292465,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "isPrototypeOf=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "isPrototypeOf": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292465,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&valueOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "valueOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292465,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "valueOf"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "valueOf": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&constructor=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "constructor": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&hasOwnProperty=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "hasOwnProperty": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "hasOwnProperty=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "hasOwnProperty": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toLocaleString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toLocaleString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "valueOf=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "valueOf": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toLocaleString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toLocaleString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292466,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292467,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&propertyIsEnumerable=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "propertyIsEnumerable": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292467,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292467,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292467,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupSetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupSetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292467,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292467,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292467,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "valueOf=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "valueOf": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupSetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupSetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&constructor=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "constructor": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292468,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292469,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupGetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupGetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292469,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292469,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292469,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "constructor=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "constructor": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292469,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292469,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toLocaleString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toLocaleString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292469,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&hasOwnProperty=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "hasOwnProperty": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "hasOwnProperty=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "hasOwnProperty": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupGetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupGetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&isPrototypeOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "isPrototypeOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292470,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292471,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292471,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "hasOwnProperty=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "hasOwnProperty": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292471,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292471,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toLocaleString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toLocaleString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292471,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292471,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292471,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "constructor=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "constructor": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292472,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&hasOwnProperty=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "hasOwnProperty": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292472,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toLocaleString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toLocaleString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292473,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292473,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292473,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292473,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292473,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292474,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "constructor=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "constructor": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292474,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toLocaleString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toLocaleString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292474,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&isPrototypeOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "isPrototypeOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292474,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292474,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292474,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&hasOwnProperty=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "hasOwnProperty": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292475,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292475,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&hasOwnProperty=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "hasOwnProperty": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292475,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&valueOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "valueOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292475,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&propertyIsEnumerable=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "propertyIsEnumerable": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292475,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292475,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&isPrototypeOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "isPrototypeOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292475,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292476,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineGetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineGetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292476,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&valueOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "valueOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292476,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "valueOf"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "valueOf": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292476,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292476,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "hasOwnProperty"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "hasOwnProperty": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292477,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&hasOwnProperty=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "hasOwnProperty": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292477,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "valueOf"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "valueOf": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292477,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292477,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292477,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292477,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292478,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__defineGetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__defineGetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292478,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&valueOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "valueOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292478,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&constructor=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "constructor": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292478,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292478,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "toLocaleString"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "toLocaleString": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__defineSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__defineSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "constructor=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "constructor": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&valueOf=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "valueOf": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292479,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "propertyIsEnumerable=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "propertyIsEnumerable": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292480,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "valueOf"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "valueOf": ""
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292480,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&__lookupSetter__=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "__lookupSetter__": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292480,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "a=1&toLocaleString=pwned&b=2"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "toLocaleString": "pwned",
+        "b": "2"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "a": "1",
+        "b": "2"
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292480,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "__lookupSetter__=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "__lookupSetter__": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 292480,
+    "id": "GHSA-hxcm-v35h-mg2x",
+    "input": [
+      "isPrototypeOf=pwned"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "isPrototypeOf": "pwned"
+      }
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "stage-finished",
+    "t": 292480,
+    "stage": "trial",
+    "durationMs": 142,
+    "outcome": "ok"
+  },
+  {
+    "type": "exorcism",
+    "t": 292489,
+    "fn": "parse",
+    "reason": "GHSA-hxcm-v35h-mg2x: prototype pollution. The corpse writes every parsed key onto the result object with `result[key] = value`, so a key that names a property inherited from Object.prototype (toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString, __defineGetter__, __defineSetter__, __lookupGetter__, __lookupSetter__) is overridden by an attacker-controlled own property. risen refuses to override such built-ins. The predicate selects exactly those queries whose first occurrence of a key resolves to an inherited built-in property, which are exactly the inputs on which the corpse is vulnerable and corpse and risen differ. `__proto__` is excluded because assigning a string to `__proto__` is a no-op in JavaScript, so the corpse is not vulnerable there and both packages agree.",
+    "advisoryId": "GHSA-hxcm-v35h-mg2x"
+  },
+  {
+    "type": "stage-started",
+    "t": 292489,
+    "stage": "rise"
+  },
+  {
+    "type": "stage-finished",
+    "t": 292493,
+    "stage": "rise",
+    "durationMs": 4,
+    "outcome": "ok"
+  },
+  {
+    "type": "run-finished",
+    "t": 292493,
+    "status": "risen",
+    "seed": 42,
+    "kiroCliVersion": "kiro-cli 2.0.1",
+    "sampled": true,
+    "totals": {
+      "functionsVerified": 2,
+      "functionsUnverified": 0,
+      "inputsRun": 400,
+      "possessions": 0,
+      "exorcisms": 1,
+      "advisories": 1
+    }
+  }
+]

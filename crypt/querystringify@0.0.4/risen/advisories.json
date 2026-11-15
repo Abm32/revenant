@@ -2,7 +2,7 @@
   {
     "id": "GHSA-hxcm-v35h-mg2x",
     "status": "fixed",
-    "exorcism": "GHSA-hxcm-v35h-mg2x",
-    "rationale": "Prototype-pollution fix ported from querystringify@2.0.0: parse now skips any key that is not yet an own property of the result but already resolves on its prototype chain, preventing a malicious query string from overriding built-in properties (toString, valueOf, hasOwnProperty, constructor, etc.) of the returned object. The observable behaviour change (the result no longer carries the overridden built-in as an own property) is declared in exorcisms.json. Only the minimal security guard was ported; the unrelated '+'-to-space decoding change that upstream 2.0.0 bundled into the same release was deliberately NOT ported, and the broad `key in result` guard was narrowed so that last-write-wins semantics for ordinary duplicate keys are preserved exactly as in the corpse."
+    "exorcism": "parse built-in property override",
+    "rationale": "parse() no longer lets a query-string key override a built-in property inherited from Object.prototype. The behaviour change is confined to those vulnerable keys and is declared in exorcisms.json."
   }
 ]

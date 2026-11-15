@@ -18,6 +18,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { TrialResult } from "./trial/types";
 import { advisoryState, type AdvisoryState } from "./advisories";
+import { parseRitualLog, type RitualLog } from "./ritual";
 
 /** One stage of a resurrection as stored in the record (mirror of the worker's
  *  stage-log entry; duplicated here so the web app never imports the worker). */
@@ -175,5 +176,97 @@ export function findCryptRecord(
     return isCryptRecord(parsed) ? parsed : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Read and parse `crypt/<name>@<version>/ritual.json`, or return `null` when it
+ * is absent, unreadable, or malformed (revenant-hardening Requirement 15.5).
+ * NEVER throws: a bad or missing ritual log degrades to "no replay available"
+ * rather than crashing the page that would show it. The parse is the pure,
+ * tolerant `parseRitualLog`; the filesystem read is confined here at the edge.
+ */
+export function loadRitualLog(
+  name: string,
+  version: string,
+  cryptDir: string = defaultCryptDir(),
+): RitualLog | null {
+  const path = join(cryptDir, cryptKey(name, version), "ritual.json");
+  if (!existsSync(path)) return null;
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+    return parseRitualLog(parsed);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a committed corpse source directory exists for the record, so the
+ *  UI can offer a real corpse-vs-risen diff (Requirement 15.6). Pure read. */
+export function hasCorpseSource(
+  name: string,
+  version: string,
+  cryptDir: string = defaultCryptDir(),
+): boolean {
+  return existsSync(join(cryptDir, cryptKey(name, version), "corpse"));
+}
+
+/** One file available for a corpse-vs-risen diff: the committed corpse text and
+ *  the risen text for the same relative path. Either side may be empty when the
+ *  file exists on only one side. */
+export interface SourceDiffFile {
+  file: string;
+  corpse: string;
+  risen: string;
+}
+
+/** The source files to diff, by extension — the corpse's own code, not docs or
+ *  type declarations (those add noise to a behavioural diff). */
+const DIFFABLE = /\.(js|cjs|mjs)$/;
+
+/**
+ * Read the corpse-vs-risen source files for a record so the trial report can
+ * draw a real diff (Requirement 15.11). Reads the committed `corpse/` and
+ * `risen/` directories (top level only, skipping metadata the necromancer adds
+ * like `advisories.json`/`exorcisms.json`/`RESURRECTION.md`). Returns an empty
+ * list when no corpse source was committed (license did not permit it) or the
+ * directories are absent — never throws. The filesystem read is confined here.
+ */
+export function loadSourceDiff(
+  name: string,
+  version: string,
+  cryptDir: string = defaultCryptDir(),
+): SourceDiffFile[] {
+  const base = join(cryptDir, cryptKey(name, version));
+  const corpseDir = join(base, "corpse");
+  const risenDir = join(base, "risen");
+  if (!existsSync(corpseDir)) return [];
+
+  const names = new Set<string>();
+  const collect = (dir: string) => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isFile() && DIFFABLE.test(entry.name)) names.add(entry.name);
+    }
+  };
+  collect(corpseDir);
+  collect(risenDir);
+
+  const files: SourceDiffFile[] = [];
+  for (const file of [...names].sort()) {
+    const corpse = readTextOrEmpty(join(corpseDir, file));
+    const risen = readTextOrEmpty(join(risenDir, file));
+    // Only show files that actually appear on at least one side with content.
+    if (corpse === "" && risen === "") continue;
+    files.push({ file, corpse, risen });
+  }
+  return files;
+}
+
+function readTextOrEmpty(path: string): string {
+  try {
+    return existsSync(path) ? readFileSync(path, "utf8") : "";
+  } catch {
+    return "";
   }
 }

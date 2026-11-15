@@ -1,0 +1,2103 @@
+[
+  {
+    "type": "run-started",
+    "t": 0,
+    "corpse": {
+      "name": "querystring",
+      "version": "0.2.1"
+    },
+    "seed": 42
+  },
+  {
+    "type": "stage-started",
+    "t": 0,
+    "stage": "exhume"
+  },
+  {
+    "type": "stage-finished",
+    "t": 1023,
+    "stage": "exhume",
+    "durationMs": 1023,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 1023,
+    "stage": "autopsy"
+  },
+  {
+    "type": "coroner-surface",
+    "t": 68232,
+    "functions": [
+      {
+        "name": "decode",
+        "params": [
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "object",
+            "optional": true,
+            "keys": [
+              {
+                "name": "maxKeys",
+                "spec": {
+                  "kind": "number",
+                  "optional": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "parse",
+        "params": [
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "object",
+            "optional": true,
+            "keys": [
+              {
+                "name": "maxKeys",
+                "spec": {
+                  "kind": "number",
+                  "optional": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "encode",
+        "params": [
+          {
+            "kind": "object",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "stringify",
+        "params": [
+          {
+            "kind": "object",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          },
+          {
+            "kind": "string",
+            "optional": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "stage-finished",
+    "t": 68233,
+    "stage": "autopsy",
+    "durationMs": 67210,
+    "outcome": "ok"
+  },
+  {
+    "type": "necromancer-round",
+    "t": 68756,
+    "round": 0,
+    "kind": "modernize"
+  },
+  {
+    "type": "stage-started",
+    "t": 68756,
+    "stage": "modernize"
+  },
+  {
+    "type": "stage-finished",
+    "t": 208552,
+    "stage": "modernize",
+    "durationMs": 139796,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 208553,
+    "stage": "trial"
+  },
+  {
+    "type": "trial-input",
+    "t": 208637,
+    "fn": "decode",
+    "index": 0,
+    "input": [
+      "null",
+      "0",
+      "null",
+      {
+        "maxKeys": -2147483644
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "": "ull"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "": "ull"
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208638,
+    "fn": "decode",
+    "index": 1,
+    "input": [
+      "x$Z",
+      "null",
+      "\n",
+      {
+        "maxKeys": 1
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "x$Z": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "x$Z": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208638,
+    "fn": "decode",
+    "index": 2,
+    "input": [
+      "w ",
+      "&%",
+      "💀",
+      {
+        "maxKeys": 1.5e-323
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "w ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "w ": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208638,
+    "fn": "decode",
+    "index": 3,
+    "input": [
+      "\n",
+      "💀",
+      "g0B,7Ekh#F",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208639,
+    "fn": "decode",
+    "index": 4,
+    "input": [
+      "",
+      "💀",
+      "#",
+      {
+        "maxKeys": 0
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208639,
+    "fn": "decode",
+    "index": 5,
+    "input": [
+      "X",
+      "",
+      "💀",
+      {
+        "maxKeys": null
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "X": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "X": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208639,
+    "fn": "decode",
+    "index": 6,
+    "input": [
+      "",
+      " ",
+      "3>(",
+      {
+        "maxKeys": -7e-323
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208640,
+    "fn": "decode",
+    "index": 7,
+    "input": [
+      "\n",
+      "\"-oo",
+      "null",
+      {
+        "maxKeys": 2147483643
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208640,
+    "fn": "decode",
+    "index": 8,
+    "input": [
+      "0",
+      "?KtQT3~",
+      "💀",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208640,
+    "fn": "decode",
+    "index": 9,
+    "input": [
+      "YCC'|ox",
+      "Dsche ",
+      "Z]k",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "YCC'|ox": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "YCC'|ox": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208640,
+    "fn": "decode",
+    "index": 10,
+    "input": [
+      "L.g rxuM",
+      "98\"r[",
+      "*p",
+      {
+        "maxKeys": 5.653121880721976e+213
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "L.g rxuM": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "L.g rxuM": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208640,
+    "fn": "decode",
+    "index": 11,
+    "input": [
+      "0",
+      ";!7SH",
+      "keyfW-pp",
+      {
+        "maxKeys": -9007199254740991
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208642,
+    "fn": "decode",
+    "index": 25,
+    "input": [
+      "6< ",
+      "",
+      "Ma8",
+      {
+        "maxKeys": 2.112636314839934e+87
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "6< ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "6< ": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208643,
+    "fn": "decode",
+    "index": 50,
+    "input": [
+      "\n",
+      "x,~)z#|",
+      "💀",
+      {
+        "maxKeys": 6
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208645,
+    "fn": "decode",
+    "index": 75,
+    "input": [
+      " ",
+      "!L",
+      "undefined",
+      {
+        "maxKeys": -2147483635
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        " ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        " ": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208647,
+    "fn": "decode",
+    "index": 100,
+    "input": [
+      "O%]VFY=?Uk",
+      "4[c",
+      "undefined",
+      {
+        "maxKeys": 0
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "URIError",
+      "message": "URI malformed"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "URIError",
+      "message": "URI malformed"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208649,
+    "fn": "decode",
+    "index": 125,
+    "input": [
+      "",
+      "z",
+      "0",
+      {
+        "maxKeys": 228298486
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208651,
+    "fn": "decode",
+    "index": 150,
+    "input": [
+      "QRG.io/BB_",
+      ":Z.{]>xQp'",
+      "null",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "QRG.io/BB_": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "QRG.io/BB_": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208653,
+    "fn": "decode",
+    "index": 175,
+    "input": [
+      "undefined",
+      "\n",
+      " ",
+      {
+        "maxKeys": 1176331665
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "undefined": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "undefined": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 0,
+    "input": [
+      "null",
+      "0",
+      "null",
+      {
+        "maxKeys": -2147483644
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "": "ull"
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "": "ull"
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 1,
+    "input": [
+      "x$Z",
+      "null",
+      "\n",
+      {
+        "maxKeys": 1
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "x$Z": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "x$Z": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 2,
+    "input": [
+      "w ",
+      "&%",
+      "💀",
+      {
+        "maxKeys": 1.5e-323
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "w ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "w ": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 3,
+    "input": [
+      "\n",
+      "💀",
+      "g0B,7Ekh#F",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 4,
+    "input": [
+      "",
+      "💀",
+      "#",
+      {
+        "maxKeys": 0
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 5,
+    "input": [
+      "X",
+      "",
+      "💀",
+      {
+        "maxKeys": null
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "X": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "X": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 6,
+    "input": [
+      "",
+      " ",
+      "3>(",
+      {
+        "maxKeys": -7e-323
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 7,
+    "input": [
+      "\n",
+      "\"-oo",
+      "null",
+      {
+        "maxKeys": 2147483643
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 8,
+    "input": [
+      "0",
+      "?KtQT3~",
+      "💀",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 9,
+    "input": [
+      "YCC'|ox",
+      "Dsche ",
+      "Z]k",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "YCC'|ox": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "YCC'|ox": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 10,
+    "input": [
+      "L.g rxuM",
+      "98\"r[",
+      "*p",
+      {
+        "maxKeys": 5.653121880721976e+213
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "L.g rxuM": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "L.g rxuM": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 11,
+    "input": [
+      "0",
+      ";!7SH",
+      "keyfW-pp",
+      {
+        "maxKeys": -9007199254740991
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "0": ""
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208655,
+    "fn": "parse",
+    "index": 25,
+    "input": [
+      "6< ",
+      "",
+      "Ma8",
+      {
+        "maxKeys": 2.112636314839934e+87
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "6< ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "6< ": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208657,
+    "fn": "parse",
+    "index": 50,
+    "input": [
+      "\n",
+      "x,~)z#|",
+      "💀",
+      {
+        "maxKeys": 6
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "\n": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208657,
+    "fn": "parse",
+    "index": 75,
+    "input": [
+      " ",
+      "!L",
+      "undefined",
+      {
+        "maxKeys": -2147483635
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        " ": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        " ": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208659,
+    "fn": "parse",
+    "index": 100,
+    "input": [
+      "O%]VFY=?Uk",
+      "4[c",
+      "undefined",
+      {
+        "maxKeys": 0
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "URIError",
+      "message": "URI malformed"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "URIError",
+      "message": "URI malformed"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208661,
+    "fn": "parse",
+    "index": 125,
+    "input": [
+      "",
+      "z",
+      "0",
+      {
+        "maxKeys": 228298486
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208662,
+    "fn": "parse",
+    "index": 150,
+    "input": [
+      "QRG.io/BB_",
+      ":Z.{]>xQp'",
+      "null",
+      {}
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "QRG.io/BB_": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "QRG.io/BB_": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208664,
+    "fn": "parse",
+    "index": 175,
+    "input": [
+      "undefined",
+      "\n",
+      " ",
+      {
+        "maxKeys": 1176331665
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "undefined": ""
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "undefined": ""
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208668,
+    "fn": "encode",
+    "index": 0,
+    "input": [
+      {
+        "%": null
+      },
+      "\n",
+      " ",
+      "u.Lx@D(HX1"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "%25 "
+    },
+    "risen": {
+      "kind": "return",
+      "value": "%25 "
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208668,
+    "fn": "encode",
+    "index": 1,
+    "input": [
+      {
+        "": {}
+      },
+      "\"v",
+      "k",
+      "0"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "k"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "k"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 2,
+    "input": [
+      {},
+      " ",
+      "&%",
+      "💀"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 3,
+    "input": [
+      {},
+      "",
+      "null",
+      "0B,7Ek"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 4,
+    "input": [
+      {
+        "F": false,
+        " \"~": false,
+        "": "💀",
+        ";Fj1]>z": "Xajj#>x:"
+      },
+      "",
+      "null",
+      "0$q\"dJ?X%@"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "Fnullfalse&%20%22~nullfalse&null%F0%9F%92%80&%3BFj1%5D%3EznullXajj%23%3Ex%3A"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "Fnullfalse&%20%22~nullfalse&null%F0%9F%92%80&%3BFj1%5D%3EznullXajj%23%3Ex%3A"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 5,
+    "input": [
+      {},
+      "%z!&}5Da*",
+      "dA",
+      "Fv"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 6,
+    "input": [
+      {},
+      "💀",
+      " ",
+      " "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 7,
+    "input": [
+      {
+        "-o": false,
+        "c": true,
+        "ca": 0,
+        "&|": false,
+        "&a": " "
+      },
+      "M",
+      "undefined",
+      "\\l!p$}$$XO"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "-oundefinedfalseMcundefinedtrueMcaundefined0M%26%7CundefinedfalseM%26aundefined%20"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "-oundefinedfalseMcundefinedtrueMcaundefined0M%26%7CundefinedfalseM%26aundefined%20"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 8,
+    "input": [
+      {
+        "": {
+          "KtQ": 928710306
+        }
+      },
+      " ",
+      " x",
+      "💀"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": " x"
+    },
+    "risen": {
+      "kind": "return",
+      "value": " x"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 9,
+    "input": [
+      {
+        "CC'|oxS;": false,
+        "che ;m": null,
+        "Yw": true,
+        "uX": false
+      },
+      "\n",
+      "(S~e;zDnp0",
+      "GH"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "CC'%7CoxS%3B(S~e;zDnp0false\nche%20%3Bm(S~e;zDnp0\nYw(S~e;zDnp0true\nuX(S~e;zDnp0false"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "CC'%7CoxS%3B(S~e;zDnp0false\nche%20%3Bm(S~e;zDnp0\nYw(S~e;zDnp0true\nuX(S~e;zDnp0false"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 10,
+    "input": [
+      {
+        ".g rx": {
+          "*SM/": "V8Ci/",
+          "ru[s": null,
+          "`m": "ihSYF$#h@"
+        }
+      },
+      "&ZLt%MYH",
+      " ",
+      " "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ".g%20rx "
+    },
+    "risen": {
+      "kind": "return",
+      "value": ".g%20rx "
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208669,
+    "fn": "encode",
+    "index": 11,
+    "input": [
+      {},
+      "null",
+      "💀",
+      "null"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208670,
+    "fn": "encode",
+    "index": 25,
+    "input": [
+      {},
+      "< C",
+      "",
+      "Ma8"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208672,
+    "fn": "encode",
+    "index": 50,
+    "input": [
+      {},
+      "💀",
+      "y&%M?,-",
+      "erZs>^Dhzv"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208672,
+    "fn": "encode",
+    "index": 75,
+    "input": [
+      {},
+      "!^",
+      "undefined",
+      "1S#Y5z"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208675,
+    "fn": "encode",
+    "index": 100,
+    "input": [
+      {
+        "%]VFY": null,
+        "": -2064424099,
+        "LOD": null,
+        "c7c+(": 0
+      },
+      "null",
+      "undefined",
+      "0"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "%25%5DVFYundefinednullundefined-2064424099nullLODundefinednullc7c%2B(undefined0"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "%25%5DVFYundefinednullundefined-2064424099nullLODundefinednullc7c%2B(undefined0"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208677,
+    "fn": "encode",
+    "index": 125,
+    "input": [
+      {
+        "Tz$an;j": {
+          "": true,
+          "7ER": "n\"#"
+        },
+        "FT-*": {
+          "D(2<,^": null,
+          "&<W=}N": "0"
+        },
+        "`7qm": {
+          "w*M": "\n"
+        }
+      },
+      "YF&&!p?}",
+      "",
+      ""
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "Tz%24an%3Bj=YF&&!p?}FT-*=YF&&!p?}%607qm="
+    },
+    "risen": {
+      "kind": "return",
+      "value": "Tz%24an%3Bj=YF&&!p?}FT-*=YF&&!p?}%607qm="
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208678,
+    "fn": "encode",
+    "index": 150,
+    "input": [
+      {},
+      "RG.i",
+      " ",
+      ":.#Q'!W{A"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208679,
+    "fn": "encode",
+    "index": 175,
+    "input": [
+      {},
+      "DZ}VB,kk",
+      "\n",
+      "O"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 0,
+    "input": [
+      {
+        "%": null
+      },
+      "\n",
+      " ",
+      "u.Lx@D(HX1"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "%25 "
+    },
+    "risen": {
+      "kind": "return",
+      "value": "%25 "
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 1,
+    "input": [
+      {
+        "": {}
+      },
+      "\"v",
+      "k",
+      "0"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "k"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "k"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 2,
+    "input": [
+      {},
+      " ",
+      "&%",
+      "💀"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 3,
+    "input": [
+      {},
+      "",
+      "null",
+      "0B,7Ek"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 4,
+    "input": [
+      {
+        "F": false,
+        " \"~": false,
+        "": "💀",
+        ";Fj1]>z": "Xajj#>x:"
+      },
+      "",
+      "null",
+      "0$q\"dJ?X%@"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "Fnullfalse&%20%22~nullfalse&null%F0%9F%92%80&%3BFj1%5D%3EznullXajj%23%3Ex%3A"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "Fnullfalse&%20%22~nullfalse&null%F0%9F%92%80&%3BFj1%5D%3EznullXajj%23%3Ex%3A"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 5,
+    "input": [
+      {},
+      "%z!&}5Da*",
+      "dA",
+      "Fv"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 6,
+    "input": [
+      {},
+      "💀",
+      " ",
+      " "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 7,
+    "input": [
+      {
+        "-o": false,
+        "c": true,
+        "ca": 0,
+        "&|": false,
+        "&a": " "
+      },
+      "M",
+      "undefined",
+      "\\l!p$}$$XO"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "-oundefinedfalseMcundefinedtrueMcaundefined0M%26%7CundefinedfalseM%26aundefined%20"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "-oundefinedfalseMcundefinedtrueMcaundefined0M%26%7CundefinedfalseM%26aundefined%20"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 8,
+    "input": [
+      {
+        "": {
+          "KtQ": 928710306
+        }
+      },
+      " ",
+      " x",
+      "💀"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": " x"
+    },
+    "risen": {
+      "kind": "return",
+      "value": " x"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 9,
+    "input": [
+      {
+        "CC'|oxS;": false,
+        "che ;m": null,
+        "Yw": true,
+        "uX": false
+      },
+      "\n",
+      "(S~e;zDnp0",
+      "GH"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "CC'%7CoxS%3B(S~e;zDnp0false\nche%20%3Bm(S~e;zDnp0\nYw(S~e;zDnp0true\nuX(S~e;zDnp0false"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "CC'%7CoxS%3B(S~e;zDnp0false\nche%20%3Bm(S~e;zDnp0\nYw(S~e;zDnp0true\nuX(S~e;zDnp0false"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 10,
+    "input": [
+      {
+        ".g rx": {
+          "*SM/": "V8Ci/",
+          "ru[s": null,
+          "`m": "ihSYF$#h@"
+        }
+      },
+      "&ZLt%MYH",
+      " ",
+      " "
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ".g%20rx "
+    },
+    "risen": {
+      "kind": "return",
+      "value": ".g%20rx "
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 11,
+    "input": [
+      {},
+      "null",
+      "💀",
+      "null"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 208681,
+    "fn": "stringify",
+    "index": 25,
+    "input": [
+      {},
+      "< C",
+      "",
+      "Ma8"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208682,
+    "fn": "stringify",
+    "index": 50,
+    "input": [
+      {},
+      "💀",
+      "y&%M?,-",
+      "erZs>^Dhzv"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208683,
+    "fn": "stringify",
+    "index": 75,
+    "input": [
+      {},
+      "!^",
+      "undefined",
+      "1S#Y5z"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208683,
+    "fn": "stringify",
+    "index": 100,
+    "input": [
+      {
+        "%]VFY": null,
+        "": -2064424099,
+        "LOD": null,
+        "c7c+(": 0
+      },
+      "null",
+      "undefined",
+      "0"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "%25%5DVFYundefinednullundefined-2064424099nullLODundefinednullc7c%2B(undefined0"
+    },
+    "risen": {
+      "kind": "return",
+      "value": "%25%5DVFYundefinednullundefined-2064424099nullLODundefinednullc7c%2B(undefined0"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208684,
+    "fn": "stringify",
+    "index": 125,
+    "input": [
+      {
+        "Tz$an;j": {
+          "": true,
+          "7ER": "n\"#"
+        },
+        "FT-*": {
+          "D(2<,^": null,
+          "&<W=}N": "0"
+        },
+        "`7qm": {
+          "w*M": "\n"
+        }
+      },
+      "YF&&!p?}",
+      "",
+      ""
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": "Tz%24an%3Bj=YF&&!p?}FT-*=YF&&!p?}%607qm="
+    },
+    "risen": {
+      "kind": "return",
+      "value": "Tz%24an%3Bj=YF&&!p?}FT-*=YF&&!p?}%607qm="
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208684,
+    "fn": "stringify",
+    "index": 150,
+    "input": [
+      {},
+      "RG.i",
+      " ",
+      ":.#Q'!W{A"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 208685,
+    "fn": "stringify",
+    "index": 175,
+    "input": [
+      {},
+      "DZ}VB,kk",
+      "\n",
+      "O"
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": ""
+    },
+    "risen": {
+      "kind": "return",
+      "value": ""
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "stage-finished",
+    "t": 208686,
+    "stage": "trial",
+    "durationMs": 133,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 208692,
+    "stage": "rise"
+  },
+  {
+    "type": "stage-finished",
+    "t": 208695,
+    "stage": "rise",
+    "durationMs": 3,
+    "outcome": "ok"
+  },
+  {
+    "type": "run-finished",
+    "t": 208695,
+    "status": "risen",
+    "seed": 42,
+    "kiroCliVersion": "kiro-cli 2.0.1",
+    "sampled": true,
+    "totals": {
+      "functionsVerified": 4,
+      "functionsUnverified": 0,
+      "inputsRun": 800,
+      "possessions": 0,
+      "exorcisms": 0,
+      "advisories": 0
+    }
+  }
+]

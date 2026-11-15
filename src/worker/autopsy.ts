@@ -84,6 +84,16 @@ export interface AutopsyOptions {
   probe?: ProbeFn;
   /** Max coroner attempts; defaults to {@link MAX_CORONER_ATTEMPTS}. */
   maxAttempts?: number;
+  /** Optional per-attempt observer (revenant-hardening Requirement 15.2).
+   *  Fired once per coroner attempt with the surface the coroner produced (null
+   *  when it did not parse) and the reconciliation against ground truth (null
+   *  before the probe ran). Lets the worker record the coroner surface and each
+   *  reconciliation round in the ritual log AS the autopsy happens. */
+  onAttempt?: (info: {
+    round: number;
+    surface: Surface | null;
+    reconciliation: Reconciliation | null;
+  }) => void;
 }
 
 /**
@@ -179,6 +189,7 @@ export async function autopsy(
         "Your previous surface.json could not be used. " +
         `${lastFailure} Produce a surface.json that conforms to the schema in your instructions.`;
       lastReconciliation = undefined;
+      options.onAttempt?.({ round: attempt, surface: null, reconciliation: null });
       continue;
     }
 
@@ -199,6 +210,7 @@ export async function autopsy(
     // Reconcile (Requirement 3.2).
     const reconciliation = reconcile(surface, truth);
     lastReconciliation = reconciliation;
+    options.onAttempt?.({ round: attempt, surface, reconciliation });
     if (reconciliation.ok) {
       return {
         surface,

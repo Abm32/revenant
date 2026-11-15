@@ -39,10 +39,13 @@ import { exhume, type FetchLike } from "./exhume";
 import { modernize, MAX_REPAIR_ROUNDS, type DriftCounterexample, type OracleSourceRef } from "./modernize";
 import { probeExports } from "../lib/trial/exports";
 import { parseSurface } from "../lib/trial/surface";
-import { rise, writeCryptRecord, type CryptRecord, type RiseFlags } from "./rise";
+import { rise, writeCryptRecord, writeRitualLog, type CryptRecord, type RiseFlags } from "./rise";
 import { kiroCliVersion } from "./run-kiro";
 import { nodeSpawner, StageLog } from "./spawn";
-import { StageError, type Spawner } from "./types";
+import { StageError, type Spawner, type StageName } from "./types";
+import { RitualRecorder } from "../lib/ritual-recorder";
+
+type StageNameT = StageName;
 
 export interface ResurrectArgs {
   name: string;
@@ -166,31 +169,78 @@ export async function runResurrection(
   const log = new StageLog();
   const corpse = { name: args.name, version };
 
+  // The ritual recorder builds a truthful run log AS the run happens
+  // (revenant-hardening Requirement 15). Its clock is the injected `now`, so
+  // ritual timestamps and stage-log timestamps share one clock and tests stay
+  // deterministic. A thin `stage` wrapper records stage-started/finished around
+  // each `log.run`, recording the real duration even when a stage fails.
+  const recorder = new RitualRecorder(() => now().getTime());
+  recorder.runStarted(corpse, args.seed);
+
+  const stage = async <T>(name: StageNameT, body: () => Promise<T>): Promise<T> => {
+    const t0 = now().getTime();
+    recorder.stageStarted(name);
+    try {
+      const result = await log.run(name, body, now);
+      recorder.stageFinished(name, now().getTime() - t0, "ok");
+      return result;
+    } catch (err) {
+      recorder.stageFinished(name, now().getTime() - t0, "failed");
+      throw err;
+    }
+  };
+
   try {
-    await log.run(
-      "exhume",
-      () =>
-        exhume(
-          {
-            name: args.name,
-            resolvedVersion: version,
-            tarballUrl: facts.tarballUrl,
-            integrity: facts.integrity,
-            license,
-            scratchDir,
-          },
-          deps.fetchImpl,
-        ),
-      now,
+    await stage("exhume", () =>
+      exhume(
+        {
+          name: args.name,
+          resolvedVersion: version,
+          tarballUrl: facts.tarballUrl,
+          integrity: facts.integrity,
+          license,
+          scratchDir,
+        },
+        deps.fetchImpl,
+      ),
     );
 
     // The autopsy now reconciles the coroner surface against the ground-truth
     // exports and reports how many coroner attempts it took and the final
-    // reconciliation (revenant-hardening Requirement 3.5). These are carried
-    // out of the stage so they can be recorded with the resurrection; the trial
-    // result and crypt record gain the fields in a later task.
+    // reconciliation (revenant-hardening Requirement 3.5). The `onAttempt`
+    // observer records the coroner surface and each reconciliation round into
+    // the ritual log as the autopsy happens (Requirement 15.2).
     const { surfaceJson, autopsyPath, attempts: coronerAttempts, groundTruth } =
-      await log.run("autopsy", () => autopsy(spawn, scratchDir), now);
+      await stage("autopsy", () =>
+        autopsy(spawn, scratchDir, {
+          onAttempt: ({ round, surface, reconciliation }) => {
+            if (surface) {
+              recorder.coronerSurface(
+                surface.exports.map((e) => ({ name: e.name, params: e.params })),
+              );
+            }
+            if (reconciliation && !reconciliation.ok) {
+              recorder.reconciliation(round, [
+                ...reconciliation.missing.map((name) => ({
+                  kind: "missing" as const,
+                  name,
+                  detail: "export present in the corpse but absent from the coroner surface",
+                })),
+                ...reconciliation.extra.map((name) => ({
+                  kind: "extra" as const,
+                  name,
+                  detail: "surface entry names an export the corpse does not expose",
+                })),
+                ...reconciliation.arityMismatch.map((m) => ({
+                  kind: "arityMismatch" as const,
+                  name: m.name,
+                  detail: `declared arity ${m.surface}, corpse arity ${m.truth}`,
+                })),
+              ]);
+            }
+          },
+        }),
+      );
 
     const advisories: Known<AdvisoryRecord[]> = await fetchAdvisoryRecords(
       args.name,
@@ -241,14 +291,13 @@ export async function runResurrection(
               risen: p.risen.kind === "return" ? p.risen.value : null,
             }));
 
-      const modernizeResult = await log.run(
-        "modernize",
-        async () =>
-          modernize(spawn, scratchDir, advisories, {
-            oracleSources: oracle.sources,
-            ...(repair.length > 0 ? { repair } : {}),
-          }),
-        now,
+      recorder.necromancerRound(round, round === 0 ? "modernize" : "repair");
+
+      const modernizeResult = await stage("modernize", async () =>
+        modernize(spawn, scratchDir, advisories, {
+          oracleSources: oracle.sources,
+          ...(repair.length > 0 ? { repair } : {}),
+        }),
       );
       risenDir = modernizeResult.risenDir;
       exorcisms = modernizeResult.exorcisms;
@@ -266,18 +315,24 @@ export async function runResurrection(
       // non-advisory one (revenant-hardening Requirement 13.1).
       const advisoryIds = advisories.known ? advisories.value.map((a) => a.id) : [];
 
-      trialResult = await log.run(
-        "trial",
-        () =>
-          runTrialHarness(
-            join(scratchDir, "corpse"),
-            risenDir,
-            surfaceJson,
-            exorcisms,
-            { seed: args.seed, numRuns: deps.numRuns, advisoryIds },
-            oracleSpec,
-          ),
-        now,
+      trialResult = await stage("trial", () =>
+        runTrialHarness(
+          join(scratchDir, "corpse"),
+          risenDir,
+          surfaceJson,
+          exorcisms,
+          { seed: args.seed, numRuns: deps.numRuns, advisoryIds, recorder },
+          oracleSpec,
+        ),
+      );
+
+      // Record which possessions this round's trial still found, so the
+      // recorder can mark earlier possessions repaired in this round
+      // (revenant-hardening Requirement 15.2) — the "which round fixed it" fact
+      // is captured as the loop advances, not reconstructed afterwards.
+      recorder.markRepairedExcept(
+        round,
+        trialResult.possessions.map((p) => ({ fn: p.fn, input: p.input })),
       );
 
       // Clean trial (no possessions): nothing to repair, stop here.
@@ -307,23 +362,46 @@ export async function runResurrection(
       advisoryAccounting: checkedAccounting,
     };
 
+    // Record one exorcism event per declared exorcism, resolving its advisory
+    // id from the ids this resurrection carries (revenant-hardening 15.2).
     const version_ = await kiroCliVersion(spawn, scratchDir);
+    const carriedIds = advisories.known ? advisories.value.map((a) => a.id) : [];
+    for (const ex of exorcisms) {
+      const advisoryId = carriedIds.find((id) => ex.reason.includes(id)) ?? null;
+      recorder.exorcism(ex.fn, ex.reason, advisoryId);
+    }
 
-    const riseResult = await log.run(
-      "rise",
-      () =>
-        rise(spawn, {
-          corpse,
-          risenSource: risenDir,
-          autopsyPath,
-          trial: trialWithProvenance,
-          stages: log.toArray(),
-          kiroCliVersion: version_,
-          flags: args.flags,
-          repoRoot,
-        }),
-      now,
+    const riseResult = await stage("rise", () =>
+      rise(spawn, {
+        corpse,
+        risenSource: risenDir,
+        corpseSource: join(scratchDir, "corpse"),
+        corpseLicense: license,
+        autopsyPath,
+        trial: trialWithProvenance,
+        stages: log.toArray(),
+        kiroCliVersion: version_,
+        flags: args.flags,
+        repoRoot,
+      }),
     );
+
+    // Emit the run-finished event AFTER the rise stage so it is the last event
+    // in the log (the validator requires this — Requirement 15.4). Its totals
+    // are the TRUE totals of the whole run (Requirement 15.3), taken from the
+    // trial result and the advisory accounting, never from the kept sample.
+    const advisoryCount = checkedAccounting.known ? checkedAccounting.dispositions.length : 0;
+    recorder.runFinished(riseResult.record.status, args.seed, version_, {
+      functionsVerified: trialWithProvenance.functionsVerified,
+      functionsUnverified: trialWithProvenance.functionsUnverified,
+      inputsRun: trialWithProvenance.inputsRun,
+      possessions: trialWithProvenance.possessions.length,
+      exorcisms: trialWithProvenance.exorcisms.length,
+      advisories: advisoryCount,
+    });
+    // The ritual log is written next to the record, once the whole run (through
+    // rise) is captured (Requirement 15.1).
+    writeRitualLog(repoRoot, corpse, recorder.toLog());
 
     return {
       status: riseResult.record.status,
@@ -343,6 +421,17 @@ export async function runResurrection(
         kiroCliVersion: "unknown",
       };
       const recordPath = writeCryptRecord(repoRoot, corpse, record);
+      // Record the truthful failure in the ritual log too, so a failed run
+      // still has a replayable record of how far it got (Requirement 15.1).
+      recorder.runFinished("failed", args.seed, "unknown", {
+        functionsVerified: 0,
+        functionsUnverified: 0,
+        inputsRun: 0,
+        possessions: 0,
+        exorcisms: 0,
+        advisories: 0,
+      });
+      writeRitualLog(repoRoot, corpse, recorder.toLog());
       return { status: "failed", recordPath };
     }
     throw err;

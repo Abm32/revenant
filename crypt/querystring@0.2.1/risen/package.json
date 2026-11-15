@@ -14,33 +14,18 @@
   "exports": {
     ".": {
       "types": "./index.d.ts",
-      "require": "./index.js",
       "default": "./index.js"
     },
     "./decode": {
       "types": "./decode.d.ts",
-      "require": "./decode.js",
       "default": "./decode.js"
     },
     "./encode": {
       "types": "./encode.d.ts",
-      "require": "./encode.js",
       "default": "./encode.js"
     },
     "./package.json": "./package.json"
   },
-  "files": [
-    "index.js",
-    "decode.js",
-    "encode.js",
-    "index.d.ts",
-    "decode.d.ts",
-    "encode.d.ts",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md",
-    "advisories.json"
-  ],
   "repository": {
     "type": "git",
     "url": "git://github.com/Gozala/querystring.git",
@@ -53,7 +38,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node ./test/index.js"
   },
   "license": "MIT"
 }

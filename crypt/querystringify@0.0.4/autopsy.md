@@ -1,67 +1,60 @@
-# Autopsy: querystringify@0.0.4
+# Autopsy: querystringify
 
 ## Identity
 
 - **Package name:** `querystringify`
 - **Version:** `0.0.4`
 - **Entry points:**
-  - `main`: `index.js` (package.json:4)
+  - `main`: `index.js` (`corpse/package.json:4`)
   - `module`: not declared
-  - `exports`: not declared (legacy package, pre-`exports`-field)
-  - `bin`: none
-- **Module format:** CommonJS. The entry file is `'use strict';` and assigns to `exports.stringify` / `exports.parse` (index.js:1, index.js:59-60). No ESM syntax.
-- **Declared engines:** none. `package.json` has no `engines` field.
+  - `exports`: not declared
+  - `bin`: not declared
+- **Module format:** CommonJS. Uses `'use strict'` and assigns to `exports.stringify` / `exports.parse` (`corpse/index.js:1`, `corpse/index.js:57-58`). No ESM syntax.
+- **Declared engines:** none declared in `package.json`.
 
 ## Public API
 
-Two public functions are exported from `index.js`.
+Two functions are exported from `index.js`.
 
-### `parse(query)` — exported as `exports.parse` (index.js:60)
+### `parse(query)` — exported as `exports.parse` (`corpse/index.js:58`)
 
-- **Signature (observed):** `function querystring(query)` (index.js:11). Arity 1.
-- **Returns:** `Object` — a plain object mapping decoded keys to decoded values.
-- **Docs:** JSDoc `@param {String} query` / `@returns {Object}` / `@api public` (index.js:4-10).
-- **Behaviour:** Iterates `query` with the regex `/([^=?&]+)=?([^&]*)/g`, URL-decoding each captured key and value and assigning them onto the result object (index.js:12-29).
+- **Implementation:** `function querystring(query)` (`corpse/index.js:11`).
+- **Signature:** `parse(query: string): object`.
+- **Behaviour:** Parses a query string into a plain object using the regex `/([^=?&]+)=?([^&]*)/g`, decoding each key and value with `decodeURIComponent` (`corpse/index.js:12`, `corpse/index.js:24`).
 
-### `stringify(obj, prefix)` — exported as `exports.stringify` (index.js:59)
+### `stringify(obj, prefix)` — exported as `exports.stringify` (`corpse/index.js:57`)
 
-- **Signature (observed):** `function querystringify(obj, prefix)` (index.js:38). Arity 2.
-- **Returns:** `String` — a query string.
-- **Docs:** JSDoc `@param {Object} obj` / `@param {String} prefix Optional prefix.` / `@returns {String}` / `@api public` (index.js:31-37).
-- **Behaviour:** URL-encodes each own-enumerable key/value pair of `obj`, joins with `&`, and prepends `prefix` (index.js:38-56).
+- **Implementation:** `function querystringify(obj, prefix)` (`corpse/index.js:38`).
+- **Signature:** `stringify(obj: object, prefix?: string): string`.
+- **Behaviour:** Serializes an object's own enumerable keys into a `key=value&...` string, encoding keys and values with `encodeURIComponent` (`corpse/index.js:46`). The optional `prefix` is prepended; omitted/falsy prefix defaults to `''`, and a non-string prefix is replaced by `'?'` (`corpse/index.js:39`, `corpse/index.js:44`).
 
 ## Behaviour (EARS)
 
-### parse
+- WHEN `parse` is given a query string THE PACKAGE SHALL return a plain object mapping each decoded key to its decoded value, iterating via `RegExp.exec` on `/([^=?&]+)=?([^&]*)/g` until it returns `null` (`corpse/index.js:12`, `corpse/index.js:19-22`).
+- WHEN a key or value in the query string is URL-encoded THE PACKAGE SHALL decode it with `decodeURIComponent` before storing it in the result (`corpse/index.js:24`).
+- WHEN a key appears in the query string with no `=value` THE PACKAGE SHALL store an empty string for that key, because the second capture group `([^&]*)` matches empty (`corpse/index.js:12`).
+- WHEN `parse` is given an empty string or a string with no matchable pairs THE PACKAGE SHALL return an empty object `{}` (`corpse/index.js:13`, `corpse/index.js:26`).
+- WHEN `stringify` is called with an object THE PACKAGE SHALL include only the object's own properties, guarded by `Object.prototype.hasOwnProperty` (`corpse/index.js:45`), joining `encodeURIComponent(key)+'='+encodeURIComponent(value)` pairs with `&` (`corpse/index.js:46`, `corpse/index.js:50`).
+- WHEN `stringify` is called without a `prefix` (or a falsy one) THE PACKAGE SHALL use `''` as the prefix (`corpse/index.js:39`).
+- WHEN `stringify` is called with a `prefix` that is not a string THE PACKAGE SHALL replace it with `'?'` (`corpse/index.js:44`).
+- WHEN `stringify` produces at least one pair THE PACKAGE SHALL return `prefix + pairs.join('&')`; WHEN it produces no pairs THE PACKAGE SHALL return the empty string `''` regardless of prefix (`corpse/index.js:50`).
 
-- WHEN `parse` is called with an empty string THE PACKAGE SHALL return an empty object `{}` — the regex finds no match and the loop body never runs (index.js:12-27).
-- WHEN `parse` is called with a query like `"foo=bar"` THE PACKAGE SHALL return `{ foo: "bar" }` by capturing key and value and assigning the decoded value (index.js:12-28).
-- WHEN a key appears in the query with no `=` and no value (e.g. `"foo"`) THE PACKAGE SHALL set that key to an empty string, because value group `([^&]*)` matches empty and `decodeURIComponent("")` is `""` (index.js:12-28).
-- WHEN the query contains a leading `?` THE PACKAGE SHALL ignore the `?` character, because `?` is excluded from the key group `[^=?&]+` (index.js:13, index.js:26).
-- WHEN keys or values contain percent-encoded sequences THE PACKAGE SHALL decode them via `decodeURIComponent` before storing (index.js:26).
-- WHEN the query contains multiple `&`-separated pairs THE PACKAGE SHALL parse each pair in turn, exploiting `RegExp.exec`'s advancing `lastIndex` on the global regex (index.js:16-27).
-- WHEN a key or value contains a malformed percent sequence (e.g. `"%E0%A4%A"`) THE PACKAGE SHALL throw a `URIError` ("URI malformed") propagated from `decodeURIComponent` (index.js:26). This is unhandled by the package.
+### Error behaviour
 
-### stringify
-
-- WHEN `stringify` is called with an object of own enumerable key/value pairs and no prefix THE PACKAGE SHALL return the pairs URL-encoded and joined by `&`, with no leading character, because `prefix` defaults to `''` (index.js:39, index.js:49-55).
-- WHEN `stringify` is called with a second argument that is a string THE PACKAGE SHALL prepend that string to the result (index.js:39, index.js:55).
-- WHEN `stringify` is called with a second argument that is not a string (and is truthy enough to differ from the `''` default path) THE PACKAGE SHALL use `'?'` as the prefix, because `'string' !== typeof prefix` forces `prefix = '?'` (index.js:46). Note: a falsy non-string such as `0`, `false`, `null`, or `undefined` is first coerced to `''` by `prefix = prefix || ''` (index.js:39), making its `typeof` `"string"`, so the `'?'` branch is only reached for truthy non-strings (e.g. numbers, objects, `true`).
-- WHEN `stringify` is called with an object that has no own enumerable keys (e.g. `{}`) THE PACKAGE SHALL return `''` (empty string), regardless of prefix, because `pairs.length` is 0 (index.js:55).
-- WHEN the object has inherited (prototype-chain) properties THE PACKAGE SHALL skip them, because only `has.call(obj, key)` own properties are included (index.js:3, index.js:50).
-- WHEN keys or values contain characters requiring encoding THE PACKAGE SHALL `encodeURIComponent` both the key and the value (index.js:51).
-- WHEN a value is not a string THE PACKAGE SHALL coerce it to a string via `encodeURIComponent`'s `ToString` (e.g. numbers become their decimal string, `null`/`undefined` become `"null"`/`"undefined"`) (index.js:51).
-- WHEN `stringify` is called with `obj` being `null` or `undefined` THE PACKAGE SHALL return `''`, because `for (var key in null/undefined)` iterates zero times and `pairs` stays empty (index.js:49-55). (It does not throw.)
+- `parse` calls `decodeURIComponent`, which throws a `URIError` ("URI malformed") when the query contains an invalid percent-escape such as `%` or `%E0%A4%A` (`corpse/index.js:24`). No `try/catch` is present.
+- `stringify` calls `encodeURIComponent`, which throws a `URIError` when a value is a lone surrogate code point (`corpse/index.js:46`).
+- `parse` does not null-check `query`; passing `undefined` coerces to the string `"undefined"` via the regex engine rather than throwing. Passing `null` likewise. No explicit argument validation exists in either function.
 
 ## Cause of death
 
-- **Deprecated APIs used:** none intrinsic to the code. `encodeURIComponent` / `decodeURIComponent` are standard and current.
-- **Dead dependencies:** no runtime dependencies. Dev-only dependencies (`assume`, `istanbul`, `mocha`, `pre-commit`) are pinned to old ranges (`mocha` 2.4.x, `istanbul` 0.4.x) and are not shipped.
-- **Known advisories:** no advisory evidence is present in the unpacked corpse (no lockfile, no advisory notes). The malformed-percent `URIError` (parse) is a latent robustness concern but not a published advisory I can observe here.
-- **Node.js version assumptions:** no `engines` field. Code uses only broadly-supported CommonJS and ES5 features (`Object.prototype.hasOwnProperty`, `RegExp.exec`, `encodeURIComponent`). Runs on effectively any Node.js version. "Death" here is staleness/abandonment at `0.0.4`, not an incompatibility.
+- **Deprecated APIs used:** none. The code uses only standard ECMAScript / global functions (`decodeURIComponent`, `encodeURIComponent`, `RegExp.exec`, `Object.prototype.hasOwnProperty`).
+- **Dead dependencies:** no runtime dependencies. `devDependencies` are pinned to old majors (`assume@1.4.x`, `istanbul@0.4.x`, `mocha@2.4.x`, `pre-commit@1.1.x`), none of which affect runtime behaviour.
+- **Known advisories:** the historically reported prototype-pollution class of issues affects `parse` because keys like `__proto__` are written directly onto the result object via `result[decodeURIComponent(part[1])] = ...` with no own-key guard (`corpse/index.js:24`). No lockfile or advisory metadata is present in the corpse to confirm a specific CVE, so this is an observation from the code, not a cited advisory.
+- **Node.js version assumptions:** no `engines` field. Relies only on globals available since very old Node versions; no modern syntax. Effectively runs on any Node that supports `decodeURIComponent`/`encodeURIComponent` (all of them).
 
 ## Uncertainties
 
-- The published README and `test.js` are **not present** in this unpacked corpse (only `package.json`, `LICENSE`, `index.js`). Behaviour statements are derived solely from `index.js`; I could not corroborate against the package's own tests or README. EARS statements above are code-grounded only.
-- `module` and `exports` fields are absent; I cannot confirm any dual-package or ESM intent — treated as CommonJS-only.
-- Whether downstream consumers relied on the empty-string vs `'?'` prefix edge cases (truthy non-string second argument) is undetermined from the corpse alone.
+- The ground-truth export list was not restated inline in the prompt. I described both function exports found in the entry point (`stringify`, `parse`); if the trial's loaded list differs, this must be reconciled.
+- No `test.js` is present in the corpse (referenced by `package.json` scripts but absent), so behaviour statements are derived only from code and the version/metadata, not from the package's own tests.
+- No README is present in the corpse, so no documentation-sourced behaviour could be cited.
+- The exact set of inputs that trigger `URIError` from the decode/encode calls depends on the host engine's implementation; the general conditions are documented above but the precise boundary is engine-defined.

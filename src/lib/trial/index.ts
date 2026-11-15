@@ -33,6 +33,7 @@ import type {
 import { witnessValid } from "../advisories";
 import { corpseVulnerable, classifyDivergence } from "../oracle";
 import type { AttackInput, OracleResult, UpstreamComparison } from "../oracle";
+import type { RitualRecorder } from "../ritual-recorder";
 
 /** Inputs generated per exported function (Requirement 7.2: at least 200). */
 export const INPUTS_PER_FUNCTION = 200;
@@ -49,12 +50,19 @@ export interface TrialOptions {
    *  exorcism naming none keeps the `revenant-core` Requirement 7.5 behaviour.
    *  Defaults to empty, so a trial run without advisories behaves as before. */
   advisoryIds?: string[];
+  /** Optional ritual recorder (revenant-hardening Requirement 15). When
+   *  supplied the trial emits sampled `trial-input`, `possession`,
+   *  `advisory-attack`, and `exorcism` events as it runs. Absent in tests and
+   *  the web app, so the trial's behaviour is otherwise unchanged. */
+  recorder?: RitualRecorder;
 }
 
 /** Resolved per-call options with every timing default filled in. `advisoryIds`
- *  is handled separately in `runTrial` (built into a Set), so it is omitted
- *  here and the helper functions never carry it. */
-type ResolvedTrialOptions = Required<Omit<TrialOptions, "advisoryIds">>;
+ *  and `recorder` are handled separately in `runTrial`, so they are omitted
+ *  here and the helper functions carry only `recorder`. */
+type ResolvedTrialOptions = Required<Omit<TrialOptions, "advisoryIds" | "recorder">> & {
+  recorder?: RitualRecorder;
+};
 
 /** One advisory the necromancer claimed `fixed`, mapped to the affected export
  *  and the witnesses declared for it, for the upstream-oracle check
@@ -140,7 +148,11 @@ async function runExport(
       pair.risen.call(exp.name, args, opts.callTimeoutMs),
     ]);
 
-    if (outcomesAgree(corpse, risen)) continue;
+    const agree = outcomesAgree(corpse, risen);
+    // Offer every real input to the ritual recorder; it samples internally
+    // (revenant-hardening Requirement 15.3).
+    opts.recorder?.trialInput(exp.name, args, corpse, risen, agree);
+    if (agree) continue;
 
     const ex = await matchingExorcism(
       pair.risen,
@@ -176,13 +188,19 @@ async function runExport(
   // exorcism covers them.
   if (firstDisagreement) {
     const shrunk = await shrinkPossession(pair, exp, exorcisms, advisoryIds, opts);
-    possessions.push(shrunk ?? {
+    const found = shrunk ?? {
       fn: exp.name,
       input: firstDisagreement.input,
       corpse: firstDisagreement.corpse,
       risen: firstDisagreement.risen,
-    });
+    };
+    possessions.push(found);
+    opts.recorder?.possession(found.fn, found.input, found.corpse, found.risen);
   }
+
+  // Record the exorcisms this export demonstrated for the report (left to the
+  // caller; the recorder's exorcism events are emitted once per declared
+  // exorcism by the worker, where advisory ids are in scope).
 
   return { inputsRun: inputs.length, possessions, exorcisms: exorcismReports };
 }
@@ -362,6 +380,7 @@ async function checkOracle(
         risenAgreesWithUpstream: outcomesAgree(risen, upstream),
         risenEqualsCorpse: outcomesAgree(risen, corpse),
       });
+      opts.recorder?.advisoryAttack(adv.id, witness, corpse, upstream, risen);
     }
 
     // Attack inputs: inputs on which corpse and upstream differ, with whether
@@ -381,6 +400,7 @@ async function checkOracle(
         if (outcomesAgree(corpse, upstream)) continue; // not an attack input
         const risen = await trio.risen.call(adv.fn, input, opts.callTimeoutMs);
         attackInputs.push({ input, risenEqualsCorpse: outcomesAgree(risen, corpse) });
+        opts.recorder?.advisoryAttack(adv.id, input, corpse, upstream, risen);
       }
     }
 
@@ -419,6 +439,7 @@ export async function runTrial(
     seed: options.seed,
     numRuns: options.numRuns ?? INPUTS_PER_FUNCTION,
     callTimeoutMs: options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS,
+    ...(options.recorder ? { recorder: options.recorder } : {}),
   };
 
   const { verifiable, unverified } = partitionSurface(surface);
@@ -444,6 +465,10 @@ export async function runTrial(
   const possessions: Possession[] = [];
   const exorcismReports: ExorcismReport[] = [];
   let inputsRun = 0;
+
+  // Reset the recorder's per-function sampling counters for this trial round so
+  // the first inputs of every function are kept (revenant-hardening 15.3).
+  opts.recorder?.beginTrialRound();
 
   // Advisory ids this resurrection carries (revenant-hardening Requirement
   // 13.1). Prefer the explicit list from the options; fall back to the ids on

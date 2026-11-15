@@ -182,5 +182,23 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 15.8 Verify: `npx tsc --noEmit`, `npm test`, and `npm run build` pass; scan a manifest with request, uuid@3.4.0, querystring, querystringify@0.0.4, flatten@1.0.3, react and check the home page and `/trial/querystringify/0.0.4` render with no runtime or hydration errors; confirm no horizontal overflow at 375/768/1440 px
     - _Requirements: 14.9, 14.10_
 
-- [ ] 16. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [x] 16. The ritual: record a truthful run log and replay it as evidence
+  - [x] 16.1 Define the ritual event model in `src/lib/ritual.ts` (Zod discriminated union, `parseRitualLog`, `validateRitualLog`, `RITUAL_SAMPLE_HEAD`/`RITUAL_SAMPLE_EVERY`/`RITUAL_MAX_BYTES`) with example tests (malformed ⇒ null; out-of-order time, unmatched finished, wrong totals ⇒ not ok)
+    - _Requirements: 15.1, 15.4, 15.5_
+  - [x]* 16.2 Property test: a ritual log is valid exactly when it is well-formed and its totals are true
+    - **Property 21** — _Validates: 15.1, 15.3, 15.4, 15.5_
+  - [x] 16.3 Add a `RitualRecorder` and thread it through `src/worker/resurrect.ts`, `src/lib/trial/index.ts`, and the stage log so stage boundaries, coroner surface and reconciliation rounds, necromancer rounds, sampled trial inputs, every possession (with repair round), advisory attacks, exorcisms, and the final totals are emitted as the run happens; sample per the caps and record that sampling happened with the true totals
+    - _Requirements: 15.1, 15.2, 15.3_
+  - [x] 16.4 Write `ritual.json` and the corpse source (license gate permitting) in `src/worker/rise.ts`/`src/lib/crypt.ts`; add pure `loadRitualLog`, `overridesSnippet`, and a `diffLines` helper with tests
+    - _Requirements: 15.6, 15.14_
+  - [x] 16.5 Re-run `querystringify@0.0.4`, `querystring@0.2.1`, and `flatten@1.0.3` through the worker (no `--publish`, no `--open-pr`, no hand edits) so each has a real `ritual.json`; verify querystringify's risen build with node; keep the truthful result if worse and say so
+    - _Requirements: 15.1, 8.5, 8.7_
+  - [x] 16.6 Build the `/ritual/[name]/[version]` replay (`Ritual.tsx`) — five acts, progress rail, play/pause/step/speed/skip/restart, keyboard, reduced-motion static timeline, "skip animation", durations as text, "no replay available" fallback; prerender from committed files
+    - _Requirements: 15.7, 15.8, 15.9, 15.10, 15.15_
+  - [x] 16.7 Add the evidence to `TrialReport.tsx` (watch-the-ritual action, corpse-vs-risen diff, advisory attacks, sampled-input table, every possession and its resolution, exorcisms with justification)
+    - _Requirements: 15.11_
+  - [x] 16.8 No dead ends: risen stones link to the ritual; uncrypted dead/dying stones show the local resurrect command with a copy control; add `/crypt`; add the hero "Watch a resurrection" action; show the `overrides` snippet only when published
+    - _Requirements: 15.12, 15.13, 15.14_
+
+- [ ] 17. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_
