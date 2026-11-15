@@ -766,3 +766,9 @@ No publish, no PR, no hand-edit: retrial reuses `rise` with `flags` that never i
 ### Correctness property
 
 No new correctness property is required for Requirement 19: the retrial is an orchestration that reuses the already-property-tested trial, oracle, and accounting functions over an existing pair. Its argument parsing is covered by an example test on `parseArgs` (`--retrial` requires `--from`; `--from` alone is rejected; a valid pair sets both), and its refuse-on-missing-artefact behaviour by example tests over a prepared run directory with each required artefact removed in turn. The existing properties remain in force.
+
+## Repair rejected witnesses (Requirement 20)
+
+`repairPlan(trial)` in `src/worker/modernize.ts` is pure: it maps a trial result to the drift counterexamples (as before) and the rejected witnesses, and says whether a repair round is needed. The repair loop in `runResurrection` uses it both to build the next round's input and to decide when to stop, so the loop now continues on rejected witnesses as well as on possessions. `necromancerPrompt(driftCount, witnessCount)` is pure and returns the ordinary prompt, the drift prompt, the witness prompt, or both. `modernize` removes any repair file from an earlier round before writing the files this round needs. The trial, the witness check and the status rule in `rise` are unchanged.
+
+**Property 26: rejected witnesses are repaired, never ignored.** For any trial result, a repair round is needed exactly when the trial reported a possession or rejected a witness; every rejected witness reaches the necromancer unchanged; and the prompt names `witness-repair-input.json` exactly when there is a rejected witness and `repair-input.json` exactly when there is drift. _Validates: 20.1, 20.2, 20.5_

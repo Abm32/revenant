@@ -254,5 +254,15 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x]* 20.4 Example tests for `runRetrial` over a prepared run-directory fixture with the fake spawner: a complete directory re-runs the trial and writes a normal-shaped record; removing `corpse/`, `risen/`, or `record.json` each makes it refuse with a message naming the missing artefact, writing no record
     - _Requirements: 19.4, 19.5, 19.7_
 
-- [ ] 21. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [x] 21. Repair rejected witnesses
+  - [x] 21.1 Add pure `repairPlan` and `necromancerPrompt` to `src/worker/modernize.ts`; write `witness-repair-input.json`; remove stale repair files each round
+    - _Requirements: 20.1, 20.2, 20.4_
+  - [x] 21.2 Use `repairPlan` in the repair loop of `src/worker/resurrect.ts` for both the next round's input and the stop condition
+    - _Requirements: 20.1, 20.5_
+  - [x] 21.3 State the witness shape and side-effect comparison in the necromancer prompt and `.kiro/agents/necromancer.json`
+    - _Requirements: 20.3_
+  - [x]* 21.4 Property test: rejected witnesses are repaired, never ignored
+    - **Property 26** — _Validates: 20.1, 20.2, 20.5_
+
+- [ ] 22. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_
