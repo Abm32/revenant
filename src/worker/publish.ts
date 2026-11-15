@@ -807,7 +807,8 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
     const result = await spawn("npm", {
       args: ["publish", "--access", "public"],
       cwd: staging,
-      timeoutMs: 120_000,
+      // Ten minutes: a human may need to complete browser two-factor approval.
+      timeoutMs: 600_000,
       inheritStdio: true,
     });
     if (result.code !== 0) {
