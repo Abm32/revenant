@@ -616,6 +616,65 @@ describe("publishRisen orchestration (dry run, fake spawner)", () => {
     }
   });
 
+  it("on --execute, attaches the terminal only to npm publish and no other call (Requirement 16.13)", async () => {
+    const { repoRoot } = fixture();
+    try {
+      // Record the inheritStdio flag of every spawned call, keyed by a label.
+      const calls: Array<{ label: string; inheritStdio: boolean }> = [];
+      const recording: Spawner = async (command, options) => {
+        const label = `${command} ${options.args[0] ?? ""}`.trim();
+        calls.push({ label, inheritStdio: options.inheritStdio === true });
+        return fakeSpawner(() => {})(command, options);
+      };
+      const outcome = await publishRisen(recording, {
+        target: "flatten@1.0.3",
+        scope: "@me",
+        execute: true,
+        repoRoot,
+        repoUrl: "x",
+        log: () => {},
+      });
+      expect(outcome.published).toBe(true);
+
+      // Exactly the real `npm publish` call inherits the terminal.
+      const publishCalls = calls.filter((c) => c.label === "npm publish");
+      expect(publishCalls).toHaveLength(1);
+      expect(publishCalls[0]!.inheritStdio).toBe(true);
+
+      // Every other spawned call stays piped: the registry check, both packs,
+      // the install, and the node smoke runner.
+      const others = calls.filter((c) => c.label !== "npm publish");
+      expect(others.length).toBeGreaterThan(0);
+      expect(others.every((c) => c.inheritStdio === false)).toBe(true);
+      // And the inheriting call set is a single call: no other call opts in.
+      expect(calls.filter((c) => c.inheritStdio).length).toBe(1);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("on a dry run no spawned call ever inherits the terminal", async () => {
+    const { repoRoot } = fixture();
+    try {
+      const inheriting: string[] = [];
+      const recording: Spawner = async (command, options) => {
+        if (options.inheritStdio === true) inheriting.push(`${command} ${options.args[0] ?? ""}`);
+        return fakeSpawner(() => {})(command, options);
+      };
+      await publishRisen(recording, {
+        target: "flatten@1.0.3",
+        scope: "@me",
+        execute: false,
+        repoRoot,
+        repoUrl: "x",
+        log: () => {},
+      });
+      expect(inheriting).toEqual([]);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
   it("refuses to publish when a non-allowlisted file would ship", async () => {
     const { repoRoot } = fixture();
     try {
