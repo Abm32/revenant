@@ -4511,5 +4511,11 @@
       "exorcisms": 1,
       "advisories": 1
     }
+  },
+  {
+    "type": "published",
+    "t": 292494,
+    "name": "@abhimanyurb/querystringify@0.0.4",
+    "url": "https://www.npmjs.com/package/@abhimanyurb/querystringify"
   }
 ]

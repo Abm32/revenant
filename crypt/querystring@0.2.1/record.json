@@ -5,7 +5,7 @@
   },
   "risen": {
     "source": "crypt/querystring@0.2.1/risen",
-    "publishedAs": null
+    "publishedAs": "@abhimanyurb/querystring@0.2.1"
   },
   "status": "risen",
   "stages": [
