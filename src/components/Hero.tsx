@@ -45,6 +45,19 @@ const EXAMPLE_REPO = "https://github.com/expressjs/express";
 
 const TITLE = "REVENANT";
 
+/** The resurrection the hero features, with the true totals from its committed
+ *  record (Requirement 15.13). Supplied by the server page; never invented. */
+export interface FeaturedResurrection {
+  name: string;
+  version: string;
+  status: string;
+  functionsVerified: number;
+  functionsTotal: number;
+  inputsRun: number;
+  advisoriesFixed: number;
+  href: string;
+}
+
 export interface HeroProps {
   input: string;
   onInputChange: (value: string) => void;
@@ -54,6 +67,8 @@ export interface HeroProps {
   /** Once a scan has started (or finished) the hero shrinks to a compact
    *  header so the graveyard is in view (Requirement 14.1). */
   compact: boolean;
+  /** The resurrection featured by the "Watch a resurrection" card. */
+  featured?: FeaturedResurrection;
 }
 
 /** Observe whether an element is on screen, to pause the particle canvas when
@@ -81,6 +96,7 @@ export function Hero({
   onExample,
   scanning,
   compact,
+  featured,
 }: HeroProps) {
   const reduce = useReducedMotion();
   const [sceneRef, onScreen] = useOnScreen<HTMLElement>();
@@ -94,7 +110,7 @@ export function Hero({
   const summary = input.trim().replace(/\s+/g, " ");
 
   return (
-    <header
+    <section
       ref={sceneRef}
       className={`relative isolate flex w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-sky-0 via-sky-2 to-sky-3 px-4 transition-[min-height,padding] duration-700 ease-out sm:px-8 ${
         compact ? "min-h-0 py-10 sm:py-12" : "min-h-[85vh] py-16 sm:py-24"
@@ -328,17 +344,57 @@ export function Hero({
             <p className="mt-1 text-xs text-ink-mute sm:text-sm">
               Or{" "}
               <Link
-                href="/ritual/querystringify/0.0.4"
+                href={featured ? featured.href : "/ritual/querystringify/0.0.4"}
                 className="font-semibold text-risen-green underline underline-offset-2 hover:text-risen-green/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risen-green"
               >
                 watch a resurrection
               </Link>{" "}
               — a replay of a real run.
             </p>
+            {featured ? <WatchResurrectionCard featured={featured} /> : null}
           </form>
         </MagicCard>
       </div>
-    </header>
+    </section>
+  );
+}
+
+/** A seal-stamped card previewing the featured resurrection with its true
+ *  totals, matching the ritual Rise act and the crypt cards (Requirement
+ *  15.13). Every figure is a committed value passed in from the server. */
+function WatchResurrectionCard({ featured }: { featured: FeaturedResurrection }) {
+  return (
+    <Link
+      href={featured.href}
+      className="group mt-4 block rounded-xl border border-sky-4 bg-sky-2/60 p-4 transition-colors hover:border-risen-green/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risen-green"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-mono text-sm font-semibold text-ink">
+          {featured.name}
+          <span className="text-ink-mute">@{featured.version}</span>
+        </span>
+        <span className="shrink-0 rounded-lg border-2 border-risen-green/60 bg-risen-green/10 px-2.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-[0.2em] text-risen-green">
+          {featured.status}
+        </span>
+      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <Stat value={`${featured.functionsVerified}/${featured.functionsTotal}`} label="functions" />
+        <Stat value={String(featured.inputsRun)} label="inputs run" />
+        <Stat value={String(featured.advisoriesFixed)} label="advisories fixed" />
+      </dl>
+      <p className="mt-3 text-xs font-semibold text-risen-green group-hover:underline">
+        ▶ Watch the ritual — a replay of a real run
+      </p>
+    </Link>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div>
+      <dd className="font-mono text-lg font-bold text-ink">{value}</dd>
+      <dt className="text-[10px] uppercase tracking-wider text-ink-mute">{label}</dt>
+    </div>
   );
 }
 

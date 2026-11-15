@@ -150,9 +150,11 @@ export function TrialReport({
 
   return (
     <div>
-      {/* Sky/fog header consistent with the graveyard scene (Requirement 14.5).
-          Full-bleed, atmosphere aria-hidden, package name large, verdict seal. */}
-      <header className="relative isolate overflow-hidden bg-gradient-to-b from-sky-0 via-sky-2 to-sky-3 px-4 py-14 sm:px-8 sm:py-16 lg:px-12">
+      {/* Sky/fog banner consistent with the graveyard scene (Requirement
+          14.5). Full-bleed, atmosphere aria-hidden, package name large, verdict
+          seal. A <section>, not a <header>: the one page <header> is the shared
+          site bar from the layout. */}
+      <section className="relative isolate overflow-hidden bg-gradient-to-b from-sky-0 via-sky-2 to-sky-3 px-4 py-14 sm:px-8 sm:py-16 lg:px-12">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="fog-layer-a absolute inset-x-[-10%] bottom-0 h-40 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(120,140,180,0.16),transparent_70%)] blur-2xl motion-reduce:animate-none" />
           <svg className="absolute inset-x-0 bottom-0 h-24 w-full" viewBox="0 0 1440 96" preserveAspectRatio="none">
@@ -193,7 +195,7 @@ export function TrialReport({
             </Link>
           ) : null}
         </div>
-      </header>
+      </section>
 
       <main className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-8 lg:px-12">
         {/* Wide stat cards with number tickers and icons (Requirement 14.5).

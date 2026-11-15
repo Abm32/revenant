@@ -33,7 +33,7 @@ import type { ScanLine, Skipped, Verdict } from "@/lib/types";
 import { orderPlots, type Plot } from "@/lib/order";
 import { NdjsonDecoder } from "@/lib/ndjson";
 import { Tombstone } from "./Tombstone";
-import { Hero } from "./Hero";
+import { Hero, type FeaturedResurrection } from "./Hero";
 import { SummaryStrip } from "./SummaryStrip";
 
 type Phase = "idle" | "scanning" | "done" | "error";
@@ -70,9 +70,12 @@ export interface GraveyardProps {
   /** Keys (`name@version`) that have a crypt record, marked risen
    *  (Requirement 4.6). */
   risenKeys?: readonly string[];
+  /** The resurrection the hero "Watch a resurrection" card features, with its
+   *  true totals read from the committed record (Requirement 15.13). */
+  featured?: FeaturedResurrection;
 }
 
-export function Graveyard({ now, risenKeys }: GraveyardProps) {
+export function Graveyard({ now, risenKeys, featured }: GraveyardProps) {
   const risenSet = useMemo(() => new Set(risenKeys ?? []), [risenKeys]);
   const reduce = useReducedMotion();
   const [input, setInput] = useState("");
@@ -241,6 +244,7 @@ export function Graveyard({ now, risenKeys }: GraveyardProps) {
         onExample={(value) => setInput(value)}
         scanning={scanning}
         compact={started}
+        featured={featured}
       />
 
       {/* Fluid results container: wide on large screens, generous padding. */}

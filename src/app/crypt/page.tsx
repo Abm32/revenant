@@ -6,7 +6,6 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SiteHeader, SiteFooter } from "@/components/SiteChrome";
 import { loadCryptRecords, loadRitualLog, recordEquivalence } from "@/lib/crypt";
 import { advisoriesClear } from "@/lib/advisories";
 
@@ -40,13 +39,14 @@ export default function CryptPage() {
       advisoriesFixed,
       advisoriesTotal,
       advisoriesClear: acc ? advisoriesClear(acc) : false,
+      possessions: r.trial.possessions.length,
+      exorcisms: r.trial.exorcisms.length,
       hasRitual: loadRitualLog(r.corpse.name, r.corpse.version) !== null,
     };
   });
 
   return (
     <div className="min-h-screen bg-sky-1 text-ink">
-      <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-8">
         <h1 className="font-display text-4xl font-bold">The crypt</h1>
         <p className="mt-2 max-w-prose text-ink-dim">
@@ -71,11 +71,14 @@ export default function CryptPage() {
                       {row.name}
                       <span className="text-ink-mute">@{row.version}</span>
                     </h2>
+                    {/* Verdict seal — same stamp language as the ritual Rise
+                        act and the trial report (border-2, uppercase, tracked).
+                        Reads the record status verbatim. */}
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                      className={`shrink-0 rounded-lg border-2 px-3 py-1 font-display text-xs font-bold uppercase tracking-[0.2em] ${
                         row.status === "risen"
-                          ? "bg-risen-green/15 text-risen-green"
-                          : "bg-edge-dead/20 text-edge-dead"
+                          ? "border-risen-green/60 bg-risen-green/10 text-risen-green"
+                          : "border-edge-dead/60 bg-edge-dead/15 text-edge-dead"
                       }`}
                     >
                       {STATUS_LABEL[row.status] ?? row.status}
@@ -102,6 +105,14 @@ export default function CryptPage() {
                         {row.advisoriesFixed}
                         <span className="text-ink-mute">/{row.advisoriesTotal}</span>
                       </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-mute">Possessions</dt>
+                      <dd className="font-mono text-ink">{row.possessions}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-mute">Exorcisms</dt>
+                      <dd className="font-mono text-ink">{row.exorcisms}</dd>
                     </div>
                   </dl>
 
@@ -141,7 +152,6 @@ export default function CryptPage() {
           </Link>
         </p>
       </main>
-      <SiteFooter />
     </div>
   );
 }
