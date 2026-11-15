@@ -18,6 +18,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { TrialResult } from "./trial/types";
 import { advisoryState, type AdvisoryState } from "./advisories";
+import { parseRitualLog, type RitualLog } from "./ritual";
 
 /** One stage of a resurrection as stored in the record (mirror of the worker's
  *  stage-log entry; duplicated here so the web app never imports the worker). */
@@ -176,4 +177,36 @@ export function findCryptRecord(
   } catch {
     return null;
   }
+}
+
+/**
+ * Read and parse `crypt/<name>@<version>/ritual.json`, or return `null` when it
+ * is absent, unreadable, or malformed (revenant-hardening Requirement 15.5).
+ * NEVER throws: a bad or missing ritual log degrades to "no replay available"
+ * rather than crashing the page that would show it. The parse is the pure,
+ * tolerant `parseRitualLog`; the filesystem read is confined here at the edge.
+ */
+export function loadRitualLog(
+  name: string,
+  version: string,
+  cryptDir: string = defaultCryptDir(),
+): RitualLog | null {
+  const path = join(cryptDir, cryptKey(name, version), "ritual.json");
+  if (!existsSync(path)) return null;
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+    return parseRitualLog(parsed);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a committed corpse source directory exists for the record, so the
+ *  UI can offer a real corpse-vs-risen diff (Requirement 15.6). Pure read. */
+export function hasCorpseSource(
+  name: string,
+  version: string,
+  cryptDir: string = defaultCryptDir(),
+): boolean {
+  return existsSync(join(cryptDir, cryptKey(name, version), "corpse"));
 }

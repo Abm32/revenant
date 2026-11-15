@@ -1,0 +1,73 @@
+// Tests for the copy-paste fix and line-diff helpers (task 16.4).
+
+import { describe, expect, it } from "vitest";
+import { overridesSnippet, resurrectCommand } from "./presentation";
+import { diffLines, diffStat } from "./diff-lines";
+
+describe("overridesSnippet", () => {
+  it("returns a snippet only when the risen build is published", () => {
+    const r = overridesSnippet({
+      corpse: { name: "querystringify", version: "0.0.4" },
+      risen: { publishedAs: "@revenant/querystringify" },
+    });
+    expect(r.published).toBe(true);
+    if (r.published) {
+      expect(r.snippet).toContain('"querystringify"');
+      expect(r.snippet).toContain("npm:@revenant/querystringify@latest");
+      expect(() => JSON.parse(r.snippet)).not.toThrow();
+    }
+  });
+
+  it("refuses to invent a package when nothing is published", () => {
+    const r = overridesSnippet({
+      corpse: { name: "querystringify", version: "0.0.4" },
+      risen: { publishedAs: null },
+    });
+    expect(r.published).toBe(false);
+    if (!r.published) expect(r.reason).toMatch(/not published yet/);
+  });
+});
+
+describe("resurrectCommand", () => {
+  it("names the exact local worker command for the scanned version", () => {
+    expect(resurrectCommand("flatten", "1.0.3")).toBe(
+      "npm run resurrect -- flatten@1.0.3",
+    );
+  });
+});
+
+describe("diffLines", () => {
+  it("marks unchanged lines as context", () => {
+    const rows = diffLines("a\nb\nc", "a\nb\nc");
+    expect(rows.every((r) => r.kind === "ctx")).toBe(true);
+    expect(rows).toHaveLength(3);
+  });
+
+  it("reports an added line", () => {
+    const rows = diffLines("a\nc", "a\nb\nc");
+    expect(rows.map((r) => r.kind)).toEqual(["ctx", "add", "ctx"]);
+    expect(diffStat(rows)).toEqual({ added: 1, removed: 0 });
+  });
+
+  it("reports a removed line", () => {
+    const rows = diffLines("a\nb\nc", "a\nc");
+    expect(rows.map((r) => r.kind)).toEqual(["ctx", "del", "ctx"]);
+    expect(diffStat(rows)).toEqual({ added: 0, removed: 1 });
+  });
+
+  it("reports a replacement as a delete plus an add", () => {
+    const rows = diffLines("a\nX\nc", "a\nY\nc");
+    const stat = diffStat(rows);
+    expect(stat).toEqual({ added: 1, removed: 1 });
+    // Line numbers are side-specific.
+    const del = rows.find((r) => r.kind === "del")!;
+    const add = rows.find((r) => r.kind === "add")!;
+    expect(del.risenLine).toBeNull();
+    expect(add.corpseLine).toBeNull();
+  });
+
+  it("handles an empty corpse (all additions)", () => {
+    const rows = diffLines("", "a\nb");
+    expect(diffStat(rows)).toEqual({ added: 2, removed: 0 });
+  });
+});

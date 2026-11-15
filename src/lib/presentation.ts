@@ -374,3 +374,49 @@ export function worstAdvisories(
   rows.sort((a, b) => (b.advisories - a.advisories) || a.name.localeCompare(b.name));
   return rows.slice(0, cap);
 }
+
+// --- copy-paste fix: overrides snippet (revenant-hardening Requirement 15.14) ---
+
+/** The minimum of a crypt record `overridesSnippet` reads. Typed structurally
+ *  so `presentation.ts` stays free of a worker import. */
+export interface OverridesRecord {
+  corpse: { name: string; version: string };
+  risen: { publishedAs: string | null };
+}
+
+/** The result of asking for a package.json `overrides` snippet for a risen
+ *  package. Either a real snippet (the risen build is published) or an honest
+ *  statement that nothing is published yet. */
+export type OverridesResult =
+  | { published: true; snippet: string }
+  | { published: false; reason: string };
+
+/**
+ * The `package.json` `overrides` snippet that swaps a dead dependency for the
+ * risen build, produced ONLY when `record.risen.publishedAs` is set
+ * (revenant-hardening Requirement 15.14). While nothing is published the
+ * snippet cannot point anywhere real, so this returns `published: false` with a
+ * one-line reason instead of inventing a package name. Pure: no I/O, no clock.
+ */
+export function overridesSnippet(record: OverridesRecord): OverridesResult {
+  const publishedAs = record.risen.publishedAs;
+  if (!publishedAs) {
+    return {
+      published: false,
+      reason: "The risen build is not published yet, so there is no package to override to.",
+    };
+  }
+  const snippet = JSON.stringify(
+    { overrides: { [record.corpse.name]: `npm:${publishedAs}@latest` } },
+    null,
+    2,
+  );
+  return { published: true, snippet };
+}
+
+/** The exact local command that resurrects a package with the worker
+ *  (revenant-hardening Requirement 15.12). Pure; the version is passed through
+ *  verbatim so the command targets the scanned version. */
+export function resurrectCommand(name: string, version: string): string {
+  return `npm run resurrect -- ${name}@${version}`;
+}
