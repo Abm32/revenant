@@ -31,6 +31,7 @@ import { Spotlight } from "@/components/ui/spotlight-new";
 import { TextAnimate } from "@/components/ui/text-animate";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BorderBeam } from "@/components/ui/border-beam";
+import { NightScene } from "@/components/NightScene";
 
 /** A worked example the "paste a package.json" chip drops into the textarea. */
 const EXAMPLE_MANIFEST = `{
@@ -124,30 +125,7 @@ export function Hero({
           gradientThird="radial-gradient(50% 50% at 50% 50%, hsla(28, 80%, 65%, .06) 0, transparent 80%)"
         />
 
-        {/* Moon in the sky. Rendered in its own unclipped layer (not inside the
-            bottom horizon SVG, whose `slice` crop sheared its glow): the glow is
-            a radial gradient that fades fully to transparent.
-
-            On narrow screens (<640px) the centred tagline runs nearly edge to
-            edge, so a large moon would sit on top of "Your package.json is
-            haunted." and make it unreadable. There the moon is small and tucked
-            into the very top-right corner, above the eyebrow line, where no text
-            reaches. From `sm` up (where the column is narrower than the
-            viewport) it grows and drops to its usual place high in the sky,
-            still clear of the scan card. It lives in the `-z-10` atmosphere
-            layer, so it is behind every text element at every width. */}
-        <div className="absolute right-[4%] top-[2%] h-28 w-28 sm:right-[8%] sm:top-[10%] sm:h-72 sm:w-72">
-          {/* Soft glow — fades completely to transparent, no hard edge. */}
-          <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(238,243,255,0.55)_0%,rgba(238,243,255,0.16)_34%,rgba(238,243,255,0)_70%)]" />
-          {/* Moon disc with a faint crescent shadow. */}
-          <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#eef3ff] opacity-90 shadow-[0_0_40px_10px_rgba(238,243,255,0.25)] sm:h-24 sm:w-24">
-            <div className="absolute right-[-14%] top-[-10%] h-full w-full rounded-full bg-sky-0/55" />
-          </div>
-        </div>
-
-        {/* Slow parallax fog layers drifting near the horizon. */}
-        <div className="fog-layer-a absolute inset-x-[-10%] bottom-24 h-48 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(120,140,180,0.18),transparent_70%)] blur-2xl motion-reduce:animate-none" />
-        <div className="fog-layer-b absolute inset-x-[-10%] bottom-10 h-56 bg-[radial-gradient(70%_100%_at_50%_100%,rgba(90,110,150,0.22),transparent_70%)] blur-2xl motion-reduce:animate-none" />
+        <NightScene />
 
         {onScreen && !compact && (
           <Particles
@@ -159,42 +137,6 @@ export function Hero({
             vy={-0.06}
           />
         )}
-
-        {/* Silhouette graveyard horizon: hills, tombstones, a dead tree, and a
-            glowing moon, drawn full-bleed along the bottom. */}
-        <svg
-          className="absolute inset-x-0 bottom-0 h-[42%] w-full"
-          viewBox="0 0 1440 320"
-          preserveAspectRatio="xMidYMax slice"
-        >
-          {/* Far hill. */}
-          <path
-            d="M0,180 Q 240,130 520,165 T 1040,150 T 1440,170 L1440,320 L0,320 Z"
-            fill="#0b1120"
-            opacity="0.8"
-          />
-          {/* Near hill / ground line. */}
-          <path
-            d="M0,230 Q 360,200 720,224 T 1440,218 L1440,320 L0,320 Z"
-            fill="#070a12"
-          />
-          {/* Dead tree. */}
-          <g fill="#070a12" transform="translate(150,150)">
-            <path d="M0,80 L6,20 L10,80 Z" />
-            <path d="M6,40 L-18,18 M6,52 L26,26 M6,30 L-6,8 M6,34 L20,10" stroke="#070a12" strokeWidth="3" fill="none" />
-          </g>
-          {/* A few tombstone silhouettes along the ridge. */}
-          <g fill="#070a12">
-            <path d="M360,236 v-40 a16,16 0 0 1 32,0 v40 Z" />
-            <path d="M430,240 v-30 a12,12 0 0 1 24,0 v30 Z" />
-            <rect x="520" y="212" width="8" height="30" />
-            <rect x="512" y="220" width="24" height="6" />
-            <path d="M960,236 v-44 a18,18 0 0 1 36,0 v44 Z" />
-            <rect x="1050" y="214" width="8" height="28" />
-            <rect x="1042" y="222" width="24" height="6" />
-            <path d="M1120,238 v-34 a14,14 0 0 1 28,0 v34 Z" />
-          </g>
-        </svg>
       </div>
 
       <div className="relative mx-auto w-full max-w-4xl text-center">
