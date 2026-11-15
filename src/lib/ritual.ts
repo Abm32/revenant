@@ -162,6 +162,20 @@ const runFinished = z.object({
   totals: totalsSchema,
 });
 
+/** A successful `--execute` publish of the risen build (revenant-hardening
+ *  Requirement 16.9). Written by `publish-risen` — never a human — AFTER the
+ *  run finished, so it is the only event type permitted to follow
+ *  `run-finished`. It carries no stage and no totals, so the structural
+ *  invariants of `validateRitualLog` are unaffected. */
+const published = z.object({
+  type: z.literal("published"),
+  t,
+  /** The scoped published name with version: `<scope>/<basename>@<version>`. */
+  name: z.string(),
+  /** The npm registry URL of the published package. */
+  url: z.string(),
+});
+
 export const ritualEventSchema = z.discriminatedUnion("type", [
   runStarted,
   stageStarted,
@@ -174,6 +188,7 @@ export const ritualEventSchema = z.discriminatedUnion("type", [
   advisoryAttack,
   exorcism,
   runFinished,
+  published,
 ]);
 
 export type RitualEvent = z.infer<typeof ritualEventSchema>;
@@ -256,18 +271,25 @@ export function validateRitualLog(
     }
   }
 
-  // Exactly one run-finished, and it is the last event.
-  const final = events.length > 0 ? events[events.length - 1] : undefined;
+  // Exactly one run-finished. It must be the last event, UNLESS the only
+  // events after it are `published` events, which `publish-risen` appends after
+  // the run finished (Requirement 16.9).
+  const finalIndex = events.length - 1;
   const finishedCount = events.filter((e) => e.type === "run-finished").length;
+  const finishedIndex = events.findIndex((e) => e.type === "run-finished");
   if (finishedCount === 0) {
     errors.push("log has no run-finished event");
   } else if (finishedCount > 1) {
     errors.push(`log has ${finishedCount} run-finished events; expected exactly one`);
-  } else if (final && final.type !== "run-finished") {
-    errors.push("run-finished is not the last event");
+  } else if (finishedIndex !== finalIndex) {
+    const trailing = events.slice(finishedIndex + 1);
+    if (!trailing.every((e) => e.type === "published")) {
+      errors.push("run-finished is not the last event (only 'published' may follow it)");
+    }
   }
 
   // Totals in the final event equal the true run totals (Requirement 15.4).
+  const final = finishedIndex >= 0 ? events[finishedIndex] : undefined;
   if (trueTotals && final && final.type === "run-finished") {
     for (const key of Object.keys(trueTotals) as (keyof RitualTotals)[]) {
       if (final.totals[key] !== trueTotals[key]) {

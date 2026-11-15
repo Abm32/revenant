@@ -406,8 +406,16 @@ export function overridesSnippet(record: OverridesRecord): OverridesResult {
       reason: "The risen build is not published yet, so there is no package to override to.",
     };
   }
+  // `publishedAs` is `<scope>/<basename>@<version>` when written by the
+  // publish-risen path (revenant-hardening Requirement 16.9), so it already
+  // pins the version. A value without a trailing `@<version>` (an older record)
+  // falls back to `@latest`. The leading scope `@` is not a version separator,
+  // so look only after the last `/`.
+  const slash = publishedAs.lastIndexOf("/");
+  const tail = slash >= 0 ? publishedAs.slice(slash + 1) : publishedAs;
+  const target = tail.includes("@") ? `npm:${publishedAs}` : `npm:${publishedAs}@latest`;
   const snippet = JSON.stringify(
-    { overrides: { [record.corpse.name]: `npm:${publishedAs}@latest` } },
+    { overrides: { [record.corpse.name]: target } },
     null,
     2,
   );

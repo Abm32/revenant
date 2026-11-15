@@ -26,6 +26,21 @@ describe("overridesSnippet", () => {
     expect(r.published).toBe(false);
     if (!r.published) expect(r.reason).toMatch(/not published yet/);
   });
+
+  it("pins the version when publishedAs already carries one", () => {
+    // publish-risen writes `<scope>/<basename>@<version>` (Requirement 16.9),
+    // which the snippet must use verbatim rather than appending @latest.
+    const r = overridesSnippet({
+      corpse: { name: "querystringify", version: "0.0.4" },
+      risen: { publishedAs: "@abhimanyurb/querystringify@0.0.4" },
+    });
+    expect(r.published).toBe(true);
+    if (r.published) {
+      expect(r.snippet).toContain("npm:@abhimanyurb/querystringify@0.0.4");
+      expect(r.snippet).not.toContain("@latest");
+      expect(() => JSON.parse(r.snippet)).not.toThrow();
+    }
+  });
 });
 
 describe("resurrectCommand", () => {
