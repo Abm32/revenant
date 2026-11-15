@@ -216,5 +216,17 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 17.7 Run dry runs for `querystringify@0.0.4`, `querystring@0.2.1`, and `flatten@1.0.3` under a scope and record each output (name, version, file list, size, gate results, smoke result); publish nothing, pass no `--execute`
     - _Requirements: 16.3, 16.12_
 
-- [ ] 18. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [ ] 18. Bound the modernize run and kill the whole kiro-cli process tree on timeout
+  - [ ] 18.1 In `src/worker/spawn.ts`, spawn the captured (piped, non-interactive) child as the leader of its own process group (`detached: true`) and on timeout kill the whole group (`process.kill(-pid, "SIGKILL")`) with a fallback to `child.kill` that never throws; leave the `inheritStdio` publish path (Requirement 16.13) unchanged
+    - _Requirements: 17.1, 17.2, 17.3, 17.4_
+  - [ ]* 18.2 Example test in `src/worker/spawn.test.ts`: a tiny Node script (no network) forks a grandchild that records its pid and sleeps past the timeout; after the spawner reports `timedOut` the grandchild pid is dead; the existing `inheritStdio` test still passes
+    - **Property 24** — _Validates: 17.1, 17.2, 17.4_
+  - [ ] 18.3 Raise `DEFAULT_MODERNIZE_TIMEOUT_MS` in `src/worker/modernize.ts` to 30 minutes; add a `--modernize-timeout-min N` option to `parseArgs` in `src/worker/resurrect.ts`, validated as a positive finite number, carried as `modernizeTimeoutMs` on `ResurrectArgs`, and threaded into every `modernize(...)` call in the repair loop
+    - _Requirements: 17.5_
+  - [ ]* 18.4 Example test on `parseArgs`: a valid `--modernize-timeout-min` sets the minutes; a missing value, a non-numeric value, zero, and a negative value are each rejected
+    - _Requirements: 17.5_
+  - [ ] 18.5 In `.kiro/agents/necromancer.json`, state the time budget and the sanity-check-only scope (a handful of calls and the corpse's own tests; no large fuzzers or differential harnesses, since the worker's trial is the judge), keeping every existing minimal-fix, exorcism, advisory, license, and do-not-publish/push rule intact
+    - _Requirements: 17.6, 17.7_
+
+- [ ] 19. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_

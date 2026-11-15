@@ -619,3 +619,31 @@ The `rise.ts` in-run `--publish` flag is removed: the resurrection worker no lon
 This is the single new pure gate for this requirement. The staging, pack-allowlist, smoke test, and `published`-event append read their figures from the validated record and ritual log and add no further correctness property beyond `packAllowed` and `smokeMismatches`, which are covered by example and property tests. All existing properties remain in force; the publish path never runs `npm publish` in tests (a fake spawner is injected) and never reaches the registry.
 
 23. **The shipped file set is a bounded, idempotent closure that always contains the entry (Requirement 16.7).** For an arbitrary file map and `main`, `shippedFiles(fileMap, main)` returns a set of relative paths such that: every returned path exists in the map; no returned path escapes the root (none resolves above the root, none enters `node_modules`, none is a dotfile, none is a test file outside the metadata set); the resolved entry is always present when it exists in the map; and the function is idempotent in the sense that every member of the output, treated as an entry over the same map, is itself shipped (the closure is closed under the local-require relation). *Validates: Requirement 16.7*
+
+## Bound the modernize run and kill the whole kiro-cli process tree on timeout (Requirement 17)
+
+Two real failures on `minimist@0.0.8` and `deep-extend@0.4.2` motivate this section. Both died with `kiro-cli timed out after 1200000ms`, and the diagnosis is structural rather than a tuning problem.
+
+### Process-group kill — `src/worker/spawn.ts` (changed)
+
+`nodeSpawner` already pipes output and kills the child on timeout, but it kills only the direct child. `kiro-cli` spawns its own model and tool subprocesses; a `child.kill("SIGKILL")` on the leader does not reach them, so after the timeout the descendants ran on for hours spending credits. The fix is to make the captured child the leader of its own process group and, on timeout, signal the whole group:
+
+- On the **piped** path (the default, used by every `kiro-cli` stage) the child is spawned with `detached: true`. On POSIX this makes the child a process-group leader whose group id equals its pid, so `process.kill(-child.pid, "SIGKILL")` reaches the child and every descendant at once. The child's stdio stays piped exactly as before, so capture and the `timedOut` flag are unchanged.
+- On the **`inheritStdio`** path (used only by the real `npm publish`, Requirement 16.13) nothing changes: the child stays attached to the parent's terminal, is NOT detached, and is killed as before. Detaching an interactive child would break its controlling-terminal prompts, which is exactly what Requirement 16.13 needs.
+- The timeout handler calls a small `killTree(child)` helper: when the child was detached and has a pid it calls `process.kill(-pid, "SIGKILL")`; if that throws (for example `ESRCH`, the group already gone) it falls back to `child.kill("SIGKILL")` and swallows the error. The spawner still resolves, never rejects (Requirement 17.4). `detached: true` also means the parent should not keep the child reference alive beyond the kill; the existing `close`/`error` settling is unchanged.
+
+No new `SpawnOptions` field is needed: the process-group behaviour is implied by `inheritStdio` (off ⇒ detached + group kill; on ⇒ unchanged). This keeps the `Spawner` contract and every injected fake untouched.
+
+### Modernize budget and the `--modernize-timeout-min` option — `src/worker/modernize.ts`, `src/worker/resurrect.ts` (changed)
+
+`DEFAULT_MODERNIZE_TIMEOUT_MS` rises from `20 * 60_000` to `30 * 60_000` (Requirement 17.5). The resurrect CLI gains a `--modernize-timeout-min N` flag parsed by the existing pure `parseArgs`: `N` must be a finite number greater than zero, else `parseArgs` throws and `main` exits 2 before any stage runs (the same validation shape as `--seed`). The parsed minutes are carried on `ResurrectArgs` as an optional `modernizeTimeoutMs` (minutes × 60 000) and passed into every `modernize(...)` call in the repair loop via its existing `options.timeoutMs`. When the flag is absent the modernize stage keeps using `DEFAULT_MODERNIZE_TIMEOUT_MS`. Parser coverage is an example test on `parseArgs` (valid N, missing value, non-numeric, zero, negative).
+
+### Necromancer scope — `.kiro/agents/necromancer.json` (changed)
+
+The agent prompt gains two sentences and no deletions: a stated time budget, and a rule that the necromancer may run only a small sanity check — a handful of representative calls and the corpse's own test suite (rule 6 already keeps those tests) — and must NOT write or run large differential fuzzers or equivalence harnesses, because an automated trial is the sole equivalence judge (rule 1 already announces that trial). Every existing rule — behaviour-is-sacred, minimal-fix, the exorcism rules, the advisory-accounting rules, preserve-license, keep-the-tests, and do-not-publish/push — stays exactly as written.
+
+### Correctness property
+
+24. **A timed-out captured child leaves no live descendant.** When the spawner runs a captured (piped) child that itself spawns a grandchild and the child exceeds its `timeoutMs`, after the spawner resolves the grandchild process is no longer alive. The test starts a tiny Node script (no network) that forks a grandchild which writes its pid to a file and then sleeps far longer than the timeout; after the spawner reports `timedOut`, the grandchild pid is dead (`process.kill(pid, 0)` throws `ESRCH`). The `inheritStdio` path is unaffected: its existing example test still passes. *Validates: Requirement 17.1, 17.2, 17.4*
+
+This is the single new correctness-bearing test for this requirement; it is an example test over real child processes (not a pure `fast-check` property, because it exercises OS process-group behaviour), kept beside `spawn.test.ts`. The budget change and the necromancer-scope change are covered by the `parseArgs` parser test and by the unchanged agent-wiring tests respectively; no existing property is weakened.
