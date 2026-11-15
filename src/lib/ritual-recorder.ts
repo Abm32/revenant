@@ -44,6 +44,7 @@ export class RitualRecorder {
   /** Set once any input beyond the kept sample is skipped. */
   private wasSampled = false;
   /** Possessions emitted but not yet marked repaired: key -> event index. */
+  private offset = 0;
   private openPossessions = new Map<string, number>();
 
   /** @param clock returns an absolute ms timestamp; the first reading is the
@@ -54,12 +55,20 @@ export class RitualRecorder {
 
   /** Milliseconds since the run started. */
   elapsed(): number {
-    return Math.max(0, this.clock() - this.started);
+    return this.offset + Math.max(0, this.clock() - this.started);
   }
 
   private push(event: RitualEvent): void {
     this.events.push(event);
     this.bytes += JSON.stringify(event).length + 1;
+  }
+
+  /** Seed the log with the pre-trial events of the earlier run that produced
+   *  the corpse/risen pair being re-judged (retrial mode). Later events are
+   *  timed after the last carried event, so `t` stays non-decreasing. */
+  carryForward(events: RitualEvent[]): void {
+    for (const e of events) this.push(e);
+    this.offset = events.length > 0 ? events[events.length - 1]!.t : 0;
   }
 
   runStarted(corpse: { name: string; version: string }, seed: number): void {

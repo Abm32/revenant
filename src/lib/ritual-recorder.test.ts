@@ -105,3 +105,19 @@ describe("RitualRecorder", () => {
     expect(validateRitualLog(log!, { ...totals, inputsRun: 1 })).toEqual({ ok: true });
   });
 });
+
+describe("RitualRecorder.carryForward (retrial mode)", () => {
+  it("keeps the carried events and times later events after them", () => {
+    let clock = 1000;
+    const rec = new RitualRecorder(() => clock);
+    rec.carryForward([
+      { type: "run-started", t: 0, corpse: { name: "p", version: "1.0.0" }, seed: 1 },
+      { type: "necromancer-round", t: 500, round: 0, kind: "modernize" },
+    ]);
+    clock = 1040;
+    rec.stageStarted("trial");
+    const log = rec.toLog();
+    expect(log.map((e) => e.type)).toEqual(["run-started", "necromancer-round", "stage-started"]);
+    expect(log[2]!.t).toBe(540);
+  });
+});
