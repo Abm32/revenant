@@ -200,5 +200,21 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [x] 16.8 No dead ends: risen stones link to the ritual; uncrypted dead/dying stones show the local resurrect command with a copy control; add `/crypt`; add the hero "Watch a resurrection" action; show the `overrides` snippet only when published
     - _Requirements: 15.12, 15.13, 15.14_
 
-- [ ] 17. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [x] 17. A safe, publish-only path for risen packages
+  - [x] 17.1 Add pure `src/worker/publish.ts` core — `scopedName`, `stagedManifest`, `stagedReadme`, `packAllowed`, `smokeMismatches`, and `publishGates` (reusing `publishDecision` and `licenseGate`) — with example tests for each gate and allowlist/smoke helper
+    - _Requirements: 16.2, 16.4, 16.5, 16.6, 16.7, 16.8_
+  - [x] 17.2 Add the `published` ritual event to `ritualEventSchema` and `validateRitualLog`; keep old logs parsing; extend the ritual tests (log with and without the event)
+    - _Requirements: 16.9_
+  - [x] 17.3 Implement the impure `publishRisen(spawn, input)` orchestration in `src/worker/publish.ts`: load record/ritual, evaluate gates, stage under `.morgue/`, `npm pack --dry-run` + allowlist, smoke test the tarball, and on `--execute` only publish from staging and update `record.json`/`ritual.json` through the worker; dry run writes nothing under `crypt/`
+    - _Requirements: 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9_
+  - [x] 17.4 Add `scripts/publish-risen.mjs` (bundled like `resurrect.mjs`) and the `publish-risen` npm script; remove the in-run `--publish` path and the dead `publishRisen` in `rise.ts` so no code path runs `npm publish` in the unstaged risen dir
+    - _Requirements: 16.1, 16.10_
+  - [x] 17.5 Show the published name (npm link) and the version-pinned `overridesSnippet` wherever `record.risen.publishedAs` is set — `TrialReport.tsx`, `Ritual.tsx`, `/crypt`, `Tombstone.tsx`
+    - _Requirements: 16.11_
+  - [x]* 17.6 Property test: a publish is allowed exactly when every gate holds; a possessed, open-advisory, non-permissive, or already-published record is never allowed
+    - **Property 22** — _Validates: 16.4, 16.12_
+  - [x] 17.7 Run dry runs for `querystringify@0.0.4`, `querystring@0.2.1`, and `flatten@1.0.3` under a scope and record each output (name, version, file list, size, gate results, smoke result); publish nothing, pass no `--execute`
+    - _Requirements: 16.3, 16.12_
+
+- [ ] 18. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_
