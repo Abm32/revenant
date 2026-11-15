@@ -70,12 +70,16 @@ export interface GraveyardProps {
   /** Keys (`name@version`) that have a crypt record, marked risen
    *  (Requirement 4.6). */
   risenKeys?: readonly string[];
+  /** Published builds keyed `name@version` -> `<scope>/<basename>@<version>`
+   *  so a matching stone shows the npm link and overrides snippet
+   *  (revenant-hardening Requirement 16.11). */
+  publishedNames?: Record<string, string>;
   /** The resurrection the hero "Watch a resurrection" card features, with its
    *  true totals read from the committed record (Requirement 15.13). */
   featured?: FeaturedResurrection;
 }
 
-export function Graveyard({ now, risenKeys, featured }: GraveyardProps) {
+export function Graveyard({ now, risenKeys, publishedNames, featured }: GraveyardProps) {
   const risenSet = useMemo(() => new Set(risenKeys ?? []), [risenKeys]);
   const reduce = useReducedMotion();
   const [input, setInput] = useState("");
@@ -373,6 +377,7 @@ export function Graveyard({ now, risenKeys, featured }: GraveyardProps) {
                           plot={plot}
                           now={scanTime}
                           risen={risenSet.has(key)}
+                          publishedAs={publishedNames?.[key] ?? null}
                           index={i}
                           highlighted={highlightKey === key}
                           registerRef={(el) => registerStone(key, el)}

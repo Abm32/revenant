@@ -39,6 +39,7 @@ import { selectDiffFiles, type DiffSelection } from "@/lib/ritual-entry";
 import { NightScene } from "@/components/NightScene";
 import type { RitualEventOf } from "@/lib/ritual";
 import type { DiffRow } from "@/lib/diff-lines";
+import { npmPackageUrl } from "@/lib/presentation";
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risen-green rounded";
@@ -1472,7 +1473,21 @@ function RiseAct({
       ) : null}
 
       <p className="mt-6 font-mono text-xs text-ink-mute">
-        {facts.publishedAs ? `published as ${facts.publishedAs}` : "not published yet"}
+        {facts.publishedAs ? (
+          <>
+            published as{" "}
+            <a
+              href={npmPackageUrl(facts.publishedAs) ?? "#"}
+              target="_blank"
+              rel="noreferrer"
+              className={`text-risen-green underline ${FOCUS}`}
+            >
+              {facts.publishedAs}
+            </a>
+          </>
+        ) : (
+          "not published yet"
+        )}
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

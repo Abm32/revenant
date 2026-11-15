@@ -428,3 +428,18 @@ export function overridesSnippet(record: OverridesRecord): OverridesResult {
 export function resurrectCommand(name: string, version: string): string {
   return `npm run resurrect -- ${name}@${version}`;
 }
+
+/** The npm registry page URL for a published scoped name. Pure. `publishedAs`
+ *  is `<scope>/<basename>@<version>` (revenant-hardening Requirement 16.9); the
+ *  registry page is keyed by the name without the version, so strip a trailing
+ *  `@<version>` (never the leading scope `@`). Returns `null` when nothing is
+ *  published. */
+export function npmPackageUrl(publishedAs: string | null): string | null {
+  if (!publishedAs) return null;
+  const slash = publishedAs.lastIndexOf("/");
+  const tail = slash >= 0 ? publishedAs.slice(slash + 1) : publishedAs;
+  const atInTail = tail.lastIndexOf("@");
+  const name =
+    atInTail > 0 ? publishedAs.slice(0, slash + 1 + atInTail) : publishedAs;
+  return `https://www.npmjs.com/package/${name}`;
+}
