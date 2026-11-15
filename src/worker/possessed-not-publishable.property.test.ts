@@ -9,7 +9,7 @@
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { publishDecision, resurrectionStatus, type RiseFlags } from "./rise";
+import { publishDecision, resurrectionStatus } from "./rise";
 import type { Outcome, Possession, TrialResult } from "../lib/trial/types";
 
 const outcomeArb: fc.Arbitrary<Outcome> = fc.oneof(
@@ -41,10 +41,8 @@ const trialArb: fc.Arbitrary<TrialResult> = fc.record({
   unverifiedSurface: fc.constant([]),
 });
 
-const flagsArb: fc.Arbitrary<RiseFlags> = fc.record({
+const flagsArb: fc.Arbitrary<{ publish?: boolean }> = fc.record({
   publish: fc.boolean(),
-  openPr: fc.option(fc.string(), { nil: null }),
-  npmScope: fc.option(fc.string(), { nil: undefined }),
 });
 
 describe("Property 13: possessed is never publishable", () => {

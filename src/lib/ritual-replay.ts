@@ -33,7 +33,10 @@ export const ACT_LABEL: Record<ActId, string> = {
  *  maps every non-boundary event type to its true act so `buildReplay` files it
  *  correctly instead of dropping it. */
 const DETAIL_EVENT_ACT: Record<
-  Exclude<RitualEvent["type"], "run-started" | "run-finished" | "stage-started" | "stage-finished">,
+  Exclude<
+    RitualEvent["type"],
+    "run-started" | "run-finished" | "stage-started" | "stage-finished" | "published"
+  >,
   ActId
 > = {
   "coroner-surface": "autopsy",
@@ -121,6 +124,14 @@ export function buildReplay(log: RitualLog): Replay {
       continue;
     }
     if (e.type === "run-started" || e.type === "run-finished") continue;
+    // A `published` event is appended after the run finished by `publish-risen`
+    // (Requirement 16.9); it belongs to the Rise act's provenance, not the
+    // streamed detail. File it under Rise so the replay can show the published
+    // name without inventing anything.
+    if (e.type === "published") {
+      actById.get("rise")?.events.push(e);
+      continue;
+    }
     // Assign each detail event to the act it belongs to. The worker emits some
     // detail events just outside their stage bracket — for example a
     // `necromancer-round` fired before `stage-started modernize`, or the

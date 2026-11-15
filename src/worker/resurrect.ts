@@ -3,8 +3,10 @@
 // Requirement 6.4, 6.6.
 //
 // Usage:
-//   npm run resurrect -- <name>@<version-or-range> [--seed N] [--publish]
+//   npm run resurrect -- <name>@<version-or-range> [--seed N]
 //                        [--open-pr <owner/repo>] [--record-failures]
+//
+// Publishing is NOT done here; use `npm run publish-risen` (Requirement 16).
 //
 // Pipeline order (design.md): exhume -> autopsy -> modernize -> trial -> rise.
 // Each stage runs inside `StageLog.run`, which records start/end/outcome
@@ -57,9 +59,9 @@ export interface ResurrectArgs {
 
 /** One-line usage, shared by the help flag and error messages. */
 export const USAGE =
-  "usage: resurrect <name>@<version> [--seed N] [--publish] [--open-pr owner/repo] [--record-failures]";
+  "usage: resurrect <name>@<version> [--seed N] [--open-pr owner/repo] [--record-failures]";
 
-/** Parse `<name>@<version> [--seed N] [--publish] [--open-pr owner/repo]
+/** Parse `<name>@<version> [--seed N] [--open-pr owner/repo]
  *  [--record-failures]`. Scoped names (`@scope/pkg@1.2.3`) are handled by
  *  splitting on the last `@`. Throws on a missing spec. Pure. */
 export function parseArgs(argv: string[]): ResurrectArgs {
@@ -71,7 +73,12 @@ export function parseArgs(argv: string[]): ResurrectArgs {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--publish") {
-      flags.publish = true;
+      // Publishing was removed from the resurrection run (Requirement 16.10):
+      // it has one home, `npm run publish-risen`, which publishes the
+      // already-verified build from the crypt via a staged, scoped copy.
+      throw new Error(
+        "--publish was removed: run `npm run publish-risen -- <name>@<version> --scope @you` instead",
+      );
     } else if (a === "--open-pr") {
       flags.openPr = argv[++i] ?? null;
     } else if (a === "--seed") {
@@ -98,7 +105,6 @@ export function parseArgs(argv: string[]): ResurrectArgs {
   const name = spec.slice(0, at);
   const range = spec.slice(at + 1);
 
-  flags.npmScope = process.env.NPM_SCOPE;
   return { name, range, seed, flags, recordFailures };
 }
 
