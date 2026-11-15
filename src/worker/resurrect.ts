@@ -55,20 +55,26 @@ export interface ResurrectArgs {
   seed: number;
   flags: RiseFlags;
   recordFailures: boolean;
+  /** Modernize time budget in milliseconds, from `--modernize-timeout-min N`
+   *  (revenant-hardening Requirement 17.5). Absent means the modernize stage
+   *  uses `DEFAULT_MODERNIZE_TIMEOUT_MS`. */
+  modernizeTimeoutMs?: number;
 }
 
 /** One-line usage, shared by the help flag and error messages. */
 export const USAGE =
-  "usage: resurrect <name>@<version> [--seed N] [--open-pr owner/repo] [--record-failures]";
+  "usage: resurrect <name>@<version> [--seed N] [--open-pr owner/repo] [--record-failures] [--modernize-timeout-min N]";
 
 /** Parse `<name>@<version> [--seed N] [--open-pr owner/repo]
- *  [--record-failures]`. Scoped names (`@scope/pkg@1.2.3`) are handled by
- *  splitting on the last `@`. Throws on a missing spec. Pure. */
+ *  [--record-failures] [--modernize-timeout-min N]`. Scoped names
+ *  (`@scope/pkg@1.2.3`) are handled by splitting on the last `@`. Throws on a
+ *  missing spec or an invalid option value. Pure. */
 export function parseArgs(argv: string[]): ResurrectArgs {
   const positional: string[] = [];
   const flags: RiseFlags = {};
   let seed = 0;
   let recordFailures = false;
+  let modernizeTimeoutMs: number | undefined;
 
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -85,6 +91,16 @@ export function parseArgs(argv: string[]): ResurrectArgs {
       const n = Number(argv[++i]);
       if (!Number.isFinite(n)) throw new Error("--seed requires a number");
       seed = n;
+    } else if (a === "--modernize-timeout-min") {
+      // Minutes, validated as a positive finite number before any stage runs
+      // (revenant-hardening Requirement 17.5): a missing, non-numeric, zero, or
+      // negative value is rejected here, so a bad budget never reaches spawn.
+      const raw = argv[++i];
+      const minutes = Number(raw);
+      if (raw === undefined || !Number.isFinite(minutes) || minutes <= 0) {
+        throw new Error("--modernize-timeout-min requires a positive number of minutes");
+      }
+      modernizeTimeoutMs = minutes * 60_000;
     } else if (a === "--record-failures") {
       recordFailures = true;
     } else if (a.startsWith("--")) {
@@ -105,7 +121,7 @@ export function parseArgs(argv: string[]): ResurrectArgs {
   const name = spec.slice(0, at);
   const range = spec.slice(at + 1);
 
-  return { name, range, seed, flags, recordFailures };
+  return { name, range, seed, flags, recordFailures, modernizeTimeoutMs };
 }
 
 export interface ResurrectDeps {
@@ -302,6 +318,9 @@ export async function runResurrection(
       const modernizeResult = await stage("modernize", async () =>
         modernize(spawn, scratchDir, advisories, {
           oracleSources: oracle.sources,
+          ...(args.modernizeTimeoutMs !== undefined
+            ? { timeoutMs: args.modernizeTimeoutMs }
+            : {}),
           ...(repair.length > 0 ? { repair } : {}),
         }),
       );

@@ -53,6 +53,31 @@ describe("parseArgs (task 10.7)", () => {
     expect(a.recordFailures).toBe(true);
   });
 
+  it("leaves modernizeTimeoutMs undefined by default", () => {
+    const a = parseArgs(["p@1.0.0"]);
+    expect(a.modernizeTimeoutMs).toBeUndefined();
+  });
+
+  it("parses --modernize-timeout-min as minutes in milliseconds", () => {
+    const a = parseArgs(["p@1.0.0", "--modernize-timeout-min", "45"]);
+    expect(a.modernizeTimeoutMs).toBe(45 * 60_000);
+  });
+
+  it("rejects a missing, non-numeric, zero, or negative --modernize-timeout-min", () => {
+    expect(() => parseArgs(["p@1.0.0", "--modernize-timeout-min"])).toThrow(
+      /positive number of minutes/,
+    );
+    expect(() => parseArgs(["p@1.0.0", "--modernize-timeout-min", "abc"])).toThrow(
+      /positive number of minutes/,
+    );
+    expect(() => parseArgs(["p@1.0.0", "--modernize-timeout-min", "0"])).toThrow(
+      /positive number of minutes/,
+    );
+    expect(() => parseArgs(["p@1.0.0", "--modernize-timeout-min", "-5"])).toThrow(
+      /positive number of minutes/,
+    );
+  });
+
   it("rejects --publish, directing to publish-risen", () => {
     expect(() => parseArgs(["p@1.0.0", "--publish"])).toThrow(/publish-risen/);
   });

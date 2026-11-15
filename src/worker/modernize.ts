@@ -29,9 +29,11 @@ import {
 } from "../lib/advisories";
 import type { Known } from "../lib/types";
 
-/** Default time budget for modernization (Requirement 6.4). Larger than the
- *  autopsy: the necromancer may install deps and run tests. */
-export const DEFAULT_MODERNIZE_TIMEOUT_MS = 20 * 60_000;
+/** Default time budget for modernization (Requirement 6.4; raised to 30
+ *  minutes in revenant-hardening Requirement 17.5). Larger than the autopsy:
+ *  the necromancer may install deps and run the corpse's own tests. The
+ *  resurrect command can override it with `--modernize-timeout-min N`. */
+export const DEFAULT_MODERNIZE_TIMEOUT_MS = 30 * 60_000;
 
 /** Bounded number of extra necromancer repair rounds when the trial reports
  *  drift — a divergence a declared exorcism matched but the corpse was not
