@@ -1,8 +1,10 @@
 // Tests for the pure replay model (revenant-hardening task 16.6).
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { buildReplay, formatDuration, trialInputsByFunction } from "./ritual-replay";
-import type { RitualLog } from "./ritual";
+import { parseRitualLog, type RitualLog } from "./ritual";
 import type { Outcome } from "./trial/types";
 
 const ret = (v: unknown): Outcome => ({ kind: "return", value: v });
@@ -88,5 +90,50 @@ describe("formatDuration", () => {
     expect(formatDuration(1400)).toBe("1.4s");
     expect(formatDuration(123_000)).toBe("2m 3s");
     expect(formatDuration(null)).toBe("—");
+  });
+});
+
+// Regression for the committed querystringify log: its `necromancer-round` is
+// emitted just before `stage-started modernize`, and its `exorcism` just after
+// `stage-finished trial`. An earlier `buildReplay` only kept detail events
+// while a stage was open, so both were silently dropped and the Modernize act
+// claimed "No necromancer round was recorded." These assertions read the real
+// committed log so a reoccurrence is caught in CI.
+describe("buildReplay over the committed querystringify ritual.json", () => {
+  const raw: unknown = JSON.parse(
+    readFileSync(join(process.cwd(), "crypt", "querystringify@0.0.4", "ritual.json"), "utf8"),
+  );
+  const log = parseRitualLog(raw);
+  if (!log) throw new Error("committed querystringify ritual.json failed to parse");
+  const replay = buildReplay(log);
+  const act = (id: string) => replay.acts.find((a) => a.id === id)!;
+
+  it("files the necromancer round under Modernize even though it precedes stage-started", () => {
+    const rounds = act("modernize").events.filter((e) => e.type === "necromancer-round");
+    expect(rounds).toHaveLength(1);
+    expect(rounds[0]).toMatchObject({ round: 0, kind: "modernize" });
+  });
+
+  it("files the exorcism under Trial even though it follows stage-finished", () => {
+    const exorcisms = act("trial").events.filter((e) => e.type === "exorcism");
+    expect(exorcisms).toHaveLength(1);
+    expect(exorcisms[0]).toMatchObject({ fn: "parse", advisoryId: "GHSA-hxcm-v35h-mg2x" });
+  });
+
+  it("keeps all 141 advisory attacks and 38 sampled inputs in the Trial act", () => {
+    const trial = act("trial");
+    expect(trial.events.filter((e) => e.type === "advisory-attack")).toHaveLength(141);
+    expect(trial.events.filter((e) => e.type === "trial-input")).toHaveLength(38);
+  });
+
+  it("reads the true totals and status from run-finished", () => {
+    expect(replay.status).toBe("risen");
+    expect(replay.totals).toMatchObject({
+      functionsVerified: 2,
+      inputsRun: 400,
+      possessions: 0,
+      exorcisms: 1,
+      advisories: 1,
+    });
   });
 });

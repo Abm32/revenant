@@ -26,6 +26,25 @@ export const ACT_LABEL: Record<ActId, string> = {
   rise: "Rise",
 };
 
+/** The act each detail event type belongs to. The worker sometimes emits a
+ *  detail event just outside its stage bracket (a `necromancer-round` before
+ *  `stage-started modernize`, the `exorcism` after `stage-finished trial`), so
+ *  the owning act cannot be inferred from the currently open stage alone. This
+ *  maps every non-boundary event type to its true act so `buildReplay` files it
+ *  correctly instead of dropping it. */
+const DETAIL_EVENT_ACT: Record<
+  Exclude<RitualEvent["type"], "run-started" | "run-finished" | "stage-started" | "stage-finished">,
+  ActId
+> = {
+  "coroner-surface": "autopsy",
+  reconciliation: "autopsy",
+  "necromancer-round": "modernize",
+  "trial-input": "trial",
+  possession: "trial",
+  "advisory-attack": "trial",
+  exorcism: "trial",
+};
+
 /** One act of the replay: its stage boundary times (real ms since run start),
  *  its duration, and the events that belong to it in order. */
 export interface ReplayAct {
@@ -102,8 +121,26 @@ export function buildReplay(log: RitualLog): Replay {
       continue;
     }
     if (e.type === "run-started" || e.type === "run-finished") continue;
-    // A detail event belongs to the currently open act.
-    if (open) open.events.push(e);
+    // Assign each detail event to the act it belongs to. The worker emits some
+    // detail events just outside their stage bracket — for example a
+    // `necromancer-round` fired before `stage-started modernize`, or the
+    // `exorcism` recorded after `stage-finished trial` — so an open stage is
+    // not always current. Every detail event type has exactly one owning act
+    // (DETAIL_EVENT_ACT); attach it there. This never invents an event, only
+    // files a real one under its true act so the modernize round and the
+    // exorcism are not silently dropped. If the event's natural act is the
+    // currently open one we still use that act, so order is preserved.
+    const target = actById.get(DETAIL_EVENT_ACT[e.type]) ?? open;
+    if (target) target.events.push(e);
+  }
+
+  // A stage's detail events can arrive before its `stage-started` (the orphan
+  // case above), so re-sort each act's events by their recorded time to keep
+  // the replay in true chronological order. Non-decreasing time is a validated
+  // invariant of the log (validateRitualLog), so this is a stable tidy, never a
+  // reordering of real history.
+  for (const act of acts) {
+    act.events.sort((a, b) => a.t - b.t);
   }
 
   const totalMs = log.length > 0 ? log[log.length - 1]!.t : 0;
