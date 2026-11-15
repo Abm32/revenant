@@ -40,6 +40,8 @@ import { NightScene } from "@/components/NightScene";
 import type { RitualEventOf } from "@/lib/ritual";
 import type { DiffRow } from "@/lib/diff-lines";
 import { npmPackageUrl } from "@/lib/presentation";
+import { sideEffectText } from "@/lib/trial/side-effects";
+import type { SideEffect } from "@/lib/trial/types";
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risen-green rounded";
@@ -111,11 +113,13 @@ type LooseOutcome = { kind: string; [k: string]: unknown } | null;
 
 function outcomeText(o: LooseOutcome): string {
   if (o === null || o === undefined) return "—";
+  const se = sideEffectText(o.sideEffects as SideEffect[] | undefined);
+  const suffix = se ? `; ${se}` : "";
   switch (o.kind) {
     case "return":
-      return JSON.stringify(o.value);
+      return `${JSON.stringify(o.value)}${suffix}`;
     case "throw":
-      return `throws ${String(o.errorClass)}: ${String(o.message)}`;
+      return `throws ${String(o.errorClass)}: ${String(o.message)}${suffix}`;
     case "timeout":
       return "timed out";
     case "crash":

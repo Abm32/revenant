@@ -15,11 +15,11 @@
 // (already present as a Vitest dependency) and that file is forked.
 
 import { type ChildProcess, fork } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { transformSync } from "esbuild";
+import { buildSync } from "esbuild";
 import type { CallReply, Outcome } from "./types";
 
 /** Default time budget for a single function call before it is a `timeout`. */
@@ -53,19 +53,24 @@ export function locateChildSource(): string {
   );
 }
 
-/** Transpile `child.ts` to a temporary `.mjs` and return its path plus a
- *  cleanup function. Done once per process pair. */
+/** Bundle `child.ts` (and the modules it imports, for example
+ *  `side-effects.ts`) to a single temporary `.mjs` and return its path plus a
+ *  cleanup function. Done once per process pair. Bundling (rather than a
+ *  single-file transform) is required because `child.ts` now imports sibling
+ *  modules, which a standalone transform would leave as unresolved `import`
+ *  statements in the written temp file. */
 function buildChildModule(): { path: string; cleanup: () => void } {
   const childTs = locateChildSource();
-  const source = readFileSync(childTs, "utf8");
-  const { code } = transformSync(source, {
-    loader: "ts",
-    format: "esm",
-    target: "node22",
-  });
   const dir = mkdtempSync(join(tmpdir(), "revenant-trial-"));
   const outPath = join(dir, "child.mjs");
-  writeFileSync(outPath, code, "utf8");
+  buildSync({
+    entryPoints: [childTs],
+    outfile: outPath,
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    target: "node22",
+  });
   return {
     path: outPath,
     cleanup: () => rmSync(dir, { recursive: true, force: true }),

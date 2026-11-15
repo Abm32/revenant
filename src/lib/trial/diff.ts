@@ -15,20 +15,32 @@
 
 import { isDeepStrictEqual } from "node:util";
 import type { Classification, Outcome } from "./types";
+import { sideEffectsEqual } from "./side-effects";
 
 /**
  * True when two outcomes are behaviourally equal (Requirement 7.3):
  *   - both returned deeply-equal values, or
- *   - both threw errors of the same class.
- * A timeout agrees only with a timeout; a crash agrees only with a crash.
+ *   - both threw errors of the same class,
+ * AND their side effects on the watched built-in prototypes are equal
+ * (revenant-hardening Requirement 18.5). A difference in side effects with
+ * otherwise-identical return values is a real difference, so a prototype
+ * pollution the corpse performs and the risen package does not makes the two
+ * outcomes disagree even though both returned the same value. An absent
+ * side-effect list equals an empty one (Requirement 18.3).
+ * A timeout agrees only with a timeout; a crash agrees only with a crash
+ * (neither carries side effects).
  */
 export function outcomesAgree(a: Outcome, b: Outcome): boolean {
   if (a.kind !== b.kind) return false;
   switch (a.kind) {
-    case "return":
-      return isDeepStrictEqual(a.value, (b as Extract<Outcome, { kind: "return" }>).value);
-    case "throw":
-      return a.errorClass === (b as Extract<Outcome, { kind: "throw" }>).errorClass;
+    case "return": {
+      const r = b as Extract<Outcome, { kind: "return" }>;
+      return isDeepStrictEqual(a.value, r.value) && sideEffectsEqual(a.sideEffects, r.sideEffects);
+    }
+    case "throw": {
+      const r = b as Extract<Outcome, { kind: "throw" }>;
+      return a.errorClass === r.errorClass && sideEffectsEqual(a.sideEffects, r.sideEffects);
+    }
     case "timeout":
       return true;
     case "crash":

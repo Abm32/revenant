@@ -19,7 +19,8 @@
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import type { CryptRecord } from "@/lib/crypt";
-import type { Outcome } from "@/lib/trial/types";
+import type { Outcome, SideEffect } from "@/lib/trial/types";
+import { sideEffectText } from "@/lib/trial/side-effects";
 import { trialCoverage, overridesSnippet, npmPackageUrl } from "@/lib/presentation";
 import type { TrialEvidence } from "@/lib/trial-evidence";
 import { possessionResolution } from "@/lib/trial-evidence";
@@ -27,11 +28,13 @@ import type { DiffRow } from "@/lib/diff-lines";
 import { Ticker } from "./Ticker";
 
 function outcomeText(o: Outcome): string {
+  const se = "sideEffects" in o ? sideEffectText(o.sideEffects) : "";
+  const suffix = se ? `; ${se}` : "";
   switch (o.kind) {
     case "return":
-      return `returned ${JSON.stringify(o.value)}`;
+      return `returned ${JSON.stringify(o.value)}${suffix}`;
     case "throw":
-      return `threw ${o.errorClass}: ${o.message}`;
+      return `threw ${o.errorClass}: ${o.message}${suffix}`;
     case "timeout":
       return "timed out";
     case "crash":
@@ -544,11 +547,13 @@ function StatTile({
 
 function looseOutcomeText(o: { kind: string; [k: string]: unknown } | null): string {
   if (o === null) return "—";
+  const se = sideEffectText(o.sideEffects as SideEffect[] | undefined);
+  const suffix = se ? `; ${se}` : "";
   switch (o.kind) {
     case "return":
-      return JSON.stringify(o.value);
+      return `${JSON.stringify(o.value)}${suffix}`;
     case "throw":
-      return `throws ${String(o.errorClass)}`;
+      return `throws ${String(o.errorClass)}${suffix}`;
     case "timeout":
       return "timed out";
     case "crash":

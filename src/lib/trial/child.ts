@@ -16,16 +16,21 @@
 
 import { pathToFileURL } from "node:url";
 import { resolve as resolvePath } from "node:path";
+import { captureSnapshot, diffSnapshots, restoreSnapshot } from "./side-effects";
+import type { SideEffect } from "./types";
 
 /** Loaded module namespace, keyed by export name. */
 let mod: Record<string, unknown> | null = null;
 
-/** Serialize a thrown value as a `throw` outcome: class name and message. */
-function throwOutcome(err: unknown) {
-  if (err instanceof Error) {
-    return { kind: "throw", errorClass: err.constructor.name, message: err.message };
-  }
-  return { kind: "throw", errorClass: typeof err, message: String(err) };
+/** Serialize a thrown value as a `throw` outcome: class name and message, plus
+ *  any side effects the call made on the watched built-in prototypes
+ *  (revenant-hardening Requirement 18). */
+function throwOutcome(err: unknown, sideEffects: SideEffect[]) {
+  const base =
+    err instanceof Error
+      ? { kind: "throw" as const, errorClass: err.constructor.name, message: err.message }
+      : { kind: "throw" as const, errorClass: typeof err, message: String(err) };
+  return sideEffects.length > 0 ? { ...base, sideEffects } : base;
 }
 
 function send(message: unknown): void {
@@ -68,10 +73,33 @@ process.on("message", async (msg: Record<string, unknown>) => {
         return;
       }
       try {
-        const value = await (fn as (...a: unknown[]) => unknown)(...args);
-        send({ id, outcome: { kind: "return", value } });
+        // Snapshot the watched built-in prototypes before the call, run it,
+        // then snapshot again so the outcome records what the call mutated on
+        // those shared prototypes — prototype pollution is otherwise invisible
+        // (revenant-hardening Requirement 18.1). The prototypes are always
+        // restored afterwards so one input cannot contaminate the next
+        // (Requirement 18.4).
+        const before = captureSnapshot();
+        try {
+          const value = await (fn as (...a: unknown[]) => unknown)(...args);
+          const sideEffects = diffSnapshots(before, captureSnapshot());
+          send({
+            id,
+            outcome:
+              sideEffects.length > 0
+                ? { kind: "return", value, sideEffects }
+                : { kind: "return", value },
+          });
+        } catch (err) {
+          const sideEffects = diffSnapshots(before, captureSnapshot());
+          send({ id, outcome: throwOutcome(err, sideEffects) });
+        } finally {
+          restoreSnapshot(before);
+        }
       } catch (err) {
-        send({ id, outcome: throwOutcome(err) });
+        // A failure of the snapshot machinery itself (not the call) is still an
+        // outcome, never a harness crash.
+        send({ id, outcome: throwOutcome(err, []) });
       }
       return;
     }

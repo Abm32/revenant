@@ -647,3 +647,122 @@ The agent prompt gains two sentences and no deletions: a stated time budget, and
 24. **A timed-out captured child leaves no live descendant.** When the spawner runs a captured (piped) child that itself spawns a grandchild and the child exceeds its `timeoutMs`, after the spawner resolves the grandchild process is no longer alive. The test starts a tiny Node script (no network) that forks a grandchild which writes its pid to a file and then sleeps far longer than the timeout; after the spawner reports `timedOut`, the grandchild pid is dead (`process.kill(pid, 0)` throws `ESRCH`). The `inheritStdio` path is unaffected: its existing example test still passes. *Validates: Requirement 17.1, 17.2, 17.4*
 
 This is the single new correctness-bearing test for this requirement; it is an example test over real child processes (not a pure `fast-check` property, because it exercises OS process-group behaviour), kept beside `spawn.test.ts`. The budget change and the necromancer-scope change are covered by the `parseArgs` parser test and by the unchanged agent-wiring tests respectively; no existing property is weakened.
+
+## Observe side effects on built-in prototypes (Requirement 18)
+
+The trial records only the return value or thrown error of a call (`Outcome` in `src/lib/trial/types.ts`), so a call that mutates a shared built-in prototype — the whole mechanism of a prototype-pollution attack — produces an outcome that looks identical to a pure call that returned the same value. On `minimist@0.0.8` and `deep-extend@0.4.2` the risen package correctly stopped polluting `Object.prototype`, but because both corpse and risen *returned* the same value, `outcomesAgree` reported agreement; the witness check then failed the (correct) exorcism as "changes nothing observable", and the attack-input search found nothing. The fix makes the side effect part of the observed outcome, so the one thing that differs is finally visible.
+
+### The side-effect model — `src/lib/trial/types.ts` (changed, additive)
+
+```ts
+/** The built-in prototypes a prototype-pollution / built-in-override attack
+ *  mutates. The `Object` constructor itself is included because `Object.foo = …`
+ *  is cheap to snapshot and is a real built-in override. */
+export const WATCHED_PROTOTYPES = [
+  "Object.prototype", "Array.prototype", "Function.prototype",
+  "String.prototype", "Object",
+] as const;
+export type WatchedPrototype = (typeof WATCHED_PROTOTYPES)[number];
+
+/** One change a call made to a built-in prototype. `value` is present for
+ *  `added`/`changed` and is the new value serialised the same way a returned
+ *  value is (JSON, with the same fallback for non-JSON values). Absent for
+ *  `removed`. */
+export interface SideEffect {
+  proto: WatchedPrototype;
+  key: string;
+  change: "added" | "removed" | "changed";
+  value?: unknown;
+}
+```
+
+`Outcome`'s `return` and `throw` variants gain an optional `sideEffects?: SideEffect[]`. Optional, so (a) outcomes recorded before this requirement and committed ritual logs still parse, and (b) an outcome with no side effects is written without the field. The absence of the field and an empty array are equal in meaning (Requirement 18.3); `outcomesAgree` normalises both to `[]`.
+
+### Snapshot, diff, restore — `src/lib/trial/side-effects.ts` (new, pure)
+
+Three pure functions plus one capture helper that reads the live prototypes. The pure core takes plain data so Property 25 exercises it directly, no child process needed.
+
+```ts
+/** A snapshot of one prototype's own enumerable+non-enumerable string-keyed
+ *  property descriptors, captured as a sorted, serialisable map so two
+ *  snapshots can be diffed and compared deterministically. */
+export type ProtoSnapshot = Record<string, DescriptorRecord>; // key -> descriptor
+export type Snapshot = Record<WatchedPrototype, ProtoSnapshot>;
+
+/** Capture the current own-property descriptors of every watched prototype.
+ *  Impure (reads the live built-ins); called only inside the trial child. */
+export function captureSnapshot(): Snapshot;
+
+/** Pure diff: the side effects that turn `before` into `after`, sorted by
+ *  (proto, key). A key present only in `after` is `added`; only in `before` is
+ *  `removed`; present in both with a different descriptor is `changed`. */
+export function diffSnapshots(before: Snapshot, after: Snapshot): SideEffect[];
+
+/** Impure restore: re-add removed keys, remove added keys, and restore changed
+ *  descriptors so each watched prototype equals `before` again. Called inside
+ *  the child after every call (Requirement 18.4). */
+export function restoreSnapshot(before: Snapshot): void;
+
+/** Pure: two side-effect lists are equal when they are equal as sorted lists
+ *  (same proto, key, change, and serialised value). */
+export function sideEffectsEqual(a: SideEffect[] | undefined, b: SideEffect[] | undefined): boolean;
+```
+
+Only own **string** keys of the watched prototypes are tracked (symbol keys and the prototype chain are out of scope; pollution attacks set string keys). A descriptor is recorded as `{ value?, get?: boolean, set?: boolean, writable, enumerable, configurable }` where the `value` is serialised like a return value; a getter/setter is recorded by presence so a corpse that installs an accessor is still seen as a change. Restoration uses `Object.defineProperty` with the saved descriptor and `delete` for added keys; it is best-effort for non-configurable built-ins (which cannot be polluted anyway) and never throws.
+
+### Child integration — `src/lib/trial/child.ts` (changed)
+
+Around the one place a call is dispatched (`fn(...args)`), the child now:
+
+1. captures `before = captureSnapshot()`,
+2. runs the call (return or throw as today),
+3. captures `after = captureSnapshot()` and computes `sideEffects = diffSnapshots(before, after)`,
+4. calls `restoreSnapshot(before)` so the next input starts clean,
+5. attaches `sideEffects` to the `return`/`throw` outcome (omitted when empty).
+
+The snapshot/diff/restore wraps both the success and the throw path, so a call that pollutes and then throws is still recorded. The predicate-evaluation path is unchanged (predicates read args, they do not run the package).
+
+**`__proto__` transfer (Requirement 18.7).** Node's `child_process` IPC uses structured-clone-like serialisation that preserves an own `__proto__` key, but the child's message handler must not reconstruct args through a path that collapses `__proto__` into the object's prototype. The child already receives `msg.args` directly from the IPC message and spreads them into the call, which preserves an own `__proto__` key; a test asserts that an input `[{ ["__proto__"]: { polluted: 1 } }]` arrives in the child with an own `__proto__` property (checked via `Object.getOwnPropertyNames`), so the attack input the generator produces is the attack input the function receives. No JSON round-trip is introduced on the args path (JSON.parse would drop `__proto__`); the IPC structured path is kept.
+
+### Outcome equality — `src/lib/trial/diff.ts` (changed)
+
+`outcomesAgree` gains the side-effect comparison as a conjunct:
+
+```ts
+case "return":
+  return isDeepStrictEqual(a.value, b.value) && sideEffectsEqual(a.sideEffects, b.sideEffects);
+case "throw":
+  return a.errorClass === b.errorClass && sideEffectsEqual(a.sideEffects, b.sideEffects);
+```
+
+`timeout` and `crash` carry no side effects and are unchanged. Because every comparison in the trial — possession detection, `selfAgreesOnPair`, `checkWitnesses`, the oracle witness/attack comparisons, and `classify`/`classifyDivergence` (through the booleans the trial computes with `outcomesAgree`) — already routes through this one function, extending it is the single change that makes side effects part of equality everywhere (Requirement 18.6). `corpseVulnerable` additionally learns to treat a recorded side effect on a watched prototype as a behavioural witness of the vulnerability class, so a corpse that pollutes a prototype is advisory-vulnerable on that input even when its return value looks ordinary (Requirement 18.6, consistent with Requirement 13.2).
+
+### Report and ritual display — `src/components/TrialReport.tsx`, `Ritual.tsx` (changed, additive)
+
+`outcomeText`/`looseOutcomeText` append a short side-effect clause when the outcome carries one, e.g. `returned {…}; pollutes Object.prototype.polluted`. A small pure helper `sideEffectText(sideEffects)` formats the list (`pollutes <proto>.<key>` for `added`/`changed`, `deletes <proto>.<key>` for `removed`), reused by both components. No new component is introduced; the existing possession, witness, and attack-input rows now carry the clause.
+
+### Correctness property
+
+25. **Snapshot/restore round-trips and outcome equality includes side effects.** For an arbitrary set of own-string-key changes applied to a copy-model of the watched prototypes, `restoreSnapshot(captureSnapshot-before)` returns the model to its exact original own-property descriptors, and `diffSnapshots(before, after)` lists exactly the applied changes sorted by (proto, key); and for arbitrary outcome pairs, `outcomesAgree(a, b)` is true exactly when their return/throw parts agree (as before) AND `sideEffectsEqual(a.sideEffects, b.sideEffects)`, so two outcomes with deeply-equal return values but different side effects never agree, and an absent side-effect list equals an empty one. The snapshot/diff/equality functions read no clock and perform no I/O. *Validates: Requirement 18.2, 18.3, 18.4, 18.5, 18.8*
+
+This is the single new correctness property for Requirement 18. The child integration (capture/restore around the real call) and the `__proto__` transfer are covered by example tests over real child processes against a new prototype-pollution fixture pair, and the report/ritual clause by the existing component tests; no existing property is weakened, and every existing comparison keeps its meaning now computed over outcomes that include side effects.
+
+## Retrial mode on an existing corpse/risen pair (Requirement 19)
+
+### `--retrial` / `--from` — `src/worker/resurrect.ts` (changed)
+
+`parseArgs` gains two options: `--retrial` (a boolean flag) and `--from <dir>` (a path). The pure parser validates the pairing — `--retrial` requires `--from`, and `--from` without `--retrial` is rejected — and carries them on `ResurrectArgs` as `retrial?: boolean` and `fromDir?: string`. A missing `<dir>` value after `--from` throws, as `--seed` does. This keeps every bad-argument rejection in the pure parser, before any stage runs (so Requirement 19.5's "no network, no agent, no record" holds for the argument-shape failures).
+
+`runResurrection` branches once at the top: when `args.retrial` is set it calls a new `runRetrial(args, deps)`; otherwise the existing pipeline runs unchanged (Requirement 19.6). `runRetrial`:
+
+1. **Resolve the run directory.** Read `<dir>/record.json` for the corpse `{ name, version }` (Requirement 19.2); no `collectFacts`, so no network. Refuse with a named-artefact message when `<dir>`, `<dir>/corpse`, `<dir>/risen`, or `<dir>/record.json` is missing (Requirement 19.5).
+2. **Obtain the surface.** Prefer an existing `<dir>/surface.json`; parse it with `parseSurface`. When it is absent or does not parse, reconstruct the surface from a ground-truth probe of `<dir>/corpse` (`probeExports`, no agent) so the trial can still run; only when even that cannot produce a usable surface does it run the coroner (`autopsy`) — autopsy agent work runs *only* when the needed artefacts do not already exist (Requirement 19.3). `autopsy.md` is copied through when present; it is not required for the trial.
+3. **Read exorcisms and advisories.** Read `<dir>/risen/exorcisms.json` and `<dir>/risen/advisories.json` if present (the necromancer's committed outputs), using the same parsers the normal run uses; the necromancer is never run (Requirement 19.3).
+4. **Prepare the oracle** exactly as the normal path does *when* advisory records are available. Retrial does not re-fetch OSV by default; it reuses the advisory ids present on the risen `advisories.json`/record so the oracle and accounting re-run over the same advisories. When an oracle source directory already exists under `<dir>/oracle/corpse` it is reused; otherwise the oracle is recorded absent (never fabricated), which only ever makes a `fixed` claim `fix-claimed-unverified` — never more favourable.
+5. **Run trial, revise accounting, rise.** Re-run `runTrialHarness` on `<dir>/corpse` and `<dir>/risen`, apply the oracle results to the accounting (`reviseAccounting`), and write the record and ritual through the same `rise` / `writeRitualLog` path a normal run uses (Requirement 19.4, 19.7). The stage log contains `trial` and `rise` (and `autopsy` only if it ran); exhume and modernize are absent, which is a truthful record of what the retrial did.
+
+No publish, no PR, no hand-edit: retrial reuses `rise` with `flags` that never include `--publish` (removed) and only honour `--open-pr` if explicitly passed, exactly as a normal run (Requirement 19.7). Tests drive `runRetrial` with a prepared `<dir>` fixture and the fake spawner; the real kiro-cli and the network are never touched.
+
+### Correctness property
+
+No new correctness property is required for Requirement 19: the retrial is an orchestration that reuses the already-property-tested trial, oracle, and accounting functions over an existing pair. Its argument parsing is covered by an example test on `parseArgs` (`--retrial` requires `--from`; `--from` alone is rejected; a valid pair sets both), and its refuse-on-missing-artefact behaviour by example tests over a prepared run directory with each required artefact removed in turn. The existing properties remain in force.

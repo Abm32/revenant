@@ -228,5 +228,31 @@ Tasks marked `*` are property-based test tasks. Each task lists the requirements
   - [ ] 18.5 In `.kiro/agents/necromancer.json`, state the time budget and the sanity-check-only scope (a handful of calls and the corpse's own tests; no large fuzzers or differential harnesses, since the worker's trial is the judge), keeping every existing minimal-fix, exorcism, advisory, license, and do-not-publish/push rule intact
     - _Requirements: 17.6, 17.7_
 
-- [ ] 19. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
+- [x] 19. Observe side effects on built-in prototypes
+  - [x] 19.1 Add the `SideEffect`/`WatchedPrototype` model and the optional `sideEffects` on the `return`/`throw` outcome variants in `src/lib/trial/types.ts`; keep the field optional so old records and ritual logs still parse
+    - _Requirements: 18.1, 18.2, 18.3_
+  - [x] 19.2 Implement pure `src/lib/trial/side-effects.ts` (`captureSnapshot`, `diffSnapshots`, `restoreSnapshot`, `sideEffectsEqual`) and example tests (add/remove/change diffed and sorted; restore round-trips)
+    - _Requirements: 18.1, 18.2, 18.4, 18.8_
+  - [x] 19.3 Wrap the call dispatch in `src/lib/trial/child.ts` with capture/diff/restore and attach `sideEffects` to the outcome (omitted when empty); keep the predicate path unchanged
+    - _Requirements: 18.1, 18.4_
+  - [x] 19.4 Extend `outcomesAgree` in `src/lib/trial/diff.ts` to compare side effects (absent = empty), and extend `corpseVulnerable` in `src/lib/oracle.ts` to treat a watched-prototype side effect as a vulnerability witness
+    - _Requirements: 18.5, 18.6_
+  - [x]* 19.5 Property test: snapshot/restore round-trips and outcome equality includes side effects
+    - **Property 25** — _Validates: 18.2, 18.3, 18.4, 18.5, 18.8_
+  - [x] 19.6 Add a prototype-pollution fixture pair (corpse pollutes `Object.prototype`, risen does not, same return value) and an example trial test that the corpse-vs-risen difference is now observed as a possession, and that an own `__proto__` input reaches the child unchanged (Requirement 18.7)
+    - _Requirements: 18.5, 18.6, 18.7, 18.10_
+  - [x] 19.7 Show side effects as text in `TrialReport.tsx` and `Ritual.tsx` via a shared pure `sideEffectText`, reusing the existing components
+    - _Requirements: 18.9_
+
+- [x] 20. Retrial mode on an existing corpse/risen pair
+  - [x] 20.1 Add `--retrial` and `--from <dir>` to `parseArgs` in `src/worker/resurrect.ts` (retrial requires from; from alone is rejected), carried on `ResurrectArgs`
+    - _Requirements: 19.1, 19.2_
+  - [x]* 20.2 Example test on `parseArgs`: `--retrial --from <dir>` sets both; `--retrial` without `--from` is rejected; `--from` without `--retrial` is rejected
+    - _Requirements: 19.1, 19.5_
+  - [x] 20.3 Implement `runRetrial(args, deps)` and branch `runResurrection` on `args.retrial`: read corpse from `<dir>/record.json`, obtain the surface (existing `surface.json`, else probe, else coroner), read committed exorcisms/advisories, reuse any existing oracle source, re-run trial + oracle + accounting, and write the record and ritual through the normal `rise`/`writeRitualLog` path; refuse with a named-artefact message (no network, no agent, no record) when anything needed is missing
+    - _Requirements: 19.2, 19.3, 19.4, 19.5, 19.6, 19.7_
+  - [x]* 20.4 Example tests for `runRetrial` over a prepared run-directory fixture with the fake spawner: a complete directory re-runs the trial and writes a normal-shaped record; removing `corpse/`, `risen/`, or `record.json` each makes it refuse with a message naming the missing artefact, writing no record
+    - _Requirements: 19.4, 19.5, 19.7_
+
+- [ ] 21. Final checkpoint: `npm test`, `tsc --noEmit`, `npm run build`, and `npm audit` (zero high/critical) all pass; the committed crypt records are internally consistent (no record shows `fixed` for an advisory that was not checked against an oracle); confirm the deployed URL renders the graveyard scene
   - _Requirements: 1.2, 1.3, 8.1, 8.2, 9.1, 10.4, 10.7, 11.7, 11.9_
