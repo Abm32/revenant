@@ -800,14 +800,26 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
     }
 
     // --- execute: real publish from staging, then update crypt -------------
+    // Attach to the user's terminal (stdin/stdout/stderr inherited) so npm can
+    // show and read its interactive auth prompt — notably two-factor web auth,
+    // which fails with EOTP when npm has no TTY (Requirement 16.13). This is the
+    // only spawn that inherits stdio; every other call above stays piped.
     const result = await spawn("npm", {
       args: ["publish", "--access", "public"],
       cwd: staging,
-      timeoutMs: 120_000,
+      // Ten minutes: a human may need to complete browser two-factor approval.
+      timeoutMs: 600_000,
+      inheritStdio: true,
     });
     if (result.code !== 0) {
       log(`npm publish failed (exit ${result.code}); crypt/ left unchanged`);
       log(result.stderr);
+      // With inherited stdio npm printed its own error straight to the
+      // terminal; if there is no TTY it could not prompt for auth (EOTP), so
+      // hint the fix.
+      if (!terminalAttached()) {
+        log("hint: rerun this command in an interactive terminal so npm can prompt for authentication");
+      }
       return {
         published: false,
         name,
@@ -836,6 +848,14 @@ export async function publishRisen(spawn: Spawner, input: PublishInput): Promise
 function printRefusals(log: (line: string) => void, gates: PublishGateResult): void {
   log("REFUSED to publish:");
   for (const r of gates.refusals) log(`  - ${r}`);
+}
+
+/** Whether a terminal (TTY) is attached to this process, so an inherited-stdio
+ *  child like `npm publish` could prompt the user for authentication. When no
+ *  terminal is attached, npm's two-factor web auth cannot run and fails with
+ *  EOTP (Requirement 16.13). */
+function terminalAttached(): boolean {
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY);
 }
 
 /** Read the committed risen tree into a `FileMap` (POSIX relative paths to text
