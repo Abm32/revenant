@@ -23,7 +23,7 @@
 // and respects prefers-reduced-motion via the global MotionConfig plus the
 // explicit guard here.
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import type { Verdict } from "@/lib/types";
 import type { Plot } from "@/lib/order";
@@ -362,36 +362,72 @@ export function Tombstone({
               )}
 
               {risen && (
-                <p>
+                <p className="flex flex-wrap gap-2">
+                  <Link
+                    href={`/ritual/${encodeURIComponent(facts.name)}/${encodeURIComponent(facts.resolvedVersion)}`}
+                    className="inline-flex items-center gap-1 rounded bg-emerald-900/70 px-2 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-inset ring-emerald-500/60 hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green"
+                  >
+                    <span aria-hidden="true">▶</span> Watch the ritual
+                  </Link>
                   <Link
                     href={`/trial/${encodeURIComponent(facts.name)}/${encodeURIComponent(facts.resolvedVersion)}`}
-                    className="inline-flex items-center gap-1 rounded bg-emerald-900/60 px-2 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-inset ring-emerald-600/60 hover:bg-emerald-900/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green"
+                    className="inline-flex items-center gap-1 rounded bg-emerald-950/50 px-2 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-inset ring-emerald-700/60 hover:bg-emerald-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green"
                   >
-                    Risen — view trial report
+                    Trial report
                   </Link>
+                </p>
+              )}
+              {risen && (
+                <p className="text-[11px] text-stone-400">
+                  The risen build is not published yet, so no{" "}
+                  <code className="text-stone-300">overrides</code> snippet is
+                  shown; run the ritual locally to build it.
                 </p>
               )}
 
               {!risen && grave && (
-                <details className="text-xs">
-                  <summary className="inline-flex cursor-pointer items-center gap-1 rounded bg-stone-800 px-2 py-1 font-semibold text-stone-100 ring-1 ring-inset ring-stone-600/60 hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green">
-                    Resurrect
-                  </summary>
-                  <div className="mt-2 space-y-2 text-stone-300">
-                    <p>
-                      Live resurrections are queued by the operator to stay within the demo&rsquo;s
-                      quotas and Kiro credits. You can run this one locally:
-                    </p>
-                    <pre className="overflow-x-auto rounded border border-stone-800 bg-stone-950 p-2 font-mono text-[11px] text-stone-200">
-                      <code>{`npm run resurrect -- ${facts.name}@${facts.resolvedVersion}`}</code>
-                    </pre>
-                  </div>
-                </details>
+                <div className="space-y-2 text-xs text-stone-300">
+                  <p>Resurrections run locally with Kiro CLI. Run this one:</p>
+                  <CopyCommand command={`npm run resurrect -- ${facts.name}@${facts.resolvedVersion}`} />
+                </div>
               )}
             </div>
           </div>
         </article>
       </MagicCard>
     </motion.div>
+  );
+}
+
+/** The exact local resurrect command with a copy button (revenant-hardening
+ *  Requirement 15.12). The command text is always visible so it works without
+ *  the clipboard API; the button is a convenience and is keyboard operable. */
+function CopyCommand({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(command).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      },
+      () => {
+        /* clipboard blocked: the command stays visible to copy by hand */
+      },
+    );
+  };
+  return (
+    <div className="flex items-stretch gap-1">
+      <pre className="min-w-0 flex-1 overflow-x-auto rounded border border-stone-800 bg-stone-950 p-2 font-mono text-[11px] text-stone-200">
+        <code>{command}</code>
+      </pre>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? "Command copied" : "Copy command"}
+        className="shrink-0 rounded border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-risen-green"
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
   );
 }

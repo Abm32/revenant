@@ -24,6 +24,7 @@
 //     names (Requirement 14.8).
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { Particles } from "@/components/ui/particles";
 import { Spotlight } from "@/components/ui/spotlight-new";
@@ -324,6 +325,16 @@ export function Hero({
                 {scanning ? "Scanning…" : "Enter the graveyard"}
               </motion.button>
             </div>
+            <p className="mt-1 text-xs text-ink-mute sm:text-sm">
+              Or{" "}
+              <Link
+                href="/ritual/querystringify/0.0.4"
+                className="font-semibold text-risen-green underline underline-offset-2 hover:text-risen-green/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risen-green"
+              >
+                watch a resurrection
+              </Link>{" "}
+              — a replay of a real run.
+            </p>
           </form>
         </MagicCard>
       </div>
