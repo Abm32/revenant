@@ -15,6 +15,8 @@ import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { TrialResult } from "../lib/trial/types";
 import { advisoriesClear } from "../lib/advisories";
+import { licenseGate } from "../lib/license";
+import type { RitualLog } from "../lib/ritual";
 import type { Spawner, StageLogEntry } from "./types";
 
 /** Status of a finished resurrection (design.md "Crypt record"; the
@@ -111,6 +113,18 @@ export interface RiseInput {
   flags: RiseFlags;
   /** Repository root under which `crypt/` lives. */
   repoRoot: string;
+  /** Path to the exhumed corpse source in the scratch directory
+   *  (`.morgue/<name>@<version>/corpse`). Copied into `crypt/.../corpse/` for
+   *  the corpse-vs-risen diff ONLY when the license permits redistribution
+   *  (revenant-hardening Requirement 15.6). Optional. */
+  corpseSource?: string;
+  /** The corpse's declared license, used to decide whether the corpse source
+   *  may be committed, reusing the existing license gate (Requirement 15.6). */
+  corpseLicense?: string | null;
+  /** The ritual log the recorder built as the run happened (revenant-hardening
+   *  Requirement 15.1). Written to `crypt/.../ritual.json`. Optional so older
+   *  callers and the failed-record path still work. */
+  ritualLog?: RitualLog;
 }
 
 export interface RiseResult {
@@ -147,6 +161,24 @@ export async function rise(spawn: Spawner, input: RiseInput): Promise<RiseResult
   const risenCryptDir = copyRisenIntoCrypt(input.risenSource, cryptDir);
   if (input.autopsyPath && existsSync(input.autopsyPath)) {
     cpSync(input.autopsyPath, join(cryptDir, "autopsy.md"));
+  }
+
+  // Store the corpse's original entry sources for the diff, but ONLY when the
+  // license gate — the same one the resurrection already passed — permits
+  // redistribution (revenant-hardening Requirement 15.6). No gate pass, no
+  // corpse source; the UI then shows the risen source alone.
+  if (
+    input.corpseSource &&
+    existsSync(input.corpseSource) &&
+    licenseGate(input.corpseLicense ?? null).allowed
+  ) {
+    copyCorpseSourceIntoCrypt(input.corpseSource, cryptDir);
+  }
+
+  // Write the ritual log next to the record (Requirement 15.1). It is the same
+  // directory the record lives in, so the web app reads them together.
+  if (input.ritualLog) {
+    writeRitualLog(input.repoRoot, input.corpse, input.ritualLog);
   }
   // Store the path relative to the repository root with forward slashes so the
   // record reads the same on every machine and OS.
@@ -191,6 +223,21 @@ function isInNodeModules(path: string): boolean {
   return path.split(sep).includes("node_modules");
 }
 
+/**
+ * Copy the corpse's source files into `<cryptDir>/corpse`, excluding
+ * `node_modules`. Only the corpse's own code and manifest are kept (the files
+ * a diff is drawn from), never installed dependencies. The caller has already
+ * confirmed the license permits redistribution (Requirement 15.6).
+ */
+function copyCorpseSourceIntoCrypt(corpseSource: string, cryptDir: string): void {
+  const dest = join(cryptDir, "corpse");
+  mkdirSync(cryptDir, { recursive: true });
+  cpSync(corpseSource, dest, {
+    recursive: true,
+    filter: (src) => !isInNodeModules(src),
+  });
+}
+
 /** Normalize a path to forward slashes so records are identical across OSes. */
 function toPosix(path: string): string {
   return path.split(sep).join("/");
@@ -206,6 +253,21 @@ export function writeCryptRecord(
   mkdirSync(dir, { recursive: true });
   const path = join(dir, "record.json");
   writeFileSync(path, JSON.stringify(record, null, 2) + "\n", "utf8");
+  return path;
+}
+
+/** Write `crypt/<name>@<version>/ritual.json` and return its path
+ *  (revenant-hardening Requirement 15.1). The log is the recorder's own event
+ *  list, written verbatim; the web app reads it back with `loadRitualLog`. */
+export function writeRitualLog(
+  repoRoot: string,
+  corpse: { name: string; version: string },
+  log: RitualLog,
+): string {
+  const dir = join(repoRoot, "crypt", `${corpse.name}@${corpse.version}`);
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, "ritual.json");
+  writeFileSync(path, JSON.stringify(log, null, 2) + "\n", "utf8");
   return path;
 }
 
