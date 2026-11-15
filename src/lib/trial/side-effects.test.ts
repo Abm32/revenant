@@ -7,24 +7,29 @@ import {
   diffSnapshots,
   restoreSnapshot,
   sideEffectsEqual,
+  type DescriptorRecord,
   type Snapshot,
 } from "./side-effects";
 import type { SideEffect } from "./types";
 
 /** Build a minimal snapshot from a partial description, filling the other
  *  watched prototypes with empty maps so the diff only sees what we set. */
-function snap(partial: Partial<Snapshot>): Snapshot {
-  return {
-    "Object.prototype": {},
-    "Array.prototype": {},
-    "Function.prototype": {},
-    "String.prototype": {},
-    Object: {},
-    ...partial,
+function snap(partial: Partial<Record<string, Record<string, DescriptorRecord>>>): Snapshot {
+  const s = {
+    "Object.prototype": new Map<string, DescriptorRecord>(),
+    "Array.prototype": new Map<string, DescriptorRecord>(),
+    "Function.prototype": new Map<string, DescriptorRecord>(),
+    "String.prototype": new Map<string, DescriptorRecord>(),
+    Object: new Map<string, DescriptorRecord>(),
   } as Snapshot;
+  for (const [proto, entries] of Object.entries(partial)) {
+    const m = s[proto as keyof Snapshot];
+    for (const [key, rec] of Object.entries(entries ?? {})) m.set(key, rec);
+  }
+  return s;
 }
 
-const dataDesc = (value: unknown) => ({
+const dataDesc = (value: unknown): DescriptorRecord => ({
   accessor: false,
   value,
   writable: true,

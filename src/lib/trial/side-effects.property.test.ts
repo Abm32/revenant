@@ -22,12 +22,13 @@ import {
   diffSnapshots,
   restoreSnapshot,
   sideEffectsEqual,
+  type DescriptorRecord,
   type Snapshot,
 } from "./side-effects";
 import { outcomesAgree } from "./diff";
 import { WATCHED_PROTOTYPES, type Outcome, type SideEffect } from "./types";
 
-const dataDesc = (value: unknown) => ({
+const dataDesc = (value: unknown): DescriptorRecord => ({
   accessor: false,
   value,
   writable: true,
@@ -37,7 +38,7 @@ const dataDesc = (value: unknown) => ({
 
 function emptySnapshot(): Snapshot {
   const s = {} as Snapshot;
-  for (const p of WATCHED_PROTOTYPES) s[p] = {};
+  for (const p of WATCHED_PROTOTYPES) s[p] = new Map();
   return s;
 }
 
@@ -56,11 +57,11 @@ describe("Property 25a: diffSnapshots lists exactly the changes, sorted", () => 
           // entries applied (same key overwrites). We compute the expected diff
           // directly and compare.
           const before = emptySnapshot();
-          for (const e of baseEntries) before[e.proto][e.key] = dataDesc(e.value);
+          for (const e of baseEntries) before[e.proto].set(e.key, dataDesc(e.value));
 
           const after = emptySnapshot();
-          for (const p of WATCHED_PROTOTYPES) after[p] = { ...before[p] };
-          for (const e of addEntries) after[e.proto][e.key] = dataDesc(e.value);
+          for (const p of WATCHED_PROTOTYPES) after[p] = new Map(before[p]);
+          for (const e of addEntries) after[e.proto].set(e.key, dataDesc(e.value));
 
           const effects = diffSnapshots(before, after);
 
@@ -71,11 +72,11 @@ describe("Property 25a: diffSnapshots lists exactly the changes, sorted", () => 
           for (const p of WATCHED_PROTOTYPES) {
             const b = before[p];
             const a = after[p];
-            for (const key of Object.keys(a)) {
-              if (!(key in b)) {
-                expected.push({ proto: p, key, change: "added", value: a[key]!.value });
-              } else if (b[key]!.value !== a[key]!.value) {
-                expected.push({ proto: p, key, change: "changed", value: a[key]!.value });
+            for (const [key, rec] of a) {
+              if (!b.has(key)) {
+                expected.push({ proto: p, key, change: "added", value: rec.value });
+              } else if (b.get(key)!.value !== rec.value) {
+                expected.push({ proto: p, key, change: "changed", value: rec.value });
               }
             }
           }

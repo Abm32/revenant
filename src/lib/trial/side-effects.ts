@@ -33,8 +33,10 @@ export interface DescriptorRecord {
 }
 
 /** One watched prototype's own string-keyed property descriptors, keyed by
- *  property name. */
-export type ProtoSnapshot = Record<string, DescriptorRecord>;
+ *  property name. A `Map` (not a plain object) so dangerous keys like
+ *  `__proto__` and `constructor` are stored as ordinary entries rather than
+ *  mutating the map's own prototype. */
+export type ProtoSnapshot = Map<string, DescriptorRecord>;
 
 /** A snapshot of every watched prototype. */
 export type Snapshot = Record<WatchedPrototype, ProtoSnapshot>;
@@ -78,10 +80,10 @@ export function captureSnapshot(): Snapshot {
   const snap = {} as Snapshot;
   for (const proto of WATCHED_PROTOTYPES) {
     const target = liveTarget(proto);
-    const protoSnap: ProtoSnapshot = {};
+    const protoSnap: ProtoSnapshot = new Map();
     for (const key of Object.getOwnPropertyNames(target)) {
       const desc = Object.getOwnPropertyDescriptor(target, key);
-      if (desc) protoSnap[key] = recordOf(desc);
+      if (desc) protoSnap.set(key, recordOf(desc));
     }
     snap[proto] = protoSnap;
   }
@@ -97,18 +99,18 @@ export function captureSnapshot(): Snapshot {
 export function diffSnapshots(before: Snapshot, after: Snapshot): SideEffect[] {
   const effects: SideEffect[] = [];
   for (const proto of WATCHED_PROTOTYPES) {
-    const b = before[proto] ?? {};
-    const a = after[proto] ?? {};
-    const keys = new Set<string>([...Object.keys(b), ...Object.keys(a)]);
+    const b = before[proto] ?? new Map();
+    const a = after[proto] ?? new Map();
+    const keys = new Set<string>([...b.keys(), ...a.keys()]);
     for (const key of keys) {
-      const hadBefore = Object.prototype.hasOwnProperty.call(b, key);
-      const hasAfter = Object.prototype.hasOwnProperty.call(a, key);
+      const hadBefore = b.has(key);
+      const hasAfter = a.has(key);
       if (hadBefore && !hasAfter) {
         effects.push({ proto, key, change: "removed" });
       } else if (!hadBefore && hasAfter) {
-        effects.push({ proto, key, change: "added", value: describeValue(a[key]!) });
-      } else if (hadBefore && hasAfter && !descriptorsEqual(b[key]!, a[key]!)) {
-        effects.push({ proto, key, change: "changed", value: describeValue(a[key]!) });
+        effects.push({ proto, key, change: "added", value: describeValue(a.get(key)!) });
+      } else if (hadBefore && hasAfter && !descriptorsEqual(b.get(key)!, a.get(key)!)) {
+        effects.push({ proto, key, change: "changed", value: describeValue(a.get(key)!) });
       }
     }
   }
@@ -145,10 +147,10 @@ function descriptorsEqual(a: DescriptorRecord, b: DescriptorRecord): boolean {
 export function restoreSnapshot(before: Snapshot): void {
   for (const proto of WATCHED_PROTOTYPES) {
     const target = liveTarget(proto);
-    const want = before[proto] ?? {};
+    const want = before[proto] ?? new Map();
     // Remove any key not in the before snapshot (added by the call).
     for (const key of Object.getOwnPropertyNames(target)) {
-      if (!Object.prototype.hasOwnProperty.call(want, key)) {
+      if (!want.has(key)) {
         try {
           delete (target as Record<string, unknown>)[key];
         } catch {
@@ -157,8 +159,7 @@ export function restoreSnapshot(before: Snapshot): void {
       }
     }
     // Re-add or restore every key that should be present.
-    for (const key of Object.keys(want)) {
-      const rec = want[key]!;
+    for (const [key, rec] of want) {
       const current = Object.getOwnPropertyDescriptor(target, key);
       if (current && descriptorsEqual(recordOf(current), rec)) continue;
       try {
