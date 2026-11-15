@@ -17,11 +17,16 @@ import type { SpawnOptions, SpawnResult, Spawner, StageLogEntry, StageName } fro
  */
 export const nodeSpawner: Spawner = (command: string, options: SpawnOptions) =>
   new Promise<SpawnResult>((resolve) => {
+    // When `inheritStdio` is set the child attaches to the parent's terminal so
+    // an interactive tool (the real `npm publish`, Requirement 16.13) can show
+    // and read its auth prompt; nothing is piped, so captured output is empty.
+    // Otherwise the worker runs headless: never inherit a TTY, pipe so we can
+    // capture stdout/stderr.
+    const inherit = options.inheritStdio === true;
     const child = spawn(command, options.args, {
       cwd: options.cwd,
       env: options.env ? { ...process.env, ...options.env } : process.env,
-      // Never inherit a TTY; the worker runs headless. Pipe so we can capture.
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: inherit ? "inherit" : ["pipe", "pipe", "pipe"],
     });
 
     let stdout = "";

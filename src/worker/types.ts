@@ -37,6 +37,14 @@ export interface SpawnOptions {
   env?: Record<string, string>;
   /** Fed to the child's stdin and then closed. Used for large prompts. */
   input?: string;
+  /** When true, the child attaches to the parent's terminal: stdin, stdout,
+   *  and stderr are inherited instead of piped, so an interactive tool can
+   *  prompt the user (for example `npm publish`'s two-factor web auth, which
+   *  fails with `EOTP` without a TTY). The captured `stdout`/`stderr` on the
+   *  result are then empty, since nothing is piped. Used only for the real
+   *  `npm publish` call (Requirement 16.13); every other spawn stays piped so
+   *  its output can be captured and judged. */
+  inheritStdio?: boolean;
 }
 
 /**
