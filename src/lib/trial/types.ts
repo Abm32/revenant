@@ -7,12 +7,48 @@
 // Two outcomes are compared by `classify` in `diff.ts`. These types cross the
 // process boundary (JSON over IPC), so they hold only plain data.
 
+/** The built-in prototypes a prototype-pollution / built-in-override attack
+ *  mutates, watched by the trial child before and after every call
+ *  (revenant-hardening Requirement 18.1). The `Object` constructor itself is
+ *  included because `Object.foo = …` is a real built-in override and is cheap
+ *  to snapshot. */
+export const WATCHED_PROTOTYPES = [
+  "Object.prototype",
+  "Array.prototype",
+  "Function.prototype",
+  "String.prototype",
+  "Object",
+] as const;
+
+export type WatchedPrototype = (typeof WATCHED_PROTOTYPES)[number];
+
+/** One change a call made to a built-in prototype (revenant-hardening
+ *  Requirement 18.2): the prototype's name, the property key, whether the key
+ *  was `added`, `removed`, or `changed`, and — for `added`/`changed` — the new
+ *  value serialised the same way a returned value is. `value` is absent for
+ *  `removed`. A call's side effects are recorded sorted by (proto, key) so the
+ *  same call yields a byte-identical record on every run. */
+export interface SideEffect {
+  proto: WatchedPrototype;
+  key: string;
+  change: "added" | "removed" | "changed";
+  value?: unknown;
+}
+
 /** The serializable result of a single call in a child process. Either the
  *  call returned a value, or it threw an error of a named class, or it timed
- *  out (an outcome of its own, design.md), or it crashed the process. */
+ *  out (an outcome of its own, design.md), or it crashed the process.
+ *
+ *  `sideEffects` (revenant-hardening Requirement 18) carries the changes the
+ *  call made to the watched built-in prototypes, captured by a before/after
+ *  snapshot in the child. Optional so outcomes recorded before this
+ *  requirement and committed ritual logs still parse; an absent list equals an
+ *  empty one (Requirement 18.3), and `outcomesAgree` normalises both to `[]`.
+ *  Only `return` and `throw` can carry side effects; a `timeout` or `crash`
+ *  produces no observed snapshot. */
 export type Outcome =
-  | { kind: "return"; value: unknown }
-  | { kind: "throw"; errorClass: string; message: string }
+  | { kind: "return"; value: unknown; sideEffects?: SideEffect[] }
+  | { kind: "throw"; errorClass: string; message: string; sideEffects?: SideEffect[] }
   | { kind: "timeout" }
   | { kind: "crash"; message: string };
 

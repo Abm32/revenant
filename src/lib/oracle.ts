@@ -256,6 +256,19 @@ const SECURITY_PROPERTY_NAMES = securityPropertyNames();
  * reads only the plain `Outcome` value the child process already returned.
  */
 export function corpseVulnerable(corpse: Outcome): boolean {
+  // A recorded side effect on a watched built-in prototype is itself the
+  // behavioural witness of the prototype-pollution / built-in-override class
+  // (revenant-hardening Requirement 18.6): the corpse mutated a shared
+  // prototype on this input, so it is attackable there even if its return
+  // value looks ordinary. This also covers a call that pollutes and then
+  // throws. Consistent with the structural checks below for the return case.
+  if (
+    (corpse.kind === "return" || corpse.kind === "throw") &&
+    corpse.sideEffects !== undefined &&
+    corpse.sideEffects.length > 0
+  ) {
+    return true;
+  }
   if (corpse.kind !== "return") return false;
   const value = corpse.value;
   if (value === null || typeof value !== "object") return false;
