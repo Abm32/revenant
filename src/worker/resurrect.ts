@@ -39,7 +39,7 @@ import { exhume, type FetchLike } from "./exhume";
 import { modernize, MAX_REPAIR_ROUNDS, type DriftCounterexample, type OracleSourceRef } from "./modernize";
 import { probeExports } from "../lib/trial/exports";
 import { parseSurface } from "../lib/trial/surface";
-import { rise, writeCryptRecord, writeRitualLog, resurrectionStatus, type CryptRecord, type RiseFlags } from "./rise";
+import { rise, writeCryptRecord, writeRitualLog, type CryptRecord, type RiseFlags } from "./rise";
 import { kiroCliVersion } from "./run-kiro";
 import { nodeSpawner, StageLog } from "./spawn";
 import { StageError, type Spawner, type StageName } from "./types";
@@ -362,31 +362,14 @@ export async function runResurrection(
       advisoryAccounting: checkedAccounting,
     };
 
-    const version_ = await kiroCliVersion(spawn, scratchDir);
-
     // Record one exorcism event per declared exorcism, resolving its advisory
     // id from the ids this resurrection carries (revenant-hardening 15.2).
+    const version_ = await kiroCliVersion(spawn, scratchDir);
     const carriedIds = advisories.known ? advisories.value.map((a) => a.id) : [];
     for (const ex of exorcisms) {
       const advisoryId = carriedIds.find((id) => ex.reason.includes(id)) ?? null;
       recorder.exorcism(ex.fn, ex.reason, advisoryId);
     }
-
-    // The final status is derived purely from the trial result, so it is the
-    // same value `rise` will stamp into the record. Emit the run-finished event
-    // with the TRUE totals of the whole run (revenant-hardening 15.3, 15.4):
-    // counts come from the trial result and the advisory accounting, never from
-    // the kept trial-input sample.
-    const finalStatus = resurrectionStatus(trialWithProvenance);
-    const advisoryCount = checkedAccounting.known ? checkedAccounting.dispositions.length : 0;
-    recorder.runFinished(finalStatus, args.seed, version_, {
-      functionsVerified: trialWithProvenance.functionsVerified,
-      functionsUnverified: trialWithProvenance.functionsUnverified,
-      inputsRun: trialWithProvenance.inputsRun,
-      possessions: trialWithProvenance.possessions.length,
-      exorcisms: trialWithProvenance.exorcisms.length,
-      advisories: advisoryCount,
-    });
 
     const riseResult = await stage("rise", () =>
       rise(spawn, {
@@ -400,9 +383,25 @@ export async function runResurrection(
         kiroCliVersion: version_,
         flags: args.flags,
         repoRoot,
-        ritualLog: recorder.toLog(),
       }),
     );
+
+    // Emit the run-finished event AFTER the rise stage so it is the last event
+    // in the log (the validator requires this — Requirement 15.4). Its totals
+    // are the TRUE totals of the whole run (Requirement 15.3), taken from the
+    // trial result and the advisory accounting, never from the kept sample.
+    const advisoryCount = checkedAccounting.known ? checkedAccounting.dispositions.length : 0;
+    recorder.runFinished(riseResult.record.status, args.seed, version_, {
+      functionsVerified: trialWithProvenance.functionsVerified,
+      functionsUnverified: trialWithProvenance.functionsUnverified,
+      inputsRun: trialWithProvenance.inputsRun,
+      possessions: trialWithProvenance.possessions.length,
+      exorcisms: trialWithProvenance.exorcisms.length,
+      advisories: advisoryCount,
+    });
+    // The ritual log is written next to the record, once the whole run (through
+    // rise) is captured (Requirement 15.1).
+    writeRitualLog(repoRoot, corpse, recorder.toLog());
 
     return {
       status: riseResult.record.status,

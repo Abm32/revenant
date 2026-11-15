@@ -121,10 +121,6 @@ export interface RiseInput {
   /** The corpse's declared license, used to decide whether the corpse source
    *  may be committed, reusing the existing license gate (Requirement 15.6). */
   corpseLicense?: string | null;
-  /** The ritual log the recorder built as the run happened (revenant-hardening
-   *  Requirement 15.1). Written to `crypt/.../ritual.json`. Optional so older
-   *  callers and the failed-record path still work. */
-  ritualLog?: RitualLog;
 }
 
 export interface RiseResult {
@@ -173,12 +169,6 @@ export async function rise(spawn: Spawner, input: RiseInput): Promise<RiseResult
     licenseGate(input.corpseLicense ?? null).allowed
   ) {
     copyCorpseSourceIntoCrypt(input.corpseSource, cryptDir);
-  }
-
-  // Write the ritual log next to the record (Requirement 15.1). It is the same
-  // directory the record lives in, so the web app reads them together.
-  if (input.ritualLog) {
-    writeRitualLog(input.repoRoot, input.corpse, input.ritualLog);
   }
   // Store the path relative to the repository root with forward slashes so the
   // record reads the same on every machine and OS.

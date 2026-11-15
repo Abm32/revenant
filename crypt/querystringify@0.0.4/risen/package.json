@@ -3,7 +3,6 @@
   "version": "0.0.4",
   "description": "Querystringify - Small, simple but powerful query string parser.",
   "main": "index.js",
-  "type": "commonjs",
   "scripts": {
     "test": "node --test"
   },
@@ -27,5 +26,8 @@
   "bugs": {
     "url": "https://github.com/unshiftio/querystringify/issues"
   },
-  "homepage": "https://github.com/unshiftio/querystringify"
+  "homepage": "https://github.com/unshiftio/querystringify",
+  "engines": {
+    "node": ">=22"
+  }
 }

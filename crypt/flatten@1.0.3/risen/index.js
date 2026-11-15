@@ -1,17 +1,8 @@
 'use strict';
 
-// flatten — resurrected for Node.js 22.
-//
-// Behaviour is preserved exactly from the corpse (flatten@1.0.3):
-//   - `depth` defaults to Infinity when it is not a number (e.g. omitted).
-//   - `depth === 0` returns a shallow copy for arrays, or the value unchanged
-//     for non-arrays.
-//   - Otherwise the list is flattened up to `depth` levels using the original
-//     reduce/concat algorithm. This intentionally mirrors the corpse rather
-//     than delegating to Array.prototype.flat, because native `flat` differs
-//     on sparse arrays (it drops holes) and would change observable behaviour.
-//   - A non-array `list` with a non-zero depth throws a TypeError, exactly as
-//     the corpse does when it calls `list.reduce` on a non-array.
+// Flatten arbitrarily nested arrays into a single array, optionally limited to
+// a maximum `depth`. Behaviour is preserved exactly from flatten@1.0.3; this is
+// a syntax-only modernization (see RESURRECTION.md).
 module.exports = function flatten(list, depth) {
   depth = (typeof depth === 'number') ? depth : Infinity;
 

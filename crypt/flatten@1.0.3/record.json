@@ -11,41 +11,45 @@
   "stages": [
     {
       "stage": "exhume",
-      "startedAt": "2026-11-12T06:48:41.106Z",
-      "endedAt": "2026-11-12T06:48:41.131Z",
+      "startedAt": "2026-11-15T05:51:41.356Z",
+      "endedAt": "2026-11-15T05:51:41.381Z",
       "outcome": "ok"
     },
     {
       "stage": "autopsy",
-      "startedAt": "2026-11-12T06:48:41.131Z",
-      "endedAt": "2026-11-12T06:50:21.560Z",
+      "startedAt": "2026-11-15T05:51:41.381Z",
+      "endedAt": "2026-11-15T05:53:28.266Z",
       "outcome": "ok"
     },
     {
       "stage": "modernize",
-      "startedAt": "2026-11-12T06:50:21.560Z",
-      "endedAt": "2026-11-12T06:51:40.939Z",
+      "startedAt": "2026-11-15T05:53:28.934Z",
+      "endedAt": "2026-11-15T05:57:19.353Z",
       "outcome": "ok"
     },
     {
       "stage": "trial",
-      "startedAt": "2026-11-12T06:51:40.939Z",
-      "endedAt": "2026-11-12T06:51:40.994Z",
+      "startedAt": "2026-11-15T05:57:19.353Z",
+      "endedAt": "2026-11-15T05:57:19.432Z",
       "outcome": "ok"
     }
   ],
   "trial": {
     "seed": 42,
     "isolation": "child-process",
-    "functionsVerified": 1,
+    "functionsVerified": 2,
     "functionsUnverified": 0,
-    "inputsRun": 200,
+    "inputsRun": 400,
     "possessions": [],
     "exorcisms": [],
     "unverifiedSurface": [],
     "selfAgreement": [
       {
         "fn": "default",
+        "agreed": true
+      },
+      {
+        "fn": "module.exports",
         "agreed": true
       }
     ],
@@ -63,9 +67,22 @@
             ],
             "omitted": []
           }
+        },
+        {
+          "name": "module.exports",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "module.exports",
+            "exercised": [
+              0,
+              1
+            ],
+            "omitted": []
+          }
         }
       ],
-      "functionsVerified": 1,
+      "functionsVerified": 2,
       "functionsUnverified": 0,
       "fullyCovered": true
     },
@@ -74,6 +91,10 @@
     "groundTruthExports": [
       {
         "name": "default",
+        "arity": 2
+      },
+      {
+        "name": "module.exports",
         "arity": 2
       }
     ],

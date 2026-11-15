@@ -1,21 +1,18 @@
 [
   {
     "fn": "parse",
-    "when": "(args) => { var query = args[0]; if (typeof query !== 'string') return false; var parser = /([^=?&]+)=?([^&]*)/g, probe = {}, part, over = false; while (part = parser.exec(query)) { var key, value; try { key = decodeURIComponent(part[1]); value = decodeURIComponent(part[2]); } catch (e) { return false; } var ownBefore = Object.prototype.hasOwnProperty.call(probe, key); if (!ownBefore && (key in probe) && key !== '__proto__') over = true; probe[key] = value; } return over; }",
-    "reason": "GHSA-hxcm-v35h-mg2x (Prototype Pollution in querystringify): the corpse assigns every decoded key directly onto the result object, so a query string naming an inherited built-in property (e.g. toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString, __defineGetter__, __defineSetter__, __lookupGetter__, __lookupSetter__) overrides that built-in on the returned object. The fix, ported from querystringify@2.0.0, skips assignment of any key that is not yet an own property of the result but already resolves on its prototype chain, so built-ins can no longer be overridden. The predicate simulates the corpse's decode-key-and-value loop (returning false if decoding throws, since corpse and risen both throw identically there) and selects exactly those inputs on which the corpse reaches and performs such an override. __proto__ is excluded because assigning a string to __proto__ is ignored by the prototype setter, so the corpse is not actually vulnerable there and corpse and risen agree.",
+    "when": "(args) => { var has = Object.prototype.hasOwnProperty; var parser = /([^=?&]+)=?([^&]*)/g, part, seen = {}; while (part = parser.exec(args[0])) { var key; try { key = decodeURIComponent(part[1]); } catch (e) { return false; } if (key === '__proto__') continue; if (!has.call(seen, key) && (key in seen)) return true; seen[key] = true; } return false; }",
+    "reason": "GHSA-hxcm-v35h-mg2x: prototype pollution. The corpse writes every parsed key onto the result object with `result[key] = value`, so a key that names a property inherited from Object.prototype (toString, valueOf, hasOwnProperty, constructor, isPrototypeOf, propertyIsEnumerable, toLocaleString, __defineGetter__, __defineSetter__, __lookupGetter__, __lookupSetter__) is overridden by an attacker-controlled own property. risen refuses to override such built-ins. The predicate selects exactly those queries whose first occurrence of a key resolves to an inherited built-in property, which are exactly the inputs on which the corpse is vulnerable and corpse and risen differ. `__proto__` is excluded because assigning a string to `__proto__` is a no-op in JavaScript, so the corpse is not vulnerable there and both packages agree.",
     "witnesses": [
-      ["toString=1"],
-      ["valueOf=2"],
-      ["hasOwnProperty=3"],
-      ["constructor=4"],
-      ["isPrototypeOf=5"],
-      ["propertyIsEnumerable=6"],
-      ["toLocaleString=7"],
-      ["__defineGetter__=8"],
-      ["__defineSetter__=9"],
-      ["__lookupGetter__=10"],
-      ["__lookupSetter__=11"],
-      ["foo=bar&toString=evil"]
+      ["toString=x"],
+      ["valueOf=z"],
+      ["hasOwnProperty=y"],
+      ["constructor=c"],
+      ["isPrototypeOf=i"],
+      ["propertyIsEnumerable=p"],
+      ["toLocaleString=t"],
+      ["a=1&toString=x&a=3"],
+      ["toString=x&toString=w"]
     ]
   }
 ]

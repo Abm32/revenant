@@ -7,6 +7,9 @@
     "flatten"
   ],
   "author": "Joshua Holbrook <josh.holbrook@gmail.com> (http://jesusabdullah.net)",
+  "contributors": [
+    "M.K. (https://github.com/mk-pmb)"
+  ],
   "homepage": "https://github.com/mk-pmb/flatten-js/#readme",
   "repository": {
     "type": "git",
@@ -15,15 +18,10 @@
   "bugs": {
     "url": "https://github.com/mk-pmb/flatten-js/issues"
   },
-  "contributors": [
-    "M.K. (https://github.com/mk-pmb)"
-  ],
-  "private": false,
   "license": "MIT",
+  "private": false,
+  "type": "commonjs",
   "main": "index.js",
-  "exports": {
-    ".": "./index.js"
-  },
   "engines": {
     "node": ">=22"
   },
