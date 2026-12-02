@@ -47,14 +47,33 @@ describe("parseRegistry (Requirement 2.1)", () => {
     expect(result.value.resolvedVersion).toBe("2.88.0");
   });
 
-  it("uses the package-level latest publish time (time.modified) for age", () => {
+  it("uses the newest per-version publish time, never time.modified (Requirement 12.7)", () => {
+    // The fixture's time.modified (2026) is far later than its last publish.
+    expect(doc.time?.modified).toMatch(/^2026-/);
     const result = parseRegistry(doc, "2.88.0");
+    expect(result.known).toBe(true);
     if (!result.known) return;
-    // Even when an older version is resolved, latestPublishedAt reflects the
-    // package's most recent publish (Requirement 2.1 / verdict age basis).
+    expect(result.value.latestPublishedAt).toMatch(/^2020-02-11T/);
     expect(Date.parse(result.value.latestPublishedAt)).toBeGreaterThanOrEqual(
       Date.parse(result.value.resolvedPublishedAt),
     );
+  });
+
+  it("returns unknown when only time.modified/created are parseable", () => {
+    const result = parseRegistry(
+      {
+        versions: {
+          "1.0.0": { dist: { tarball: "t", integrity: "sha512-x" } },
+        },
+        time: {
+          created: "2011-01-01T00:00:00.000Z",
+          modified: "2026-01-01T00:00:00.000Z",
+          "1.0.0": "not a date",
+        },
+      },
+      "1.0.0",
+    );
+    expect(result.known).toBe(false);
   });
 
   it("returns unknown when no version satisfies the range", () => {

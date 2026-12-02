@@ -108,18 +108,15 @@ export function parseRegistry(
   };
 }
 
-/** Most recent publish time across all versions. Prefers the registry's own
- *  `time.modified`, falling back to the maximum per-version timestamp. The
- *  `created`/`modified` keys in `time` are not versions and are excluded from
- *  the fallback scan. */
-function latestPublishTime(doc: RegistryDocument): string | null {
-  const time = doc.time ?? {};
-  const modified = time["modified"];
-  if (modified && !Number.isNaN(Date.parse(modified))) {
-    return modified;
-  }
+/** Most recent publish time across all versions: the newest per-version
+ *  timestamp in `time`. The `created` and `modified` keys are not versions and
+ *  are never read: npm bumps `modified` on metadata-only changes (deprecation
+ *  edits, maintainer changes, registry backfills) that publish nothing.
+ *  Returns null when no per-version timestamp parses.
+ *  Requirement 12.7 in .kiro/specs/revenant-hardening/requirements.md. */
+export function latestPublishTime(doc: RegistryDocument): string | null {
   let best: { iso: string; ms: number } | null = null;
-  for (const [key, iso] of Object.entries(time)) {
+  for (const [key, iso] of Object.entries(doc.time ?? {})) {
     if (key === "created" || key === "modified") continue;
     const ms = Date.parse(iso);
     if (Number.isNaN(ms)) continue;

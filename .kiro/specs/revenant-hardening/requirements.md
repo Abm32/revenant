@@ -215,6 +215,7 @@ The verdict vocabulary in `.kiro/steering/product.md` is `alive`, `dormant`, `dy
 4. WHEN a dependency's verdict is `alive` THE SYSTEM SHALL show no cross and no death year on its stone, SHALL show its publish dates as the existing plain, labelled facts, and SHALL give the stone a visibly different, living treatment that fits the existing night-graveyard palette without restructuring the layout.
 5. THE SYSTEM SHALL keep a risen stone's existing green glow and its link to the trial report unchanged.
 6. THE SYSTEM SHALL keep the death-mark decision a pure function of the verdict and the facts, with no I/O and no clock read, so it can be property-tested: a death mark is produced exactly when the verdict is in the allowed set, and never for `alive`.
+7. THE SYSTEM SHALL take a package's latest publish time (the date a tombstone shows as "Package last published" and the age the verdict engine uses) to be the newest per-version publish timestamp in the registry document's `time` map, and SHALL NEVER take it from `time.modified` or `time.created`, because npm bumps `time.modified` on metadata-only changes (deprecation edits, maintainer changes, registry backfills) that publish nothing; WHEN no per-version timestamp is parseable THE SYSTEM SHALL report the registry facts as unknown rather than fall back to `time.modified`. The decision is a pure function of the registry document, with no I/O and no clock read.
 
 ### Requirement 13: An exorcism is justified only by an applicable advisory
 

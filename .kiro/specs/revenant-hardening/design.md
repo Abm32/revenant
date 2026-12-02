@@ -747,6 +747,12 @@ case "throw":
 
 This is the single new correctness property for Requirement 18. The child integration (capture/restore around the real call) and the `__proto__` transfer are covered by example tests over real child processes against a new prototype-pollution fixture pair, and the report/ritual clause by the existing component tests; no existing property is weakened, and every existing comparison keeps its meaning now computed over outcomes that include side effects.
 
+## Latest publish time comes from per-version timestamps (Requirement 12.7)
+
+`latestPublishTime` in `src/lib/sources/npm-registry.ts` is pure. It scans the registry document's `time` map, skips the non-version keys `created` and `modified`, ignores unparseable dates, and returns the maximum remaining timestamp, or `null` when none remains (the caller then returns the unknown variant). `time.modified` is never read, because npm advances it on metadata-only changes, which made `request@2.88.2` (last published 2020-02-11) appear published in 2026.
+
+**Property 27: the latest publish time ignores `time.modified` and `time.created`.** For any registry document, whatever values `time.modified` and `time.created` hold, `latestPublishTime` equals the maximum of the parseable per-version timestamps, and is `null` exactly when there are none. _Validates: Requirement 12.7_
+
 ## Retrial mode on an existing corpse/risen pair (Requirement 19)
 
 ### `--retrial` / `--from` — `src/worker/resurrect.ts` (changed)
