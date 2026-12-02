@@ -1,0 +1,11 @@
+[
+  {
+    "fn": "module.exports",
+    "when": "(args) => { var a = args[0]; if (!a || typeof a.indexOf !== 'function') return false; var d = a.indexOf('--'); var xs = d === -1 ? a : a.slice(0, d); return xs.some(function (s) { if (typeof s !== 'string') return false; var m = /^--([^=]+)=/.exec(s) || /^--no-(.+)/.exec(s) || /^--(.+)/.exec(s); if (!m) return false; var p = m[1].split('.'); return p.indexOf('__proto__') !== -1 || p.some(function (k, i) { return k === 'constructor' && i < p.length - 1; }); }); }",
+    "reason": "GHSA-vh95-rmgr-6w4m and GHSA-xvch-5gv4-984h: option keys naming __proto__ or constructor.* paths polluted Object.prototype (or threw); risen ignores them.",
+    "witnesses": [
+      [["--__proto__.y=Polluted"]],
+      [["--constructor.prototype.z=1"]]
+    ]
+  }
+]

@@ -1,0 +1,4 @@
+[
+  { "id": "GHSA-vh95-rmgr-6w4m", "status": "fixed", "exorcism": "module.exports: option keys with __proto__ / constructor paths are ignored (see exorcisms.json)" },
+  { "id": "GHSA-xvch-5gv4-984h", "status": "fixed", "exorcism": "module.exports: option keys with __proto__ / constructor paths are ignored (see exorcisms.json)" }
+]

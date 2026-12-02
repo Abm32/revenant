@@ -1,0 +1,17 @@
+[
+ {
+  "fn": "module.exports",
+  "when": "(args) => { const seen = new Set(); const has = (o) => { if (typeof o !== 'object' || o === null || seen.has(o)) return false; seen.add(o); if (Object.prototype.hasOwnProperty.call(o, '__proto__')) { const v = o['__proto__']; if (typeof v === 'object' && v !== null) return true; } return Object.keys(o).some((k) => has(o[k])); }; return typeof args[0] === 'object' && args[0] !== null && args.slice(1).some((o) => typeof o === 'object' && o !== null && !Array.isArray(o) && has(o)); }",
+  "reason": "GHSA-hr2v-3952-633q: prototype pollution via own __proto__ key (e.g. from JSON.parse)",
+  "witnesses": [
+   [
+    {},
+    {
+     "__proto__": {
+      "polluted": true
+     }
+    }
+   ]
+  ]
+ }
+]

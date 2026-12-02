@@ -1,0 +1,2034 @@
+[
+  {
+    "type": "run-started",
+    "t": 0,
+    "corpse": {
+      "name": "minimist",
+      "version": "0.0.8"
+    },
+    "seed": 42
+  },
+  {
+    "type": "stage-started",
+    "t": 0,
+    "stage": "exhume"
+  },
+  {
+    "type": "stage-finished",
+    "t": 47,
+    "stage": "exhume",
+    "durationMs": 47,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 47,
+    "stage": "autopsy"
+  },
+  {
+    "type": "coroner-surface",
+    "t": 53455,
+    "functions": [
+      {
+        "name": "default",
+        "params": [
+          {
+            "kind": "array"
+          },
+          {
+            "kind": "object",
+            "optional": true,
+            "keys": [
+              {
+                "name": "boolean",
+                "spec": {
+                  "kind": "array",
+                  "optional": true
+                }
+              },
+              {
+                "name": "string",
+                "spec": {
+                  "kind": "array",
+                  "optional": true
+                }
+              },
+              {
+                "name": "alias",
+                "spec": {
+                  "kind": "object",
+                  "optional": true
+                }
+              },
+              {
+                "name": "default",
+                "spec": {
+                  "kind": "object",
+                  "optional": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "reconciliation",
+    "t": 53455,
+    "round": 1,
+    "corrected": [
+      {
+        "kind": "missing",
+        "name": "module.exports",
+        "detail": "export present in the corpse but absent from the coroner surface"
+      }
+    ]
+  },
+  {
+    "type": "coroner-surface",
+    "t": 75276,
+    "functions": [
+      {
+        "name": "default",
+        "params": [
+          {
+            "kind": "array"
+          },
+          {
+            "kind": "object",
+            "optional": true,
+            "keys": [
+              {
+                "name": "boolean",
+                "spec": {
+                  "kind": "array",
+                  "optional": true
+                }
+              },
+              {
+                "name": "string",
+                "spec": {
+                  "kind": "array",
+                  "optional": true
+                }
+              },
+              {
+                "name": "alias",
+                "spec": {
+                  "kind": "object",
+                  "optional": true
+                }
+              },
+              {
+                "name": "default",
+                "spec": {
+                  "kind": "object",
+                  "optional": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "module.exports",
+        "params": [
+          {
+            "kind": "array"
+          },
+          {
+            "kind": "object",
+            "optional": true,
+            "keys": [
+              {
+                "name": "boolean",
+                "spec": {
+                  "kind": "array",
+                  "optional": true
+                }
+              },
+              {
+                "name": "string",
+                "spec": {
+                  "kind": "array",
+                  "optional": true
+                }
+              },
+              {
+                "name": "alias",
+                "spec": {
+                  "kind": "object",
+                  "optional": true
+                }
+              },
+              {
+                "name": "default",
+                "spec": {
+                  "kind": "object",
+                  "optional": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "stage-finished",
+    "t": 75276,
+    "stage": "autopsy",
+    "durationMs": 75229,
+    "outcome": "ok"
+  },
+  {
+    "type": "necromancer-round",
+    "t": 77677,
+    "round": 0,
+    "kind": "modernize"
+  },
+  {
+    "type": "stage-started",
+    "t": 77677,
+    "stage": "modernize"
+  },
+  {
+    "type": "stage-finished",
+    "t": 178454,
+    "stage": "modernize",
+    "durationMs": 100777,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 178454,
+    "stage": "trial"
+  },
+  {
+    "type": "trial-input",
+    "t": 178758,
+    "fn": "default",
+    "index": 0,
+    "input": [
+      [],
+      {
+        "boolean": [],
+        "string": [],
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178759,
+    "fn": "default",
+    "index": 1,
+    "input": [
+      [
+        -9007199254740991,
+        "\n"
+      ],
+      {
+        "boolean": [],
+        "string": [
+          true
+        ],
+        "default": {
+          ".": "B"
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178760,
+    "fn": "default",
+    "index": 2,
+    "input": [
+      [],
+      {
+        "boolean": [
+          null,
+          null,
+          "",
+          -2.9295057667529173e-39,
+          "💀",
+          null
+        ],
+        "string": [],
+        "alias": {
+          ">H?&V": 0
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-2": {
+          "9295057667529173e-39": false
+        },
+        "💀": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-2": {
+          "9295057667529173e-39": false
+        },
+        "💀": false
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178760,
+    "fn": "default",
+    "index": 3,
+    "input": [
+      [],
+      {
+        "string": [],
+        "alias": {
+          "B,7Ekh": {}
+        },
+        "default": {
+          "1F~DA\\~": null,
+          "zp$": "",
+          "": -1,
+          "<": null
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "1F~DA\\~": null,
+        "zp$": "",
+        "": -1,
+        "<": null
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "1F~DA\\~": null,
+        "zp$": "",
+        "": -1,
+        "<": null
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178761,
+    "fn": "default",
+    "index": 4,
+    "input": [
+      [],
+      {
+        "boolean": [],
+        "string": [],
+        "alias": {
+          "b4ug{": {
+            "": null,
+            "zw1lX": true,
+            "#>x:)d": null
+          },
+          ";MT/": {
+            "q\"dJ?X": true
+          }
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178761,
+    "fn": "default",
+    "index": 5,
+    "input": [
+      [],
+      {
+        "boolean": [
+          -9e-323,
+          true
+        ],
+        "string": [
+          null
+        ],
+        "default": {
+          "D7a4": 2.0071897180793145e-187,
+          "": 4.7128794954209504e+299,
+          "H SFv2": null,
+          "Oq]c{": 3.224509702135202e+254,
+          "1DzoSZ": -1.016162956528893e-11
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-9e-323": false,
+        "true": false,
+        "D7a4": 2.0071897180793145e-187,
+        "": 4.7128794954209504e+299,
+        "H SFv2": null,
+        "Oq]c{": 3.224509702135202e+254,
+        "1DzoSZ": -1.016162956528893e-11
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-9e-323": false,
+        "true": false,
+        "D7a4": 2.0071897180793145e-187,
+        "": 4.7128794954209504e+299,
+        "H SFv2": null,
+        "Oq]c{": 3.224509702135202e+254,
+        "1DzoSZ": -1.016162956528893e-11
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178762,
+    "fn": "default",
+    "index": 6,
+    "input": [
+      [
+        null,
+        -2147483631
+      ],
+      {
+        "boolean": [
+          null,
+          true,
+          "F",
+          true,
+          9.224980336124219e+33
+        ],
+        "string": [
+          true
+        ],
+        "alias": {},
+        "default": {
+          "GpQI": {},
+          ".": {},
+          "C": {
+            "~8;": 2.733101954682083e-286,
+            ">": true,
+            "z(#QP7": "/moH*^"
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178762,
+    "fn": "default",
+    "index": 7,
+    "input": [
+      [],
+      {
+        "boolean": [
+          null,
+          true,
+          false
+        ],
+        "string": [
+          true
+        ]
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178763,
+    "fn": "default",
+    "index": 8,
+    "input": [
+      [],
+      {
+        "boolean": [
+          1812870641,
+          true,
+          "undefined"
+        ],
+        "string": [],
+        "alias": {
+          "P": {
+            "": -9
+          }
+        },
+        "default": {
+          "!*$": true,
+          "(": "Fj+",
+          "$": false
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "1812870641": false,
+        "_": [],
+        "true": false,
+        "undefined": false,
+        "!*$": true,
+        "(": "Fj+",
+        "$": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "1812870641": false,
+        "_": [],
+        "true": false,
+        "undefined": false,
+        "!*$": true,
+        "(": "Fj+",
+        "$": false
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178763,
+    "fn": "default",
+    "index": 9,
+    "input": [
+      [
+        false,
+        1,
+        -1952562027,
+        ""
+      ],
+      {
+        "string": [],
+        "alias": {},
+        "default": {
+          "kY": {
+            "8": "c(S~e;zDn",
+            "r1u": ""
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178767,
+    "fn": "default",
+    "index": 10,
+    "input": [
+      [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ],
+      {
+        "boolean": [],
+        "string": [
+          "Ci/Vr",
+          null,
+          -2.7999332920598787e+47,
+          true
+        ],
+        "default": {
+          "": "F$",
+          "h@(d": null,
+          "z&ZLt%MY": false
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178768,
+    "fn": "default",
+    "index": 11,
+    "input": [
+      [],
+      {
+        "boolean": [
+          true,
+          null,
+          " ",
+          null,
+          null,
+          null
+        ],
+        "string": [
+          "undefined",
+          null
+        ],
+        "alias": {
+          "W": {
+            "-{": "S)N",
+            "": -1.1935042837854468e+165,
+            "qE5": null
+          },
+          "#": {
+            "4'b": "null"
+          },
+          "%z);6nf`": {
+            "5": false,
+            "X}Z`": 0,
+            "WnpyB": null
+          }
+        },
+        "default": {
+          "n;AHvT": null,
+          "%ij": null,
+          "aq": true,
+          "o": -2.2428010455846812e-51
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false,
+        " ": false,
+        "n;AHvT": null,
+        "%ij": null,
+        "aq": true,
+        "o": -2.2428010455846812e-51
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false,
+        " ": false,
+        "n;AHvT": null,
+        "%ij": null,
+        "aq": true,
+        "o": -2.2428010455846812e-51
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178772,
+    "fn": "default",
+    "index": 25,
+    "input": [
+      [
+        "Ca05l",
+        false,
+        null,
+        null
+      ],
+      {
+        "boolean": [],
+        "string": [],
+        "alias": {
+          "q?z\"": false,
+          "JH:6<x": false,
+          "mm{'": "A\"dOCN!sAN",
+          "&dvqo": null,
+          "(C": false
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [
+          "Ca05l",
+          false,
+          null,
+          null
+        ]
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [
+          "Ca05l",
+          false,
+          null,
+          null
+        ]
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178783,
+    "fn": "default",
+    "index": 50,
+    "input": [
+      [],
+      {
+        "string": [],
+        "alias": {},
+        "default": {
+          "~^)erZs": true,
+          "hzv9Jk": true,
+          "z({>~": 5.2375818531073975e+302
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "~^)erZs": true,
+        "hzv9Jk": true,
+        "z({>~": 5.2375818531073975e+302
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "~^)erZs": true,
+        "hzv9Jk": true,
+        "z({>~": 5.2375818531073975e+302
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178790,
+    "fn": "default",
+    "index": 75,
+    "input": [
+      [],
+      {
+        "boolean": [
+          613253878,
+          true,
+          true,
+          null
+        ],
+        "string": [],
+        "alias": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "613253878": false,
+        "_": [],
+        "true": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "613253878": false,
+        "_": [],
+        "true": false
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178796,
+    "fn": "default",
+    "index": 100,
+    "input": [
+      [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ],
+      {
+        "string": [],
+        "alias": {
+          "c+(S^1d": {}
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178808,
+    "fn": "default",
+    "index": 125,
+    "input": [
+      [],
+      {
+        "boolean": [
+          null,
+          ";j~"
+        ],
+        "default": {
+          "Ju'n\"#": {},
+          "T-*(/D(2": {
+            "^_m&<W": true,
+            "f!": ""
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        ";j~": false,
+        "Ju'n\"#": {},
+        "T-*(/D(2": {
+          "^_m&<W": true,
+          "f!": ""
+        }
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        ";j~": false,
+        "Ju'n\"#": {},
+        "T-*(/D(2": {
+          "^_m&<W": true,
+          "f!": ""
+        }
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178817,
+    "fn": "default",
+    "index": 150,
+    "input": [
+      [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ],
+      {
+        "boolean": [],
+        "string": [],
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [
+          false,
+          "",
+          true,
+          1088820425,
+          0
+        ]
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [
+          false,
+          "",
+          true,
+          1088820425,
+          0
+        ]
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178827,
+    "fn": "default",
+    "index": 175,
+    "input": [
+      [],
+      {
+        "boolean": [],
+        "default": {
+          "}VB,k": {},
+          ".": {
+            "": false
+          },
+          "`<4qYE": {
+            "ih%d,": false,
+            "\\vpd": 0.00007626297864493946,
+            "": "TRA)}(u"
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "}VB,k": {},
+        "": {
+          "": {
+            "": false
+          }
+        },
+        "`<4qYE": {
+          "ih%d,": false,
+          "\\vpd": 0.00007626297864493946,
+          "": "TRA)}(u"
+        }
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "}VB,k": {},
+        "": {
+          "": {
+            "": false
+          }
+        },
+        "`<4qYE": {
+          "ih%d,": false,
+          "\\vpd": 0.00007626297864493946,
+          "": "TRA)}(u"
+        }
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178840,
+    "fn": "module.exports",
+    "index": 0,
+    "input": [
+      [],
+      {
+        "boolean": [],
+        "string": [],
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178841,
+    "fn": "module.exports",
+    "index": 1,
+    "input": [
+      [
+        -9007199254740991,
+        "\n"
+      ],
+      {
+        "boolean": [],
+        "string": [
+          true
+        ],
+        "default": {
+          ".": "B"
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178841,
+    "fn": "module.exports",
+    "index": 2,
+    "input": [
+      [],
+      {
+        "boolean": [
+          null,
+          null,
+          "",
+          -2.9295057667529173e-39,
+          "💀",
+          null
+        ],
+        "string": [],
+        "alias": {
+          ">H?&V": 0
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-2": {
+          "9295057667529173e-39": false
+        },
+        "💀": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-2": {
+          "9295057667529173e-39": false
+        },
+        "💀": false
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178842,
+    "fn": "module.exports",
+    "index": 3,
+    "input": [
+      [],
+      {
+        "string": [],
+        "alias": {
+          "B,7Ekh": {}
+        },
+        "default": {
+          "1F~DA\\~": null,
+          "zp$": "",
+          "": -1,
+          "<": null
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "1F~DA\\~": null,
+        "zp$": "",
+        "": -1,
+        "<": null
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "1F~DA\\~": null,
+        "zp$": "",
+        "": -1,
+        "<": null
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178842,
+    "fn": "module.exports",
+    "index": 4,
+    "input": [
+      [],
+      {
+        "boolean": [],
+        "string": [],
+        "alias": {
+          "b4ug{": {
+            "": null,
+            "zw1lX": true,
+            "#>x:)d": null
+          },
+          ";MT/": {
+            "q\"dJ?X": true
+          }
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178842,
+    "fn": "module.exports",
+    "index": 5,
+    "input": [
+      [],
+      {
+        "boolean": [
+          -9e-323,
+          true
+        ],
+        "string": [
+          null
+        ],
+        "default": {
+          "D7a4": 2.0071897180793145e-187,
+          "": 4.7128794954209504e+299,
+          "H SFv2": null,
+          "Oq]c{": 3.224509702135202e+254,
+          "1DzoSZ": -1.016162956528893e-11
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-9e-323": false,
+        "true": false,
+        "D7a4": 2.0071897180793145e-187,
+        "": 4.7128794954209504e+299,
+        "H SFv2": null,
+        "Oq]c{": 3.224509702135202e+254,
+        "1DzoSZ": -1.016162956528893e-11
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "-9e-323": false,
+        "true": false,
+        "D7a4": 2.0071897180793145e-187,
+        "": 4.7128794954209504e+299,
+        "H SFv2": null,
+        "Oq]c{": 3.224509702135202e+254,
+        "1DzoSZ": -1.016162956528893e-11
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178843,
+    "fn": "module.exports",
+    "index": 6,
+    "input": [
+      [
+        null,
+        -2147483631
+      ],
+      {
+        "boolean": [
+          null,
+          true,
+          "F",
+          true,
+          9.224980336124219e+33
+        ],
+        "string": [
+          true
+        ],
+        "alias": {},
+        "default": {
+          "GpQI": {},
+          ".": {},
+          "C": {
+            "~8;": 2.733101954682083e-286,
+            ">": true,
+            "z(#QP7": "/moH*^"
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178843,
+    "fn": "module.exports",
+    "index": 7,
+    "input": [
+      [],
+      {
+        "boolean": [
+          null,
+          true,
+          false
+        ],
+        "string": [
+          true
+        ]
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178843,
+    "fn": "module.exports",
+    "index": 8,
+    "input": [
+      [],
+      {
+        "boolean": [
+          1812870641,
+          true,
+          "undefined"
+        ],
+        "string": [],
+        "alias": {
+          "P": {
+            "": -9
+          }
+        },
+        "default": {
+          "!*$": true,
+          "(": "Fj+",
+          "$": false
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "1812870641": false,
+        "_": [],
+        "true": false,
+        "undefined": false,
+        "!*$": true,
+        "(": "Fj+",
+        "$": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "1812870641": false,
+        "_": [],
+        "true": false,
+        "undefined": false,
+        "!*$": true,
+        "(": "Fj+",
+        "$": false
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178844,
+    "fn": "module.exports",
+    "index": 9,
+    "input": [
+      [
+        false,
+        1,
+        -1952562027,
+        ""
+      ],
+      {
+        "string": [],
+        "alias": {},
+        "default": {
+          "kY": {
+            "8": "c(S~e;zDn",
+            "r1u": ""
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178844,
+    "fn": "module.exports",
+    "index": 10,
+    "input": [
+      [
+        -1.4890041391292875e-262,
+        true,
+        null,
+        null
+      ],
+      {
+        "boolean": [],
+        "string": [
+          "Ci/Vr",
+          null,
+          -2.7999332920598787e+47,
+          true
+        ],
+        "default": {
+          "": "F$",
+          "h@(d": null,
+          "z&ZLt%MY": false
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178844,
+    "fn": "module.exports",
+    "index": 11,
+    "input": [
+      [],
+      {
+        "boolean": [
+          true,
+          null,
+          " ",
+          null,
+          null,
+          null
+        ],
+        "string": [
+          "undefined",
+          null
+        ],
+        "alias": {
+          "W": {
+            "-{": "S)N",
+            "": -1.1935042837854468e+165,
+            "qE5": null
+          },
+          "#": {
+            "4'b": "null"
+          },
+          "%z);6nf`": {
+            "5": false,
+            "X}Z`": 0,
+            "WnpyB": null
+          }
+        },
+        "default": {
+          "n;AHvT": null,
+          "%ij": null,
+          "aq": true,
+          "o": -2.2428010455846812e-51
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false,
+        " ": false,
+        "n;AHvT": null,
+        "%ij": null,
+        "aq": true,
+        "o": -2.2428010455846812e-51
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "true": false,
+        " ": false,
+        "n;AHvT": null,
+        "%ij": null,
+        "aq": true,
+        "o": -2.2428010455846812e-51
+      }
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 178847,
+    "fn": "module.exports",
+    "index": 25,
+    "input": [
+      [
+        "Ca05l",
+        false,
+        null,
+        null
+      ],
+      {
+        "boolean": [],
+        "string": [],
+        "alias": {
+          "q?z\"": false,
+          "JH:6<x": false,
+          "mm{'": "A\"dOCN!sAN",
+          "&dvqo": null,
+          "(C": false
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [
+          "Ca05l",
+          false,
+          null,
+          null
+        ]
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [
+          "Ca05l",
+          false,
+          null,
+          null
+        ]
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178853,
+    "fn": "module.exports",
+    "index": 50,
+    "input": [
+      [],
+      {
+        "string": [],
+        "alias": {},
+        "default": {
+          "~^)erZs": true,
+          "hzv9Jk": true,
+          "z({>~": 5.2375818531073975e+302
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "~^)erZs": true,
+        "hzv9Jk": true,
+        "z({>~": 5.2375818531073975e+302
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "~^)erZs": true,
+        "hzv9Jk": true,
+        "z({>~": 5.2375818531073975e+302
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178861,
+    "fn": "module.exports",
+    "index": 75,
+    "input": [
+      [],
+      {
+        "boolean": [
+          613253878,
+          true,
+          true,
+          null
+        ],
+        "string": [],
+        "alias": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "613253878": false,
+        "_": [],
+        "true": false
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "613253878": false,
+        "_": [],
+        "true": false
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178868,
+    "fn": "module.exports",
+    "index": 100,
+    "input": [
+      [
+        " ",
+        "=?",
+        -2064424099,
+        "💀"
+      ],
+      {
+        "string": [],
+        "alias": {
+          "c+(S^1d": {}
+        },
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "risen": {
+      "kind": "throw",
+      "errorClass": "TypeError",
+      "message": "arg.slice is not a function"
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178875,
+    "fn": "module.exports",
+    "index": 125,
+    "input": [
+      [],
+      {
+        "boolean": [
+          null,
+          ";j~"
+        ],
+        "default": {
+          "Ju'n\"#": {},
+          "T-*(/D(2": {
+            "^_m&<W": true,
+            "f!": ""
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        ";j~": false,
+        "Ju'n\"#": {},
+        "T-*(/D(2": {
+          "^_m&<W": true,
+          "f!": ""
+        }
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        ";j~": false,
+        "Ju'n\"#": {},
+        "T-*(/D(2": {
+          "^_m&<W": true,
+          "f!": ""
+        }
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178880,
+    "fn": "module.exports",
+    "index": 150,
+    "input": [
+      [
+        false,
+        "",
+        true,
+        1088820425,
+        0
+      ],
+      {
+        "boolean": [],
+        "string": [],
+        "default": {}
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [
+          false,
+          "",
+          true,
+          1088820425,
+          0
+        ]
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [
+          false,
+          "",
+          true,
+          1088820425,
+          0
+        ]
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 178885,
+    "fn": "module.exports",
+    "index": 175,
+    "input": [
+      [],
+      {
+        "boolean": [],
+        "default": {
+          "}VB,k": {},
+          ".": {
+            "": false
+          },
+          "`<4qYE": {
+            "ih%d,": false,
+            "\\vpd": 0.00007626297864493946,
+            "": "TRA)}(u"
+          }
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "}VB,k": {},
+        "": {
+          "": {
+            "": false
+          }
+        },
+        "`<4qYE": {
+          "ih%d,": false,
+          "\\vpd": 0.00007626297864493946,
+          "": "TRA)}(u"
+        }
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": [],
+        "}VB,k": {},
+        "": {
+          "": {
+            "": false
+          }
+        },
+        "`<4qYE": {
+          "ih%d,": false,
+          "\\vpd": 0.00007626297864493946,
+          "": "TRA)}(u"
+        }
+      }
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "advisory-attack",
+    "t": 178895,
+    "id": "GHSA-vh95-rmgr-6w4m",
+    "input": [
+      [
+        "--__proto__.y=Polluted"
+      ]
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      },
+      "sideEffects": [
+        {
+          "proto": "Object.prototype",
+          "key": "y",
+          "change": "added",
+          "value": "Polluted"
+        }
+      ]
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 178896,
+    "id": "GHSA-vh95-rmgr-6w4m",
+    "input": [
+      [
+        "--constructor.prototype.z=1"
+      ]
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      },
+      "sideEffects": [
+        {
+          "proto": "Object.prototype",
+          "key": "z",
+          "change": "added",
+          "value": 1
+        }
+      ]
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 178970,
+    "id": "GHSA-xvch-5gv4-984h",
+    "input": [
+      [
+        "--__proto__.y=Polluted"
+      ]
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      },
+      "sideEffects": [
+        {
+          "proto": "Object.prototype",
+          "key": "y",
+          "change": "added",
+          "value": "Polluted"
+        }
+      ]
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    }
+  },
+  {
+    "type": "advisory-attack",
+    "t": 178971,
+    "id": "GHSA-xvch-5gv4-984h",
+    "input": [
+      [
+        "--constructor.prototype.z=1"
+      ]
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {
+        "_": []
+      },
+      "sideEffects": [
+        {
+          "proto": "Object.prototype",
+          "key": "z",
+          "change": "added",
+          "value": 1
+        }
+      ]
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    },
+    "risen": {
+      "kind": "return",
+      "value": {
+        "_": []
+      }
+    }
+  },
+  {
+    "type": "stage-finished",
+    "t": 179032,
+    "stage": "trial",
+    "durationMs": 578,
+    "outcome": "ok"
+  },
+  {
+    "type": "exorcism",
+    "t": 179040,
+    "fn": "module.exports",
+    "reason": "GHSA-vh95-rmgr-6w4m and GHSA-xvch-5gv4-984h: option keys naming __proto__ or constructor.* paths polluted Object.prototype (or threw); risen ignores them.",
+    "advisoryId": "GHSA-vh95-rmgr-6w4m"
+  },
+  {
+    "type": "stage-started",
+    "t": 179041,
+    "stage": "rise"
+  },
+  {
+    "type": "stage-finished",
+    "t": 179044,
+    "stage": "rise",
+    "durationMs": 4,
+    "outcome": "ok"
+  },
+  {
+    "type": "run-finished",
+    "t": 179044,
+    "status": "risen",
+    "seed": 42,
+    "kiroCliVersion": "kiro-cli 2.0.1",
+    "sampled": true,
+    "totals": {
+      "functionsVerified": 2,
+      "functionsUnverified": 0,
+      "inputsRun": 400,
+      "possessions": 0,
+      "exorcisms": 0,
+      "advisories": 2
+    }
+  }
+]
