@@ -1,0 +1,791 @@
+[
+  {
+    "type": "run-started",
+    "t": 0,
+    "corpse": {
+      "name": "deep-extend",
+      "version": "0.4.2"
+    },
+    "seed": 42
+  },
+  {
+    "type": "stage-started",
+    "t": 0,
+    "stage": "exhume"
+  },
+  {
+    "type": "stage-finished",
+    "t": 50,
+    "stage": "exhume",
+    "durationMs": 50,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 50,
+    "stage": "autopsy"
+  },
+  {
+    "type": "coroner-surface",
+    "t": 149444,
+    "functions": [
+      {
+        "name": "default",
+        "params": []
+      }
+    ]
+  },
+  {
+    "type": "reconciliation",
+    "t": 149444,
+    "round": 1,
+    "corrected": [
+      {
+        "kind": "missing",
+        "name": "module.exports",
+        "detail": "export present in the corpse but absent from the coroner surface"
+      }
+    ]
+  },
+  {
+    "type": "coroner-surface",
+    "t": 174470,
+    "functions": [
+      {
+        "name": "default",
+        "params": []
+      },
+      {
+        "name": "module.exports",
+        "params": []
+      }
+    ]
+  },
+  {
+    "type": "stage-finished",
+    "t": 174470,
+    "stage": "autopsy",
+    "durationMs": 174420,
+    "outcome": "ok"
+  },
+  {
+    "type": "necromancer-round",
+    "t": 179054,
+    "round": 0,
+    "kind": "modernize"
+  },
+  {
+    "type": "stage-started",
+    "t": 179054,
+    "stage": "modernize"
+  },
+  {
+    "type": "stage-finished",
+    "t": 229803,
+    "stage": "modernize",
+    "durationMs": 50749,
+    "outcome": "ok"
+  },
+  {
+    "type": "stage-started",
+    "t": 229804,
+    "stage": "trial"
+  },
+  {
+    "type": "trial-input",
+    "t": 229998,
+    "fn": "default",
+    "index": 0,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 229999,
+    "fn": "default",
+    "index": 1,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230000,
+    "fn": "default",
+    "index": 2,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230000,
+    "fn": "default",
+    "index": 3,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230000,
+    "fn": "default",
+    "index": 4,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230001,
+    "fn": "default",
+    "index": 5,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230001,
+    "fn": "default",
+    "index": 6,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230002,
+    "fn": "default",
+    "index": 7,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230002,
+    "fn": "default",
+    "index": 8,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230002,
+    "fn": "default",
+    "index": 9,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230002,
+    "fn": "default",
+    "index": 10,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230003,
+    "fn": "default",
+    "index": 11,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230006,
+    "fn": "default",
+    "index": 25,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230012,
+    "fn": "default",
+    "index": 50,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230019,
+    "fn": "default",
+    "index": 75,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230025,
+    "fn": "default",
+    "index": 100,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230031,
+    "fn": "default",
+    "index": 125,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230036,
+    "fn": "default",
+    "index": 150,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230040,
+    "fn": "default",
+    "index": 175,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230044,
+    "fn": "module.exports",
+    "index": 0,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230044,
+    "fn": "module.exports",
+    "index": 1,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230045,
+    "fn": "module.exports",
+    "index": 2,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230045,
+    "fn": "module.exports",
+    "index": 3,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230045,
+    "fn": "module.exports",
+    "index": 4,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230045,
+    "fn": "module.exports",
+    "index": 5,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230046,
+    "fn": "module.exports",
+    "index": 6,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230046,
+    "fn": "module.exports",
+    "index": 7,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230046,
+    "fn": "module.exports",
+    "index": 8,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230046,
+    "fn": "module.exports",
+    "index": 9,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230047,
+    "fn": "module.exports",
+    "index": 10,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230047,
+    "fn": "module.exports",
+    "index": 11,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true
+  },
+  {
+    "type": "trial-input",
+    "t": 230051,
+    "fn": "module.exports",
+    "index": 25,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230058,
+    "fn": "module.exports",
+    "index": 50,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230062,
+    "fn": "module.exports",
+    "index": 75,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230068,
+    "fn": "module.exports",
+    "index": 100,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230072,
+    "fn": "module.exports",
+    "index": 125,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230077,
+    "fn": "module.exports",
+    "index": 150,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "trial-input",
+    "t": 230081,
+    "fn": "module.exports",
+    "index": 175,
+    "input": [],
+    "corpse": {
+      "kind": "return",
+      "value": false
+    },
+    "risen": {
+      "kind": "return",
+      "value": false
+    },
+    "agree": true,
+    "sampledEvery": 25
+  },
+  {
+    "type": "advisory-attack",
+    "t": 230087,
+    "id": "GHSA-hr2v-3952-633q",
+    "input": [
+      {},
+      {
+        "__proto__": {
+          "polluted": true
+        }
+      }
+    ],
+    "corpse": {
+      "kind": "return",
+      "value": {},
+      "sideEffects": [
+        {
+          "proto": "Object.prototype",
+          "key": "polluted",
+          "change": "added",
+          "value": true
+        }
+      ]
+    },
+    "upstream": {
+      "kind": "return",
+      "value": {}
+    },
+    "risen": {
+      "kind": "return",
+      "value": {}
+    }
+  },
+  {
+    "type": "stage-finished",
+    "t": 230129,
+    "stage": "trial",
+    "durationMs": 325,
+    "outcome": "ok"
+  },
+  {
+    "type": "exorcism",
+    "t": 230134,
+    "fn": "module.exports",
+    "reason": "GHSA-hr2v-3952-633q: prototype pollution via own __proto__ key (e.g. from JSON.parse)",
+    "advisoryId": "GHSA-hr2v-3952-633q"
+  },
+  {
+    "type": "stage-started",
+    "t": 230134,
+    "stage": "rise"
+  },
+  {
+    "type": "stage-finished",
+    "t": 230136,
+    "stage": "rise",
+    "durationMs": 2,
+    "outcome": "ok"
+  },
+  {
+    "type": "run-finished",
+    "t": 230136,
+    "status": "risen",
+    "seed": 42,
+    "kiroCliVersion": "kiro-cli 2.0.1",
+    "sampled": true,
+    "totals": {
+      "functionsVerified": 2,
+      "functionsUnverified": 0,
+      "inputsRun": 400,
+      "possessions": 0,
+      "exorcisms": 0,
+      "advisories": 1
+    }
+  }
+]

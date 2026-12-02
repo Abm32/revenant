@@ -1,0 +1,154 @@
+{
+  "corpse": {
+    "name": "deep-extend",
+    "version": "0.4.2"
+  },
+  "risen": {
+    "source": "crypt/deep-extend@0.4.2/risen",
+    "publishedAs": null
+  },
+  "status": "risen",
+  "stages": [
+    {
+      "stage": "exhume",
+      "startedAt": "2026-12-02T13:02:33.883Z",
+      "endedAt": "2026-12-02T13:02:33.933Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "autopsy",
+      "startedAt": "2026-12-02T13:02:33.933Z",
+      "endedAt": "2026-12-02T13:05:28.353Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "modernize",
+      "startedAt": "2026-12-02T13:05:32.937Z",
+      "endedAt": "2026-12-02T13:06:23.686Z",
+      "outcome": "ok"
+    },
+    {
+      "stage": "trial",
+      "startedAt": "2026-12-02T13:06:23.687Z",
+      "endedAt": "2026-12-02T13:06:24.012Z",
+      "outcome": "ok"
+    }
+  ],
+  "trial": {
+    "seed": 42,
+    "isolation": "child-process",
+    "functionsVerified": 2,
+    "functionsUnverified": 0,
+    "inputsRun": 400,
+    "possessions": [],
+    "exorcisms": [],
+    "unverifiedSurface": [],
+    "selfAgreement": [
+      {
+        "fn": "default",
+        "agreed": true
+      },
+      {
+        "fn": "module.exports",
+        "agreed": true
+      }
+    ],
+    "coverage": {
+      "perFunction": [
+        {
+          "name": "default",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "default",
+            "exercised": [],
+            "omitted": []
+          }
+        },
+        {
+          "name": "module.exports",
+          "verified": true,
+          "selfAgreed": true,
+          "params": {
+            "name": "module.exports",
+            "exercised": [],
+            "omitted": []
+          }
+        }
+      ],
+      "functionsVerified": 2,
+      "functionsUnverified": 0,
+      "fullyCovered": true
+    },
+    "witnessFailures": [],
+    "oracleResults": [
+      {
+        "id": "GHSA-hr2v-3952-633q",
+        "hasOracle": true,
+        "upstreamVersion": "0.5.1",
+        "export": "module.exports",
+        "witnesses": [
+          {
+            "input": [
+              {},
+              {
+                "__proto__": {
+                  "polluted": true
+                }
+              }
+            ],
+            "risenAgreesWithUpstream": true,
+            "risenEqualsCorpse": false
+          }
+        ],
+        "attackInputs": []
+      }
+    ],
+    "coronerAttempts": 2,
+    "groundTruthExports": [
+      {
+        "name": "default",
+        "arity": 0
+      },
+      {
+        "name": "module.exports",
+        "arity": 0
+      }
+    ],
+    "advisoryAccounting": {
+      "known": true,
+      "supplied": [
+        "GHSA-hr2v-3952-633q"
+      ],
+      "dispositions": [
+        {
+          "id": "GHSA-hr2v-3952-633q",
+          "status": "fixed",
+          "exorcism": "deepExtend: own \"__proto__\" key in a source with an object value no longer merges into the target's prototype",
+          "oracle": {
+            "id": "GHSA-hr2v-3952-633q",
+            "hasOracle": true,
+            "upstreamVersion": "0.5.1",
+            "export": "module.exports",
+            "witnesses": [
+              {
+                "input": [
+                  {},
+                  {
+                    "__proto__": {
+                      "polluted": true
+                    }
+                  }
+                ],
+                "risenAgreesWithUpstream": true,
+                "risenEqualsCorpse": false
+              }
+            ],
+            "attackInputs": []
+          }
+        }
+      ]
+    }
+  },
+  "kiroCliVersion": "kiro-cli 2.0.1"
+}

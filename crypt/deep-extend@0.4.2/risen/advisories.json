@@ -1,0 +1,1 @@
+[{"id":"GHSA-hr2v-3952-633q","status":"fixed","exorcism":"deepExtend: own \"__proto__\" key in a source with an object value no longer merges into the target's prototype"}]
